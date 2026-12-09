@@ -1,0 +1,3 @@
+-keep class com.tencent.mmkv.** { *; }
+-dontwarn com.tencent.mmkv.**
+-keep class ai.onnxruntime.** { *; }

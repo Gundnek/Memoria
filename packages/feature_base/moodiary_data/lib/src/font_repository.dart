@@ -1,0 +1,55 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+import 'package:moodiary_models/moodiary_models.dart';
+import 'package:moodiary_storage/moodiary_storage.dart';
+
+import 'db/database.dart';
+
+class FontRepository {
+  FontRepository(this._db);
+
+  final MoodiaryDatabase _db;
+
+  static Font _toFont(FontRow r) => Font(
+    fontFileName: r.fontFileName,
+    fontWghtAxisMap: (jsonDecode(r.wghtAxisJson) as Map)
+        .cast<String, dynamic>(),
+  );
+
+  Future<List<Font>> getAllFonts() async {
+    final rows = await _db.select(_db.fonts).get();
+    return [for (final r in rows) _toFont(r)];
+  }
+
+  Future<Font?> getFontByFontFamily(String fontFamily) async {
+    final row = await (_db.select(
+      _db.fonts,
+    )..where((f) => f.fontFamily.equals(fontFamily))).getSingleOrNull();
+    return row == null ? null : _toFont(row);
+  }
+
+  Future<void> insertFont(Font font) async {
+    await _db
+        .into(_db.fonts)
+        .insertOnConflictUpdate(
+          FontsCompanion.insert(
+            fontFamily: font.fontFamily,
+            fontFileName: font.fontFileName,
+            wghtAxisJson: Value(jsonEncode(font.fontWghtAxisMap)),
+          ),
+        );
+  }
+
+  Future<void> deleteFontByFamily(String fontFamily) async {
+    await (_db.delete(
+      _db.fonts,
+    )..where((f) => f.fontFamily.equals(fontFamily))).go();
+  }
+
+  Future<Font?> getActiveFont() async {
+    final family = MoodiaryKVs.customFont.get();
+    if (family == null || family.isEmpty) return null;
+    return getFontByFontFamily(family);
+  }
+}

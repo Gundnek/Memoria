@@ -1,0 +1,162 @@
+# Agent instructions
+
+## Project Overview
+
+Moodiary is a Flutter + Rust diary app. Shared packages under `packages/` form four dependency layers, consumed by **`mobile/`** (Android + iOS, pub name `moodiary_mobile`). The root `pubspec.yaml` coordinates the pub workspace and Melos; it contains no app code.
+
+## Tech Stack
+
+- **Flutter 3.50.1 / Dart 3.14.0**. `.fvmrc` pins 3.50.1; `>=3.50.0` in `mobile/pubspec.yaml` is only the lower bound.
+- **Rust 1.99.1 stable** (one `rust/rust-toolchain.toml` per native package, kept identical by `tool/check_generated.dart`), `flutter_rust_bridge` 2.13.0. Native libraries are built by Native Assets build hooks (needs `rustup`).
+- **Android**: AGP 9.3.1 / Gradle 9.5.0 / KGP 2.4.20, built-in Kotlin (`android.builtInKotlin=true`) and new DSL (`android.newDsl=true`); daemon JVM pinned to 21 in `gradle-daemon-jvm.properties`.
+
+## Commands
+
+```bash
+# Setup
+fvm use
+fvm dart run melos bs                  # melos bootstrap (syncs shared deps + pub get)
+
+# Run & Build (mobile app)
+fvm dart tool/task.dart run -- --flavor production # Android
+fvm dart tool/task.dart run            # iOS; select an iOS device
+fvm dart tool/task.dart build-apk      # defaults to the production flavor
+fvm dart tool/task.dart build-ios
+fvm dart tool/task.dart build-apk -- --flavor alpha --release
+# Extra flutter flags go after --:  fvm dart tool/task.dart run -- --release
+
+# Code Gen
+fvm dart tool/task.dart build-runner   # whole workspace
+fvm dart tool/task.dart gen-rust       # regenerate Rust FFI bindings after touching rust/src/api
+fvm dart tool/task.dart i18n           # slang codegen after editing i18n/flutter
+fvm dart tool/task.dart pigeon         # moodiary_native bindings after editing its pigeons/*.dart
+fvm dart tool/task.dart migrations     # drift schema snapshot + step-by-step migration codegen, after bumping schemaVersion
+fvm dart tool/task.dart gen            # gen-rust + i18n + pigeon
+
+# Lint & Test
+fvm dart tool/task.dart analyze        # generated-binding checks + layer checks + flutter analyze
+fvm dart tool/task.dart test           # affected packages only: changed vs --diff=<ref> (default: the merge-base with origin/develop, so the whole branch, plus uncommitted and untracked) plus transitive dependents; root pubspec change or --all runs everything (CI)
+fvm dart tool/task.dart test-mobile    # mobile/ only
+for d in packages/foundation/*/rust; do (cd "$d" && cargo clippy --all-targets -- -D warnings && cargo test); done
+
+# Release (run on develop, clean tree, in sync with origin)
+fvm dart tool/release.dart --bump patch     # prepare release/X.Y.Z PR (or explicit X.Y.Z)
+fvm dart tool/release.dart publish          # verify & publish Android draft release (creates tag vX.Y.Z)
+fvm dart tool/release.dart ios-beta         # optional iOS-only TestFlight rebuild (--ref ios-fix/X.Y.Z)
+fvm dart tool/release.dart ios-submit <N>   # submit TestFlight build N to App Store (--ref ios-fix/X.Y.Z)
+```
+
+For full verification, use `test --all` alongside the analysis and Rust commands above. CI (`quality.yml`) groups these into Dart and Rust jobs; its `changes` job skips jobs unaffected by the PR paths.
+
+**Tests are one process**: one `flutter test` at the repo root over the affected packages' `test/` dirs, so hooks and the frontend compiler run once, not once per package.
+
+- The root dev-depends on `moodiary_data` (to pull `sqlite3_simple` / `sqlite3_vec` into the hook tree) and `mui` (to pull `material_ui` shaders and `mui` test assets into `build/unit_test_assets`): hooks and test assets only build for the cwd package's deps.
+- cwd is the repo root, so tests read repo files through `repoRoot` (`moodiary_lint/testing.dart`), never a relative path, and write only into their own `createTempSync` directory.
+
+**Melos**: `melos bootstrap` (`fvm dart run melos bs`) syncs shared dependencies and SDK constraints from `melos.command.bootstrap` in the root `pubspec.yaml`, runs `pub get`, and regenerates IDE module files; it runs no codegen. `melos list` / `melos run <script> --category <layer>` filter by layer.
+
+**Release**: `tool/release.dart` bumps `mobile/pubspec.yaml`, prepends a git-cliff section to `CHANGELOG.md` for review, and opens the `chore(release): X.Y.Z` PR (refusing to overlap an open `release/*` PR or unpublished draft). Merging the PR into `develop` fires `publish-release.yml`, which calls `android-release.yml` (`publish_draft: true`) and `ios-release.yml` in parallel on `merge_commit_sha`. `android-release.yml` resolves the full commit SHA, verifies NDK / SQLite / signing invariants, and creates a **draft** release (`updateOnlyUnreleased: true`, `artifactErrorsFailBuild: true`) — no tag yet; manual `workflow_dispatch` is build-only. Publishing the draft (GitHub UI or `dart tool/release.dart publish [X.Y.Z]`) creates tag `vX.Y.Z` atomically at `merge_commit_sha` (so the tag and APK always match for F-Droid reproducible builds) and triggers `telegram-bot.yml`. Changelog generation never runs in CI. iOS releases independently: after testing TestFlight, run `dart tool/release.dart ios-submit <build_number>` (or `ios-submit.yml`; the `app-store` environment gates review submission). If App Store rejects a build after Android/F-Droid has moved on, branch `ios-fix/X.Y.Z` from `vX.Y.Z` (or the release merge SHA), push the fix, and run `dart tool/release.dart ios-beta --ref ios-fix/X.Y.Z` and `ios-submit <N> --ref ios-fix/X.Y.Z` without touching Android, tags, or F-Droid (then cherry-pick the fix back to `develop`). iOS requires repository secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (base64 .p8), `IOS_DIST_CERT_P12` (base64 .p12) and `IOS_DIST_CERT_PASSWORD`; the two fastlane `release_notes.txt` hold a generic bug-fix line, so list new features or significant changes there before submitting (App Review 2.3.12) and restore it afterwards (submit the first version by hand with `skip_metadata`). To keep a PR out of the changelog, put `Changelog: skip` in the squashed commit body or use a skipped scope (`chore(deps|readme|pr|pull)`); `chore(release)` skips the release commit itself.
+
+Keep dependency versions pinned; match shared native pins across packages.
+
+## Architecture
+
+### Layout notes
+
+Package roles are each pubspec's `description`; layer = directory. `i18n/flutter` (slang) holds app translations. `moodiary_ml` is the sole owner of `flutter_onnxruntime`. `moodiary_native` is the only home for our own Kotlin / Swift code: every Flutter-to-native call is a pigeon API there, never an ad-hoc MethodChannel or code in `mobile/android` / `mobile/ios`. One pigeon file per feature, generating only the platforms it needs, all into one Kotlin package and one Swift module; each platform's error class comes from the first file that targets it (Kotlin and Swift: `html_clipboard.dart`), and every later file sets `includeErrorClass: false` for that platform.
+
+Paths are relative to the repository root unless stated otherwise.
+
+### Layer Dependencies
+
+The DAG is strictly `foundation -> core -> feature_base -> feature -> apps`. Features never import each other; shared logic sinks a layer, cross-feature composition happens in the app. pub only guarantees acyclicity, so **direction is enforced by `tool/check_layers.dart`** at a zero baseline. Melos `categories:` are filters only.
+
+Within `core` and `feature_base`, dependencies may only point to an earlier tier. All names in the table have the `moodiary_` prefix.
+
+| Tier | core | feature_base |
+|---|---|---|
+| 0 | i18n, router, native, http, storage | models, content |
+| 1 | platform | data |
+| 2 | files | components, migration, preferences, semantic |
+| 3 | theme, ml | tools, editor |
+
+- Mobile media pickers live in `mobile/lib/app/picker/`; shared packages consume ports rather than the mobile picker implementation.
+- **`moodiary_storage` stays at tier 0**: mobile startup passes `rootDir` and `secureKv` to `MmkvKVStorage.create`; storage does not resolve the file layout.
+- **`moodiary_logging` stays in foundation** because the release log path is injected via `AppLogger.configure`; reading `AppFiles` directly would float the package above core, out of reach of almost everyone.
+
+**core knows no domain type** (`Diary` / `Category` / `Font`): domain models live in `moodiary_models`, schema tables in `moodiary_data`. `moodiary_i18n` belongs in core even though its namespaces carry feature names: that knowledge is JSON keys, not type dependencies.
+
+### Package barrels: bare exports, visibility in the file
+
+A barrel exports whole `src/` files without `show`. Anything a file does not need to share gets a `_` prefix; a symbol other files in the package use but nobody outside should is `@internal` plus a `hide` on the barrel (the analyzer demands the hide); a symbol only tests use is `@visibleForTesting`. `show` stays only where a file's public surface cannot be trimmed: FRB `frb_generated.dart`, third-party re-exports (`dynamic_color`, `re_highlight`) and the picker skin.
+
+### Routing: go_router, parameters via `extra`
+
+Routes carry no path or query parameters, because the app never targets the web. A route class in `moodiary_router` holds `location` (its `static const path`) and a `params` map with snake_case keys; `push`/`go`/`replace` send it as `extra`, and each page exposes `factory X.fromRoute(GoRouterState)` reading `state.params`. Feature packages define their `xxxRoutes()` list in the package barrel; there is no `routes.dart`. Keep `params` to JSON scalars (ids, bools).
+
+### DI and state: Riverpod 3 (details in [mobile/AGENTS.md](mobile/AGENTS.md))
+
+- Use generated `@riverpod` / `@Riverpod` providers for DI and state. `mobile/lib/main.dart` mounts one `ProviderScope(retry: (_, _) => null, overrides: buildMobilePortOverrides())`. After changing provider definitions run `fvm dart tool/task.dart build-runner` and commit the generated files.
+- Process-level facades such as `AppLogger`, `PlatformService`, `KVStore` / `SecureKVStore`, `Fast*Runtime` and `LegacyDatabaseGuard` remain outside Riverpod.
+- Shared packages declare unimplemented keepAlive ports: `filePickerProvider`, `heifDecoderProvider`, `notificationPermissionProvider`, `diaryShareHandlerProvider`, `videoPlayerPortFactoryProvider`, `videoSurfaceBuilderProvider` and `videoAmbientPortFactoryProvider`. Bind them in `mobile/lib/app/di/overrides.dart` and verify them in `mobile/test/app/di/port_overrides_test.dart`.
+- `tool/check_layers.dart` forbids manual `ProviderContainer` / `UncontrolledProviderScope` construction in production `lib/`.
+- Construct repositories directly in tests (`XxxRepository(MoodiaryDatabase.forTesting(...))`). Above repositories, supply doubles via `ProviderContainer.test(retry: (_, _) => null, overrides: [...])` or a widget `ProviderScope(retry: (_, _) => null, overrides: [...])`.
+- Handle one-off UI side effects (toasts, snackbars, navigation) at the action call site by awaiting the returned `Future` / result rather than embedding dismiss flags or implicit identity triggers in Riverpod state.
+
+#### State classes
+
+- **`@freezed`** (Freezed 4, with `when: false, map: false` in `build.yaml`): use for immutable Riverpod / UI state classes in `build_runner`-enabled packages where `copyWith` (especially clearing nullable fields) or deep collection equality earns its cost.
+- **Dart `Record` typedefs**: use for small structural values (<= 4 fields) where every field already has value equality (no `List`/`Map`/`Set`, no `copyWith`).
+- **Handwritten `sealed class` (with `final class` leaves)**: use for exhaustive state machines, unions with polymorphic methods, or transient stream events / result unions that do not need `copyWith` or value equality; use `@freezed sealed class` when value equality + `copyWith` are needed.
+- **Keep handwritten / non-Freezed**: zero-codegen foundation packages (`mui`, `flutter_tiptap`), subclassable base classes (`PagedList<T>`), imperative controllers (`ChangeNotifier` / `ValueNotifier`), GPU or typed-data caches, release-validated constructors, and compact wire JSON.
+
+### mui: a supplement to material, not a replacement
+
+- material is exported only through `package:mui/mui.dart`; business code imports mui, never material. `tool/check_layers.dart` guards it; the allowlist has one entry (`picker_theme.dart`, wechat_assets_picker needs a legacy ThemeData).
+- Use material_ui directly when it suffices; add to mui only when it does not, with an `M` prefix.
+- `ColorScheme` / `TextTheme` are the sources of truth; `buildMuiTheme()` is the only place that constructs `ThemeData`. Access via `context.theme.typography.titleSmall.emphasized.primary`; what `ThemeData` cannot hold goes in `MuiTokens` (token tables, `onMedia`, `success`, `MuiFontConfig` for variable-font weights).
+- mui has zero `moodiary_*` deps and ships its own slang strings.
+
+### i18n: slang, not gen-l10n (both modes in [moodiary_i18n/AGENTS.md](packages/core/moodiary_i18n/AGENTS.md))
+
+Two unrelated slang outputs: the App (default mode, `Translations` / top-level `l10n`) and mui (`locale_handling: false` + hand-written delegate, `context.muiL10n`). **i18n** is the mechanism, **l10n** the resolved strings, **Localizations** only Flutter's chain (mui alone).
+
+- Widgets use `context.l10n.xxx` (rebuilds on language change); services / export / callbacks use top-level `l10n.xxx`. Parameters are named. Write `l10n.xxx.yyy` in full.
+- One namespace file per feature, under `i18n/flutter` (Dart); feature packages do not install slang (mui excepted).
+- After editing `i18n/flutter/*.i18n.json` run `fvm dart tool/task.dart i18n` (generated files are committed).
+- Text for the model (prompts, tool descriptions, tool results) is hardcoded English and never enters i18n; text for the user goes through slang.
+- Some Chinese literals are kept on purpose (sync log lines, font family names, legal text); check moodiary_i18n's list before translating one.
+
+### KV: MMKV, synchronous
+
+- `IKVStorage.set` / `remove` / `clear` return `void`; `init` and SecureKV stay async. Detect "no value" with `containsKey`.
+- Keys may use only int / bool / double / String / List<String>; a test guards it.
+- `KVStore.instance` / `SecureKVStore.instance` hold the installed stores. Widgets watch `kvValueProvider(key)` for keys with defaults or `kvValueOrProvider(key, fallback)` otherwise; these reactive providers live in `moodiary_storage`.
+- Secrets (app-lock PIN, third-party API keys) live in `MoodiarySecureKVs`. In widgets use `secretKvProvider(key)` and `ref.invalidate` after every write.
+- Never touch `password` directly; go through `AppLockPin` (Argon2id PHC string). `appStartupProvider` loads the credential; widgets watch `appLockEnabledProvider`.
+
+### Full-text search
+
+The FTS5 tokenizer is the git dependency `sqlite3_simple` (not in this repo); details in [moodiary_data/AGENTS.md](packages/feature_base/moodiary_data/AGENTS.md).
+
+### Rust: several `fast_*` packages, one native library each
+
+Principle: split freely, never duplicate dependencies. http / sync / llm share one network base in `fast_core`; graph lives there too. Each package ships its own crate, native library, hook (a one-liner over `rust_hook`), about.toml, rust-toolchain and Cargo.lock.
+
+| Package | Owner | Loading |
+|---|---|---|
+| fast_core | one owner per facade: http.dart -> moodiary_http, sync.dart -> moodiary_sync, llm.dart -> moodiary_assistant, graph.dart -> moodiary_diary (`_rustFacadeOwners`) | lazy |
+| fast_tokenizer | moodiary_ml | first ONNX model load, `FastTokenizer.ensureInitialized` |
+| fast_image | whole repo | startup, `FastImageRuntime.init` |
+| fast_press | moodiary_export (`_nativePkgOwners`) | first export |
+| fast_zip | moodiary_export / moodiary_sync (`_nativePkgOwners`) | first archive / extract |
+| fast_crypto | whole repo | facade self-initializes per call |
+
+- The license-manifest hook returns early when the target OS is the host (`flutter test`). The Rust hooks build for the host too (desktop needs it, and hooks can't tell it from a test); CI's Dart job turns them off with `hooks.user_defines.<pkg>.build_assets: false`. Dart tests never load a Rust library or the license manifest; Rust is tested by its own suites. **Two third-party code assets are needed by the tests** — `sqlite3_vec` and `sqlite3_simple` build for the host (`diary_fts` cannot even be created without the `simple` tokenizer), which is why the root pubspec dev-depends on their owner.
+- Initialize each native runtime before constructing its opaque handles (`CancelToken`); handles cannot cross native libraries. After touching `rust/src/api` run `fvm dart tool/task.dart gen-rust`.
+- Use FRB for the in-repo native libraries.
+- New iOS native frameworks need a required-reason check; `mobile/ios/scripts/embed_framework_privacy_manifests.sh` writes manifests from `mobile/ios/PrivacyManifests/` (`fast*` get `rust.xcprivacy` automatically; add any other framework to the script).
+- No `[workspace.dependencies]`: the same crate is pinned per package, and `tool/check_generated.dart` fails on drift across Cargo.toml, toolchain channel and FRB / ffigen pins.
+- The license manifest `mobile/assets/licenses/third_party.json` is generated at build time by `mobile/hook/build.dart`; local machines and CI need `cargo-about` 0.9.2. It scans the in-repo crates and merges the root `third_party.json` shipped by each package in `_externalLicensePackages` (`sqlite3_simple`, `sqlite3_vec` — vendored C/C++ that cargo-about cannot see), resolved through `.dart_tool/package_config.json`.
+- Keep zip handling in Rust; LAN archives use entry-level AES-256 encryption.
+- `lanProtoVersion` is 5: `lan_receiver._admit` requires the `x-moodiary-proto` header to equal 5.

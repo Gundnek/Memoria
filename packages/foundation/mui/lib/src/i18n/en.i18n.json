@@ -1,0 +1,21 @@
+{
+  "ok": "OK",
+  "cancel": "Cancel",
+  "close": "Close",
+  "remove": "Delete",
+  "back": "Back",
+  "colorPickerTitle": "Pick a color",
+  "toastLoading": "Loading",
+  "toastSuccess": "Success",
+  "toastError": "Error",
+  "configured": "Configured",
+  "notConfigured": "Not configured",
+  "input": "Enter",
+  "save": "Save",
+  "moveUp": "Move up",
+  "moveDown": "Move down",
+  "refreshPull": "Pull to refresh",
+  "refreshArmed": "Release to refresh",
+  "refreshLoading": "Refreshing",
+  "refreshComplete": "Updated"
+}

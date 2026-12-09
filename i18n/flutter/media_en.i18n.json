@@ -1,0 +1,29 @@
+{
+  "title": "Library",
+  "typeImage": "Image",
+  "typeFile": "File",
+  "emptyImage": "No photos yet",
+  "emptyVideo": "No videos yet",
+  "emptyAudio": "No audio yet",
+  "emptyFile": "No files yet",
+  "openWith": "Open with…",
+  "waitingSync": "Waiting for sync",
+  "shareFailed": "Could not share this file",
+  "rename": "Rename",
+  "imageCount(plural, param=count)": {
+    "one": "{count} Photo",
+    "other": "{count} Photos"
+  },
+  "audioCount(plural, param=count)": {
+    "one": "{count} Audio",
+    "other": "{count} Audios"
+  },
+  "videoCount(plural, param=count)": {
+    "one": "{count} Video",
+    "other": "{count} Videos"
+  },
+  "fileCount(plural, param=count)": {
+    "one": "{count} File",
+    "other": "{count} Files"
+  }
+}

@@ -1,0 +1,22 @@
+name: flutter_tiptap
+description: "Flutter rich text editor compatible with the tiptap JSON format."
+version: 0.0.1
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ">=3.14.0" # Managed by Melos, change it in the bootstrap config of the root pubspec.yaml
+  flutter: ">=3.50.0" # Managed by Melos, change it in the bootstrap config of the root pubspec.yaml
+
+dependencies:
+  characters: 1.4.1 # Managed by Melos, change it in the bootstrap config of the root pubspec.yaml
+  cupertino_ui: 1.1.7 # Managed by Melos, change it in the bootstrap config of the root pubspec.yaml
+  flutter:
+    sdk: flutter
+  html: 0.15.7
+  linkifydart: 0.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  moodiary_lint: 0.0.1

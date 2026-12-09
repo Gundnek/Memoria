@@ -1,0 +1,24 @@
+name: moodiary_utils
+description: "Shared utilities and platform-independent helpers."
+version: 0.0.1
+publish_to: none
+
+resolution: workspace
+
+environment:
+  sdk: ">=3.14.0" # Managed by Melos, change it in the bootstrap config of the root pubspec.yaml
+  flutter: ">=3.50.0" # Managed by Melos, change it in the bootstrap config of the root pubspec.yaml
+
+dependencies:
+  flutter:
+    sdk: flutter
+  image_size_getter: 2.4.1
+  intl: 0.20.3 # Managed by Melos, change it in the bootstrap config of the root pubspec.yaml
+  synchronized: 3.6.1+1 # Managed by Melos, change it in the bootstrap config of the root pubspec.yaml
+  tyme: 1.5.1
+  uuid: 4.6.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  moodiary_lint: 0.0.1

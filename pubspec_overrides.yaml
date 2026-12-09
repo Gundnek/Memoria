@@ -1,0 +1,3 @@
+dependency_overrides:
+  sqlite3_simple:
+    path: D:/dev/sqlite3_simple
