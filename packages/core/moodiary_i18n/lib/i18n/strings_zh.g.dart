@@ -5234,6 +5234,9 @@ class Translations$editor$meta$zh {
 
 	/// zh: '不记录心情'
 	String get moodClear => '不记录心情';
+
+	/// zh: '日期和时间'
+	String get dateTime => '日期和时间';
 }
 
 // Path: reminder.copy

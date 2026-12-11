@@ -91,8 +91,7 @@ class MoodiaryEditor extends ConsumerStatefulWidget {
 
   final String? linksJson;
 
-  final VoidCallback? onPickDate;
-  final VoidCallback? onPickTime;
+  final VoidCallback? onPickDateTime;
   final VoidCallback? onPickCategory;
   final VoidCallback? onAddTag;
   final ValueChanged<int>? onRemoveTag;
@@ -147,8 +146,7 @@ class MoodiaryEditor extends ConsumerStatefulWidget {
     this.metaJson,
     this.metaReady = true,
     this.linksJson,
-    this.onPickDate,
-    this.onPickTime,
+    this.onPickDateTime,
     this.onPickCategory,
     this.onAddTag,
     this.onRemoveTag,

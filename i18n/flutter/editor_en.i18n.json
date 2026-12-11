@@ -190,6 +190,7 @@
     "addTag": "Add tag",
     "removeTag": "Remove tag",
     "moodUnset": "Not recorded",
-    "moodClear": "Don't record"
+    "moodClear": "Don't record",
+    "dateTime": "Date and time"
   }
 }

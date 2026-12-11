@@ -1001,7 +1001,7 @@ void main() {
             controller: controller,
             initialContent: _json(nodes),
             metaJson: meta,
-            onPickDate: () => dates++,
+            onPickDateTime: () => dates++,
             onPickCategory: () => categories++,
             onAddTag: () => tags++,
           ),
@@ -1223,7 +1223,7 @@ void main() {
             }),
             onOpenDiaryLink: opened.add,
             onOpenGraph: () => graph++,
-            onPickDate: () => dates++,
+            onPickDateTime: () => dates++,
             onImageTap: (images, at, heroTags) {
               gallery.addAll(images);
               index = at;

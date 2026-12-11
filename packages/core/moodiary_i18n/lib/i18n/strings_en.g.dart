@@ -1931,6 +1931,7 @@ class _Translations$editor$meta$en extends Translations$editor$meta$zh {
 	@override String get removeTag => 'Remove tag';
 	@override String get moodUnset => 'Not recorded';
 	@override String get moodClear => 'Don\'t record';
+	@override String get dateTime => 'Date and time';
 }
 
 // Path: reminder.copy

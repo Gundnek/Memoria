@@ -218,13 +218,6 @@ class _DiaryHeader extends StatelessWidget {
     final timeText = meta['subText'] as String? ?? '';
     final countText =
         ' · ${context.l10n.diary.wordCount(count: host.characterCount ?? 0)}';
-    Widget date() => button(
-      dateText,
-      (_) => config.onPickDate?.call(),
-      size: 18,
-      emphasized: true,
-      color: colors.onSurface,
-    );
     double textWidth(String text, double size, FontWeight weight) => _textWidth(
       text,
       _textStyle(
@@ -243,26 +236,81 @@ class _DiaryHeader extends StatelessWidget {
             FontWeight.w400,
           )
         : 0.0;
-    Widget time() => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        button(timeText, (_) => config.onPickTime?.call()),
-        if (readOnly)
-          SizedBox(
-            width: countWidth,
-            child: host.characterCount == null
-                ? null
-                : Text(
-                    countText,
-                    style: _textStyle(
-                      family: font,
-                      size: 13 * scale,
-                      weight: FontWeight.w400,
-                      color: colors.onSurfaceVariant,
+    Widget dateLabel() => SizedBox(
+      height: 18 * scale * 1.4,
+      child: Text(
+        dateText,
+        style: _textStyle(
+          family: font,
+          size: 18 * scale,
+          height: 1.4,
+          weight: FontWeight.w600,
+          color: colors.onSurface,
+        ),
+      ),
+    );
+    Widget timeLabel() => SizedBox(
+      height: 13 * scale * 1.43,
+      child: Text(
+        timeText,
+        style: _textStyle(
+          family: font,
+          size: 13 * scale,
+          height: 1.43,
+          weight: FontWeight.w400,
+          color: colors.onSurfaceVariant,
+        ),
+      ),
+    );
+    Widget countLabel() => SizedBox(
+      width: countWidth,
+      child: host.characterCount == null
+          ? null
+          : Text(
+              countText,
+              style: _textStyle(
+                family: font,
+                size: 13 * scale,
+                weight: FontWeight.w400,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+    );
+    // 日期与时间合成一个按钮（2026-12-11）：点开滚轮选择器同时调节两者。
+    // 宽度不够时仍按原样上下两行，字数只读态跟在时间后面。
+    Widget dateTime({required bool inline}) => Semantics(
+      button: true,
+      label: '$dateText $timeText',
+      child: InkWell(
+        onTap: readOnly ? null : config.onPickDateTime,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: EdgeInsets.zero,
+          child: inline
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    dateLabel(),
+                    const SizedBox(width: 8),
+                    timeLabel(),
+                    if (readOnly) countLabel(),
+                  ],
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    dateLabel(),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [timeLabel(), if (readOnly) countLabel()],
                     ),
-                  ),
-          ),
-      ],
+                  ],
+                ),
+        ),
+      ),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -274,24 +322,14 @@ class _DiaryHeader extends StatelessWidget {
             children: [
               Expanded(
                 child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    if (textWidth(dateText, 18, FontWeight.w600) +
+                  builder: (context, constraints) => dateTime(
+                    inline:
+                        textWidth(dateText, 18, FontWeight.w600) +
                             8 +
                             textWidth(timeText, 13, FontWeight.w400) +
                             countWidth <=
-                        constraints.maxWidth) {
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [date(), const SizedBox(width: 8), time()],
-                      );
-                    }
-                    return Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [date(), time()],
-                    );
-                  },
+                        constraints.maxWidth,
+                  ),
                 ),
               ),
             ],

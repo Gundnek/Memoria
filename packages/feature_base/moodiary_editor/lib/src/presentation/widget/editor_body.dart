@@ -24,8 +24,7 @@ class EditorBody extends StatefulWidget {
   final String? metaJson;
   final bool metaReady;
   final String? linksJson;
-  final VoidCallback? onPickDate;
-  final VoidCallback? onPickTime;
+  final VoidCallback? onPickDateTime;
   final VoidCallback? onPickCategory;
   final VoidCallback? onAddTag;
   final ValueChanged<int>? onRemoveTag;
@@ -57,8 +56,7 @@ class EditorBody extends StatefulWidget {
     this.metaJson,
     this.metaReady = true,
     this.linksJson,
-    this.onPickDate,
-    this.onPickTime,
+    this.onPickDateTime,
     this.onPickCategory,
     this.onAddTag,
     this.onRemoveTag,
@@ -124,8 +122,7 @@ class _EditorBodyState extends State<EditorBody> {
         metaJson: widget.metaJson,
         metaReady: widget.metaReady,
         linksJson: widget.linksJson,
-        onPickDate: widget.onPickDate,
-        onPickTime: widget.onPickTime,
+        onPickDateTime: widget.onPickDateTime,
         onPickCategory: widget.onPickCategory,
         onAddTag: widget.onAddTag,
         onRemoveTag: widget.onRemoveTag,

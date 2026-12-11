@@ -16,6 +16,7 @@ import 'package:moodiary_storage/moodiary_storage.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
 
 import '../place/place_editor.dart';
+import '../widget/date_time_wheel_sheet.dart';
 import 'hop_history.dart';
 
 enum _Mode { read, edit }
@@ -376,34 +377,14 @@ class _DiaryPageState extends ConsumerState<DiaryPage>
     }
   }
 
-  Future<void> _onPickDate(Diary current) async {
+  Future<void> _onPickDateTime(Diary current) async {
     final picked = await _editorController.withInputSuspended(
-      () => showDatePicker(
-        context: context,
-        initialDate: current.time.toLocal(),
-        firstDate: DateTime(1949, 10, 1),
-        lastDate: .now(),
-        switchToInputEntryModeIcon: const Icon(LucideIcons.keyboard),
-        switchToCalendarEntryModeIcon: const Icon(LucideIcons.calendarDays),
-      ),
+      () => DateTimeWheelSheet.show(context, initial: current.time.toLocal()),
     );
     if (picked == null || !mounted) return;
+    // changeDate 只换日期分量、changeTime 只换时分，依次调用合成一次修改。
     ref.read(_provider.notifier).changeDate(picked);
-    _markDirty();
-    _scheduleAutoSave();
-  }
-
-  Future<void> _onPickTime(Diary current) async {
-    final picked = await _editorController.withInputSuspended(
-      () => showTimePicker(
-        context: context,
-        initialTime: .fromDateTime(current.time.toLocal()),
-        switchToInputEntryModeIcon: const Icon(LucideIcons.keyboard),
-        switchToTimerEntryModeIcon: const Icon(LucideIcons.clock),
-      ),
-    );
-    if (picked == null || !mounted) return;
-    ref.read(_provider.notifier).changeTime(picked);
+    ref.read(_provider.notifier).changeTime(.fromDateTime(picked));
     _markDirty();
     _scheduleAutoSave();
   }
@@ -950,8 +931,7 @@ class _DiaryPageState extends ConsumerState<DiaryPage>
       ]),
       metaReady: references.ready,
       linksJson: _linksJson(),
-      onPickDate: () => _onPickDate(diary),
-      onPickTime: () => _onPickTime(diary),
+      onPickDateTime: () => _onPickDateTime(diary),
       onPickCategory: () => _onPickCategory(diary),
       onAddTag: _onAddTag,
       onRemoveTag: (index) {
