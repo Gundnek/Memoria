@@ -154,6 +154,55 @@ class _DiaryHeader extends StatelessWidget {
           icon: LucideIcons.mapPin,
           unset: meta['position'] == null,
         ),
+      // 心情按钮（2026-12-11 从第一行右侧移入，排在天气、地址之后）。
+      // 保留原有胶囊底色与 MoodGlyph，仅改位置；readOnly 下保持只读不可点。
+      Builder(
+        builder: (anchor) => InkWell(
+          onTap: readOnly ? null : () => unawaited(_popover(anchor, 'mood')),
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 28),
+            padding: const EdgeInsets.fromLTRB(8, 0, 10, 0),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              color: mood == null
+                  ? colors.surfaceContainer
+                  : _parseColor(
+                      mood['color'] as String?,
+                      colors.primary,
+                    ).withValues(alpha: .18),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                components.MoodGlyph(
+                  mood: models.DiaryMood.values.asNameMap()[meta['mood']],
+                  size: 18 * scale,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  mood?['label'] as String? ?? metaLabels.moodUnset,
+                  style: _textStyle(
+                    family: font,
+                    size: 13 * scale,
+                    weight: FontWeight.w500,
+                    color: mood == null
+                        ? faint
+                        : Color.lerp(
+                            colors.onSurface,
+                            _parseColor(
+                              mood['color'] as String?,
+                              colors.primary,
+                            ),
+                            .55,
+                          )!,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
       if (metaReady && (!readOnly || meta['category'] != null))
         button(
           meta['category'] as String? ?? metaLabels.category,
@@ -243,56 +292,6 @@ class _DiaryHeader extends StatelessWidget {
                       children: [date(), time()],
                     );
                   },
-                ),
-              ),
-              Builder(
-                builder: (anchor) => InkWell(
-                  onTap: readOnly
-                      ? null
-                      : () => unawaited(_popover(anchor, 'mood')),
-                  borderRadius: BorderRadius.circular(14),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 28),
-                    padding: const EdgeInsets.fromLTRB(8, 0, 10, 0),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      color: mood == null
-                          ? colors.surfaceContainer
-                          : _parseColor(
-                              mood['color'] as String?,
-                              colors.primary,
-                            ).withValues(alpha: .18),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        components.MoodGlyph(
-                          mood: models.DiaryMood.values
-                              .asNameMap()[meta['mood']],
-                          size: 18 * scale,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          mood?['label'] as String? ?? metaLabels.moodUnset,
-                          style: _textStyle(
-                            family: font,
-                            size: 13 * scale,
-                            weight: FontWeight.w500,
-                            color: mood == null
-                                ? faint
-                                : Color.lerp(
-                                    colors.onSurface,
-                                    _parseColor(
-                                      mood['color'] as String?,
-                                      colors.primary,
-                                    ),
-                                    .55,
-                                  )!,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 ),
               ),
             ],
