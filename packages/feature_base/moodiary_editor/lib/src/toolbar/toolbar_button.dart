@@ -101,9 +101,13 @@ class ToolbarLabelButton extends StatelessWidget {
           spacing: 6,
           children: [
             Icon(icon, size: 16, color: foreground),
-            Text(
-              label,
-              style: context.theme.typography.labelLarge.withColor(foreground),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: .ellipsis,
+                style: context.theme.typography.labelLarge.withColor(foreground),
+              ),
             ),
           ],
         ),

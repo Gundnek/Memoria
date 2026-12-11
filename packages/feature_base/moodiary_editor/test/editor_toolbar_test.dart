@@ -114,8 +114,8 @@ void main() {
                     toneOf: (_) => .plain,
                     enabledOf: (_) => true,
                     onTool: (_) {},
-                    keyboardShown: true,
-                    onKeyboardToggle: () {},
+                    onPickCategory: () {},
+                    categoryName: '分类',
                   ),
                 ),
               ),
@@ -128,11 +128,12 @@ void main() {
       of: find.byIcon(icon),
       matching: find.byType(ToolbarIconButton),
     );
-    final toggle = tester.getTopLeft(button(LucideIcons.chevronDown)).dx;
+    // 右侧边界从原键盘切换按钮换成工具栏分类入口（2026-12-11）。
+    final category = tester.getTopLeft(find.byType(ToolbarLabelButton)).dx;
     for (final tool in ToolbarTool.selection) {
       expect(
         tester.getTopRight(button(tool.icon)).dx,
-        lessThanOrEqualTo(toggle),
+        lessThanOrEqualTo(category),
       );
     }
   });
@@ -172,8 +173,6 @@ void main() {
                         toneOf: (_) => .plain,
                         enabledOf: (_) => true,
                         onTool: (_) {},
-                        keyboardShown: true,
-                        onKeyboardToggle: () {},
                       );
                     },
                   ),

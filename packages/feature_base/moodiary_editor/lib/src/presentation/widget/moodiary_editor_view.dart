@@ -317,8 +317,23 @@ class _MoodiaryEditorViewState extends ConsumerState<MoodiaryEditorView> {
       editable: widget.editable,
       onInsertMedia: _onInsertMedia,
       statusBar: widget.statusBar,
+      onPickCategory: widget.onPickCategory,
+      categoryName: _categoryName(),
       child: _buildEditor(),
     );
+  }
+
+  // 底部工具栏的分类入口要显示分类名；metaJson 只在日记页组装，这里读出来。
+  String? _categoryName() {
+    final raw = widget.metaJson;
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      final name = decoded is Map ? decoded['category'] : null;
+      return name is String && name.isNotEmpty ? name : null;
+    } catch (_) {
+      return null;
+    }
   }
 
   Widget _buildEditor() {

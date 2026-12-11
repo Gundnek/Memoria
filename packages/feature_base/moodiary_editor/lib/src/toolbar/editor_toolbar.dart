@@ -12,8 +12,8 @@ class EditorToolbar extends StatelessWidget {
   final ToolbarButtonTone Function(ToolbarTool tool) toneOf;
   final bool Function(ToolbarTool tool) enabledOf;
   final ValueChanged<ToolbarTool> onTool;
-  final bool keyboardShown;
-  final VoidCallback onKeyboardToggle;
+  final VoidCallback? onPickCategory;
+  final String? categoryName;
 
   const EditorToolbar({
     super.key,
@@ -23,14 +23,13 @@ class EditorToolbar extends StatelessWidget {
     required this.toneOf,
     required this.enabledOf,
     required this.onTool,
-    required this.keyboardShown,
-    required this.onKeyboardToggle,
+    this.onPickCategory,
+    this.categoryName,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.theme.colors;
-    final t = context.l10n.editor.toolbar;
     final grouped = contextItems.isNotEmpty && !contextKind.replacesTools;
     final row = EdgeFadeScroll(
       key: ValueKey(contextKind),
@@ -67,13 +66,17 @@ class EditorToolbar extends StatelessWidget {
             Expanded(child: row),
             if (tools.isNotEmpty || contextItems.isNotEmpty)
               const ToolbarDivider(),
-            ToolbarIconButton(
-              icon: keyboardShown
-                  ? LucideIcons.chevronDown
-                  : LucideIcons.keyboard,
-              tooltip: keyboardShown ? t.hideKeyboard : t.showKeyboard,
-              onTap: onKeyboardToggle,
-            ),
+            // 分类入口（2026-12-11 取代原键盘显隐切换按钮）。
+            // 工具栏只在编辑态渲染，因此这里无需再判状态。
+            if (onPickCategory case final pick?)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 120),
+                child: ToolbarLabelButton(
+                  icon: LucideIcons.folder,
+                  label: categoryName ?? context.l10n.editor.meta.category,
+                  onTap: pick,
+                ),
+              ),
           ],
         ),
       ),

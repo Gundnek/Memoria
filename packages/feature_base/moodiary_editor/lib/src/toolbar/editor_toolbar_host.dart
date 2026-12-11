@@ -24,6 +24,8 @@ class EditorToolbarHost extends StatefulWidget {
   final Future<void> Function(InsertItem item) onInsertMedia;
   final Widget child;
   final Widget? statusBar;
+  final VoidCallback? onPickCategory;
+  final String? categoryName;
 
   const EditorToolbarHost({
     super.key,
@@ -32,6 +34,8 @@ class EditorToolbarHost extends StatefulWidget {
     required this.onInsertMedia,
     required this.child,
     this.statusBar,
+    this.onPickCategory,
+    this.categoryName,
   });
 
   @override
@@ -114,16 +118,6 @@ class _EditorToolbarHostState extends State<EditorToolbarHost> {
 
   void _togglePopover(ToolbarPopover popover) =>
       setState(() => _popover = _popover == popover ? null : popover);
-
-  Future<void> _onKeyboardToggle() async {
-    if (_panel.type == .keyboard) {
-      _panel.hide();
-      return;
-    }
-    if (_state.selection == .node) await _c.exec(.caretAfterNode);
-    _panel.showKeyboard();
-    if (_c.focusTarget.value != .editor) await _c.focus();
-  }
 
   bool _dismissTransient() {
     if (_popover == null) return false;
@@ -431,8 +425,8 @@ class _EditorToolbarHostState extends State<EditorToolbarHost> {
                     toneOf: _toneOf,
                     enabledOf: _enabledOf,
                     onTool: _onTool,
-                    keyboardShown: _panel.type == .keyboard,
-                    onKeyboardToggle: () => unawaited(_onKeyboardToggle()),
+                    onPickCategory: widget.onPickCategory,
+                    categoryName: widget.categoryName,
                   ),
                 ImePanelContainer<EditorPanel>(
                   controller: _panel,
