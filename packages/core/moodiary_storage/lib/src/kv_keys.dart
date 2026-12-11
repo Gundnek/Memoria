@@ -29,6 +29,10 @@ enum MoodiaryKVs<T extends Object> {
 
   syncConcurrency<int>(defaultValue: 8),
 
+  /// 同步 push 阶段先只读 id + lastModified 决定要传哪几篇，默认开启。
+  /// 关掉即回退到「全量读完整正文」的旧行为（出问题时的兜底开关）。
+  syncLightweightScan<bool>(defaultValue: true),
+
   lastSyncTime<int>(defaultValue: 0),
 
   syncManifestStat<String>(defaultValue: ''),

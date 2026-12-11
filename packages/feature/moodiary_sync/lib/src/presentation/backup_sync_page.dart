@@ -32,6 +32,7 @@ class BackupSyncPage extends StatelessWidget {
             const _EncryptionSection(),
             const _AutoSyncSection(),
             const _NetworkSection(),
+            const _PerformanceSection(),
             SliverGap(context.safeBottom),
           ],
         ),
@@ -457,5 +458,26 @@ class _NetworkSection extends ConsumerWidget {
       ),
     );
     if (picked != null) MoodiaryKVs.syncConcurrency.set(picked);
+  }
+}
+
+class _PerformanceSection extends ConsumerWidget {
+  const _PerformanceSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enabled = ref.watch(kvValueProvider(MoodiaryKVs.syncLightweightScan));
+    return MSliverSettingGroup(
+      title: context.l10n.sync.performanceSection,
+      children: [
+        SettingSwitchListTile(
+          title: context.l10n.sync.lightweightScan,
+          subtitle: context.l10n.sync.lightweightScanSubtitle,
+          secondary: const Icon(LucideIcons.gauge),
+          value: enabled,
+          onChanged: (v) => MoodiaryKVs.syncLightweightScan.set(v),
+        ),
+      ],
+    );
   }
 }

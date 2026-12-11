@@ -3934,6 +3934,15 @@ class Translations$sync$zh {
 	/// zh: '默认 8。值越大同步越快，但可能触发 WebDAV / S3 服务端限流或连接拒绝。'
 	String get concurrencyNote => '默认 8。值越大同步越快，但可能触发 WebDAV / S3 服务端限流或连接拒绝。';
 
+	/// zh: '性能'
+	String get performanceSection => '性能';
+
+	/// zh: '轻量扫描'
+	String get lightweightScan => '轻量扫描';
+
+	/// zh: '同步时先只读每篇日记的 id 与修改时间，只有需要上传的才读正文；关闭后回到全量读取（同步变慢，但可用于排查漏传）'
+	String get lightweightScanSubtitle => '同步时先只读每篇日记的 id 与修改时间，只有需要上传的才读正文；关闭后回到全量读取（同步变慢，但可用于排查漏传）';
+
 	/// zh: '{count} 秒'
 	String seconds({required Object count}) => '${count} 秒';
 

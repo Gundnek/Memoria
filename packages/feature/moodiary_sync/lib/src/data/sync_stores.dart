@@ -16,6 +16,13 @@ abstract interface class SyncDiaryStore {
   Future<List<Diary>> getAllDiaries();
   Future<Diary?> getDiaryByBusinessId(String id);
 
+  /// 全量日记的轻量指纹（id + lastModified 毫秒），不读正文。
+  /// 同步 push 阶段用它跟远端 manifest 比时间戳，只有要上传的才读完整正文。
+  Future<List<({String id, int lastModifiedMs})>> getAllDiaryStamps();
+
+  /// 按 id 批量取完整日记。
+  Future<List<Diary>> getDiariesByBusinessIds(Iterable<String> ids);
+
   Future<void> insertADiary(Diary diary, {bool fromSync = false});
 
   Future<SyncTombstone> tombstoneDiary(Diary diary, {bool fromSync = false});
@@ -79,6 +86,14 @@ class RepoSyncDiaryStore implements SyncDiaryStore {
   @override
   Future<Diary?> getDiaryByBusinessId(String id) =>
       _repo.getDiaryByBusinessId(id);
+
+  @override
+  Future<List<({String id, int lastModifiedMs})>> getAllDiaryStamps() =>
+      _repo.getAllDiaryStamps();
+
+  @override
+  Future<List<Diary>> getDiariesByBusinessIds(Iterable<String> ids) =>
+      _repo.getDiariesByBusinessIds(ids);
 
   @override
   Future<void> insertADiary(Diary diary, {bool fromSync = false}) =>

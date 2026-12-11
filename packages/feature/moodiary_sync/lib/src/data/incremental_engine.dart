@@ -313,11 +313,42 @@ class IncrementalSyncEngine {
         updated.entries.values.any((e) => !e.deleted && e.media.contains(ref));
 
     final openSnapshot = _openDiaries.snapshot();
-    final allDiaries = await _diaryStore.getAllDiaries();
-    final diaries = allDiaries
-        .where((d) => !openSnapshot.contains(d.id))
-        .toList();
-    final skippedOpen = allDiaries.length - diaries.length;
+    // 「轻量扫描」开关：默认开。关掉即回到「全量读完整正文」的旧行为。
+    final lightweight = MoodiaryKVs.syncLightweightScan.get() ?? true;
+    final pushedDiaryIds = <String>[];
+    final List<Diary> diaries;
+    final int skippedOpen;
+    if (lightweight) {
+      // 两段式：先只读 id + lastModified 跟 manifest 比对，
+      // 只有确实要上传的那几篇才读完整正文（原来是把几千篇正文全读进内存）。
+      final stamps = await _diaryStore.getAllDiaryStamps();
+      final candidates = [
+        for (final stamp in stamps)
+          if (!openSnapshot.contains(stamp.id)) stamp,
+      ];
+      skippedOpen = stamps.length - candidates.length;
+      final changed = <String>[];
+      for (final stamp in candidates) {
+        final remoteMs = manifest.entries[SyncKeys.diary(stamp.id)]?.timeMs;
+        if (remoteMs != null && stamp.lastModifiedMs <= remoteMs) {
+          // 与旧路径 pushOneDiary 里的跳过条件完全一致：
+          // 跳过也要记入 pushedDiaryIds，否则脏标记清不掉。
+          _logger.info(
+            .diarySkip,
+            reason: .upToDate,
+            payload: {'diaryId': stamp.id},
+          );
+          pushedDiaryIds.add(stamp.id);
+        } else {
+          changed.add(stamp.id);
+        }
+      }
+      diaries = await _diaryStore.getDiariesByBusinessIds(changed);
+    } else {
+      final allDiaries = await _diaryStore.getAllDiaries();
+      diaries = allDiaries.where((d) => !openSnapshot.contains(d.id)).toList();
+      skippedOpen = allDiaries.length - diaries.length;
+    }
     final categories = await _categoryStore.getAllCategoriesForSync();
     final tags = await _tagStore.getAllTagsForSync();
     final places = await _placeStore.getAllPlacesForSync();
@@ -332,8 +363,6 @@ class IncrementalSyncEngine {
     final configuredBackends = await _configuredBackends();
     final tombstones = TombstoneBatch(await _tombstoneStore.getAll());
     final coveredTombstoneKeys = <String>[];
-
-    final pushedDiaryIds = <String>[];
 
     final deferredObjectDeletes = <String>[];
     final deferredMediaDeletes = <String>{};

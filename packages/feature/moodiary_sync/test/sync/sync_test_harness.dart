@@ -211,6 +211,21 @@ final class FakeDiaryStore implements SyncDiaryStore {
     return diaries[id];
   }
 
+  @override
+  Future<List<({String id, int lastModifiedMs})>> getAllDiaryStamps() async {
+    calls.add('getAllStamps');
+    return [
+      for (final d in diaries.values)
+        (id: d.id, lastModifiedMs: d.lastModified.millisecondsSinceEpoch),
+    ];
+  }
+
+  @override
+  Future<List<Diary>> getDiariesByBusinessIds(Iterable<String> ids) async {
+    calls.add('getByIds');
+    return [for (final id in ids) ?diaries[id]];
+  }
+
   final Map<String, bool> writeOrigins = {};
 
   @override

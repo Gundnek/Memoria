@@ -1464,6 +1464,9 @@ class _Translations$sync$en extends Translations$sync$zh {
 	@override String get concurrency => 'Concurrent requests';
 	@override String get concurrencySubtitle => 'Upper bound on parallel network requests while syncing; lower it on a weak connection or against a rate-limited server';
 	@override String get concurrencyNote => '8 by default. Higher is faster, but may trip WebDAV / S3 rate limits or get connections refused.';
+	@override String get performanceSection => 'Performance';
+	@override String get lightweightScan => 'Lightweight scan';
+	@override String get lightweightScanSubtitle => 'Only read each entry\'s id and modification time first, and load full content only for entries that need uploading; turn off to read everything (slower, but useful when checking for missed uploads)';
 	@override String seconds({required Object count}) => '${count}s';
 	@override String minutes({required Object count}) => '${count} min';
 	@override String minutesSeconds({required Object minutes, required Object seconds}) => '${minutes} min ${seconds}s';

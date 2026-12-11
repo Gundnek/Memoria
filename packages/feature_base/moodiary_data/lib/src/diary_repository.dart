@@ -801,6 +801,41 @@ class DiaryRepository {
     return _assemble(await _db.select(_db.diaries).get());
   }
 
+  /// 全量日记的轻量指纹：只读 `id` 与 `last_modified` 两列，
+  /// 不碰正文、媒体、标签。同步 push 阶段只需要这两列跟远端 manifest 比时间戳。
+  ///
+  /// `lastModifiedMs` 与 `Diary.lastModified.millisecondsSinceEpoch` 严格一致：
+  /// 库里存的是微秒，先还原成 `DateTime` 再取毫秒，避免两处算法漂移。
+  Future<List<({String id, int lastModifiedMs})>> getAllDiaryStamps() async {
+    final diary = _db.diaries;
+    final rows = await (_db.selectOnly(
+      diary,
+    )..addColumns([diary.id, diary.lastModified])).get();
+    return [
+      for (final row in rows)
+        (
+          id: row.read(diary.id)!,
+          lastModifiedMs: dbToTime(row.read(diary.lastModified)!)
+              .millisecondsSinceEpoch,
+        ),
+    ];
+  }
+
+  /// 按 id 批量取完整日记（分块 `IN` + 统一装配）。
+  /// 同步只对「确实要上传的那几篇」用它，避免把几千篇正文全读进内存。
+  Future<List<Diary>> getDiariesByBusinessIds(Iterable<String> ids) async {
+    final list = ids.toList();
+    if (list.isEmpty) return const [];
+    final rows = <DiaryRow>[];
+    for (var start = 0; start < list.length; start += _inChunk) {
+      final chunk = list.sublist(start, min(start + _inChunk, list.length));
+      rows.addAll(
+        await (_db.select(_db.diaries)..where((d) => d.id.isIn(chunk))).get(),
+      );
+    }
+    return _assemble(rows);
+  }
+
   Future<List<Diary>> getDiariesReferencingMedia({
     required MediaType kind,
     required List<String> suffixes,
