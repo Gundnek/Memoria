@@ -11,6 +11,8 @@
   "optionPdfSubtitle": "Fixed layout",
   "optionPdfNeedFont": "Fixed layout · pick a font first",
   "previewTitle": "Image preview",
+  "previewPartial": "{count} entries — only the first {shown} are previewed; all of them are exported",
+  "generatingProgress": "Generating {done}/{total}",
   "previewSampleTitle": "Sample · first entry",
   "rendering": "Rendering…",
   "renderFailed": "Rendering failed: {error}",

@@ -3586,6 +3586,12 @@ class Translations$share$zh {
 	/// zh: '图片预览'
 	String get previewTitle => '图片预览';
 
+	/// zh: '共 {count} 篇，这里只预览前 {shown} 篇；导出时会全部生成'
+	String previewPartial({required Object count, required Object shown}) => '共 ${count} 篇，这里只预览前 ${shown} 篇；导出时会全部生成';
+
+	/// zh: '正在生成 {done}/{total}'
+	String generatingProgress({required Object done, required Object total}) => '正在生成 ${done}/${total}';
+
 	/// zh: '样张 · 第一篇'
 	String get previewSampleTitle => '样张 · 第一篇';
 

@@ -15,12 +15,13 @@ import 'db/db_codec.dart';
 import 'diary_content.dart';
 import 'diary_derive.dart';
 import 'media_item.dart';
+import 'tag_catalog.dart';
 
 enum IndexMode { inline, skip }
 
 typedef PlaceFootprint = ({int count, DateTime first, DateTime last});
 
-DiarySummary diarySummaryFromDiary(Diary diary) {
+DiarySummary diarySummaryFromDiary(Diary diary, {Map<String, Tag>? tagsById}) {
   final heading = TiptapContent.extractLeadHeading(diary.content);
   return _diarySummary(
     id: diary.id,
@@ -34,6 +35,11 @@ DiarySummary diarySummaryFromDiary(Diary diary) {
     placeId: diary.placeId,
     aspect: diary.aspect,
     categoryId: diary.categoryId,
+    // Diary 只有 tagIds 没有名字，调用方给标签目录才能解析出第一个标签名；
+    // 不给就留空，由调用方决定是否沿用列表里原有的值。
+    firstTagName: tagsById == null
+        ? null
+        : resolveTagNames(diary.tagIds, tagsById).firstOrNull?.name,
     videos: diary.videoName,
     images: diary.imageName,
     audioCount: diary.audioName.length,
@@ -53,6 +59,7 @@ DiarySummary _diarySummary({
   required String? placeId,
   required double? aspect,
   required String? categoryId,
+  required String? firstTagName,
   required List<String> videos,
   required List<String> images,
   required int audioCount,
@@ -69,6 +76,7 @@ DiarySummary _diarySummary({
   placeId: placeId,
   aspect: aspect,
   categoryId: categoryId,
+  firstTagName: firstTagName,
   visualMedia: [
     for (final name in videos.take(3))
       DiaryVisualMedia(name: name, isVideo: true),
@@ -583,17 +591,41 @@ class DiaryRepository {
     final ids = [for (final row in rows) row.read(diary.id)!];
     final media = _db.diaryMedia;
     final mediaById = <String, Map<String, List<String>>>{};
+    // 卡片只显示第一个标签：口径与 tags_text 触发器一致（未删除、按 seq 排序）。
+    final firstTagById = <String, String>{};
+    final links = _db.diaryTags;
+    final tagTable = _db.tags;
     for (var start = 0; start < ids.length; start += _inChunk) {
       final chunk = ids.sublist(start, min(start + _inChunk, ids.length));
       final mediaQuery = _db.selectOnly(media)
         ..addColumns([media.diaryId, media.kind, media.fileName])
         ..where(media.diaryId.isIn(chunk))
         ..orderBy([OrderingTerm.asc(media.seq)]);
-      for (final row in await mediaQuery.get()) {
+      final tagQuery = _db.selectOnly(links)
+        ..addColumns([links.diaryId, tagTable.name])
+        ..join([
+          innerJoin(
+            tagTable,
+            tagTable.id.equalsExp(links.tagId),
+            useColumns: false,
+          ),
+        ])
+        ..where(links.diaryId.isIn(chunk) & tagTable.deleted.equals(0))
+        ..orderBy([OrderingTerm.asc(links.seq)]);
+      final mediaRows = await mediaQuery.get();
+      final tagRows = await tagQuery.get();
+      for (final row in mediaRows) {
         mediaById
             .putIfAbsent(row.read(media.diaryId)!, () => {})
             .putIfAbsent(row.read(media.kind)!, () => [])
             .add(row.read(media.fileName)!);
+      }
+      for (final row in tagRows) {
+        // 按 seq 升序取第一条，后面的不覆盖
+        firstTagById.putIfAbsent(
+          row.read(links.diaryId)!,
+          () => row.read(tagTable.name)!,
+        );
       }
     }
     return rows.map((row) {
@@ -618,6 +650,7 @@ class DiaryRepository {
         placeId: row.read(diary.placeId),
         aspect: row.read(diary.aspect),
         categoryId: row.read(diary.categoryId),
+        firstTagName: firstTagById[id],
         videos: media?['video'] ?? const [],
         images: media?['image'] ?? const [],
         audioCount: media?['audio']?.length ?? 0,

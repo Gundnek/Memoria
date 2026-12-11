@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fast_zip/fast_zip.dart' as archive;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_data/moodiary_data.dart';
@@ -18,6 +19,7 @@ import '../data/export_options.dart';
 import '../data/export_scope.dart';
 import '../data/export_service.dart';
 import '../data/image_composer.dart';
+import 'export_page.dart' show shareExported;
 import 'image_card/card_style.dart';
 
 class ImageExportPage extends ConsumerStatefulWidget {
@@ -54,16 +56,26 @@ class ImageExportPage extends ConsumerStatefulWidget {
 }
 
 class _ImageExportPageState extends ConsumerState<ImageExportPage> {
+  /// 预览只渲染前几篇：每篇预览是一组常驻内存的 `ui.Image`，全留会撑爆内存。
+  static const int _kPreviewLimit = 3;
+
+  /// 散图分享上限，超过就打 zip（与 `ExportService` 一致）。
+  static const int _kLooseImageLimit = 9;
+
   late final ExportSettings _settings = .decode(
     MoodiaryKVs.exportSettings.get() ?? '',
   );
 
   List<ExportDoc>? _docs;
 
-  /// 每篇一份预览，与 [_docs] 一一对应。
+  /// 已渲染的预览，对应 [_docs] 的前几篇。
   List<ImagePreviewBands> _previews = const [];
   Object? _error;
   bool _busy = false;
+
+  /// 逐篇合成进度（已出图张数 / 总张数）。
+  int _done = 0;
+  int _total = 0;
 
   // 只在这一页有效，不写回 exportSettings；null = 跟应用当前明暗
   Brightness? _brightness;
@@ -121,8 +133,10 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
         return;
       }
       // 每篇单独渲染：一次传多篇会合成一张长图。
+      // 只渲染前几篇预览——每篇预览是一组常驻内存的 ui.Image，
+      // 全选几百篇时全部留着会直接撑爆内存。
       final previews = <ImagePreviewBands>[];
-      for (final doc in docs) {
+      for (final doc in docs.take(_kPreviewLimit)) {
         final preview = await ImageComposer.renderBands(
           palette: palette,
           docs: [doc],
@@ -157,12 +171,9 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
     if (scope != null) {
       diaries = await service.resolve(scope);
     } else if (ids != null && ids.isNotEmpty) {
-      // 多篇：按 id 逐篇取，保持调用方给定的顺序无关——导出统一按时间排序
-      final picked = <Diary>[];
-      for (final id in ids) {
-        final diary = await repository.getDiaryByBusinessId(id);
-        if (diary != null) picked.add(diary);
-      }
+      // 多篇：一次批量取（逐篇取是 3 次查询/篇，几百篇会很慢），
+      // 顺序与调用方给定的无关——导出统一按时间排序。
+      final picked = await repository.getDiariesByBusinessIds(ids);
       picked.sort((a, b) => a.time.compareTo(b.time));
       diaries = picked;
     } else {
@@ -175,7 +186,7 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
     );
   }
 
-  /// 每篇一个文件，顺序与预览一致。
+  /// 每篇一个文件，顺序与预览一致。逐篇合成并报进度。
   Future<List<String>> _composeFiles() async {
     final docs = _docs;
     if (docs == null || docs.isEmpty) return const [];
@@ -189,6 +200,12 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
     final stamp = DateTime.now().millisecondsSinceEpoch;
     final paths = <String>[];
     for (var i = 0; i < docs.length; i++) {
+      if (mounted) {
+        setState(() {
+          _done = i;
+          _total = docs.length;
+        });
+      }
       final result = await ImageComposer.composeToFile(
         palette: palette,
         docs: [docs[i]],
@@ -199,7 +216,33 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
       );
       if (File(result.path).existsSync()) paths.add(result.path);
     }
+    if (mounted) setState(() => _done = docs.length);
     return paths;
+  }
+
+  /// 超过上限就打包：一次甩给系统分享面板几十上百个文件基本必失败。
+  /// 阈值与 `ExportService` 的散图上限保持一致。
+  Future<String> _zip(List<String> paths) async {
+    final dir = File(paths.first).parent;
+    final zipPath = p.join(
+      dir.parent.path,
+      'moodiary-image-${DateTime.now().millisecondsSinceEpoch}.zip',
+    );
+    await archive.FastZip.ensureInitialized();
+    final zip = await archive.Zip.newInstance(filePath: zipPath);
+    try {
+      for (final path in paths) {
+        await zip.addFile(
+          filePath: path,
+          zipPath: p.basename(path),
+          stored: true,
+        );
+      }
+      await zip.finish();
+    } finally {
+      zip.dispose();
+    }
+    return zipPath;
   }
 
   Future<void> _saveToAlbum() async {
@@ -218,7 +261,11 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
         }
       }
       if (saved == paths.length) {
-        toast.success(message: l10n.share.savedToAlbum);
+        toast.success(
+          message: paths.length == 1
+              ? l10n.share.savedToAlbum
+              : l10n.share.savedToAlbumCount(count: saved),
+        );
       } else {
         toast.error(message: l10n.share.saveToAlbumFailed);
       }
@@ -238,6 +285,11 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
         toast.error(message: l10n.export.artifactMissing);
         return;
       }
+      if (paths.length > _kLooseImageLimit) {
+        // 多于上限就打包成一个 zip 再分享
+        await shareExported(await _zip(paths), l10n);
+        return;
+      }
       await SharePlus.instance.share(
         ShareParams(
           files: [for (final path in paths) XFile(path, mimeType: 'image/png')],
@@ -250,6 +302,11 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  /// 逐篇合成时按钮上显示「正在生成 3/12」，否则显示原按钮名。
+  String _progressLabel(String idle, Translations l10n) => _busy && _total > 1
+      ? l10n.share.generatingProgress(done: _done, total: _total)
+      : idle;
 
   @override
   Widget build(BuildContext context) {
@@ -284,7 +341,7 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
                 child: FilledButton.tonalIcon(
                   onPressed: !_hasPreview || _busy ? null : _saveToAlbum,
                   icon: const Icon(LucideIcons.image, size: 18),
-                  label: Text(l10n.share.saveToAlbum),
+                  label: Text(_progressLabel(l10n.share.saveToAlbum, l10n)),
                 ),
               ),
             ),
@@ -301,7 +358,7 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(LucideIcons.share2, size: 18),
-                  label: Text(l10n.share.share),
+                  label: Text(_progressLabel(l10n.share.share, l10n)),
                 ),
               ),
             ),
@@ -386,6 +443,17 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
                             ],
                           ),
                         ),
+                      ),
+                    // 只预览前几篇时说清楚，免得以为后面的没导出
+                    if ((_docs?.length ?? 0) > _previews.length)
+                      Text(
+                        l10n.share.previewPartial(
+                          count: _docs!.length,
+                          shown: _previews.length,
+                        ),
+                        textAlign: .center,
+                        style:
+                            context.theme.typography.bodySmall.onSurfaceVariant,
                       ),
                   ],
                 ),

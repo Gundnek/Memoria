@@ -11,6 +11,8 @@
   "optionPdfSubtitle": "排版固定",
   "optionPdfNeedFont": "排版固定 · 需先选字体",
   "previewTitle": "图片预览",
+  "previewPartial": "共 {count} 篇，这里只预览前 {shown} 篇；导出时会全部生成",
+  "generatingProgress": "正在生成 {done}/{total}",
   "previewSampleTitle": "样张 · 第一篇",
   "rendering": "正在生成…",
   "renderFailed": "生成失败：{error}",

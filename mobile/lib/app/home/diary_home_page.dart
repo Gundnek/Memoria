@@ -370,6 +370,8 @@ class _SelectionAppBarState extends ConsumerState<_SelectionAppBar> {
   Future<void> _toggleSelectAll() async {
     final ids = _allIds ?? await _loadAllIds();
     if (!mounted) return;
+    // 当前筛选下一片空白时不要「取消全选」——那会把已有选择清掉
+    if (ids.isEmpty) return;
     final selection = ref.read(diarySelectionProvider);
     final notifier = ref.read(diarySelectionProvider.notifier);
     if (_isAllSelected(selection, ids)) {

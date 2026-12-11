@@ -26,6 +26,7 @@ class DiarySummary with _$DiarySummary {
     this.placeId,
     this.aspect,
     this.categoryId,
+    this.firstTagName,
     required List<DiaryVisualMedia> visualMedia,
     required this.moreVisualCount,
     required this.audioCount,
@@ -43,6 +44,10 @@ class DiarySummary with _$DiarySummary {
   final String? placeId;
   final double? aspect;
   final String? categoryId;
+
+  /// 第一个未删除标签的名字（卡片只显示一个）。两条生成路径都要填：
+  /// 列表查询走 SQL 子查询；日记被编辑后的内存重投影走标签目录解析。
+  final String? firstTagName;
   final List<DiaryVisualMedia> visualMedia;
   final int moreVisualCount;
   final int audioCount;

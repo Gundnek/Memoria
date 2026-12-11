@@ -11,6 +11,7 @@ import 'package:moodiary_diary/src/presentation/widget/diary_page_scroll.dart';
 import 'package:moodiary_diary/src/presentation/widget/diary_tile_frame.dart';
 import 'package:moodiary_diary/src/presentation/widget/feed_tile.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
+import 'package:moodiary_storage/moodiary_storage.dart';
 
 class DiaryFeedView extends ConsumerStatefulWidget {
   final DiaryFilter filter;
@@ -34,6 +35,15 @@ class _DiaryFeedViewState extends ConsumerState<DiaryFeedView>
     with DiaryPageScroll<DiaryFeedView> {
   @override
   Widget build(BuildContext context) {
+    // 卡片字段开关是直接读 KV 的（卡片不是 ConsumerWidget），这里替它们 watch：
+    // 不 watch 的话，在视图模式面板点完「确定」卡片不会立刻变。
+    ref.watch(kvValueProvider(MoodiaryKVs.homeCardMood));
+    ref.watch(kvValueProvider(MoodiaryKVs.homeCardWeather));
+    ref.watch(kvValueProvider(MoodiaryKVs.homeCardPlace));
+    ref.watch(kvValueProvider(MoodiaryKVs.homeCardCategory));
+    ref.watch(kvValueProvider(MoodiaryKVs.homeCardTag));
+    ref.watch(kvValueProvider(MoodiaryKVs.homeCardSyncBadge));
+    ref.watch(kvValueProvider(MoodiaryKVs.homeCardImage));
     final filter = widget.filter;
     final provider = diaryControllerProvider(
       categoryId: filter.categoryId,

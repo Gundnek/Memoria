@@ -192,6 +192,7 @@ class DiaryController extends _$DiaryController
       return;
     }
     markPrefixMutated();
+    final tagsById = ref.read(tagCatalogProvider).value?.byId;
     final items = _applyDiaryEvent(
       page.items,
       event,
@@ -203,7 +204,16 @@ class DiaryController extends _$DiaryController
               ? !_activeCategories.contains(d.categoryId)
               : categoryId == null || d.categoryId == categoryId),
       idOf: (diary) => diary.id,
-      project: diarySummaryFromDiary,
+      project: (diary) {
+        final summary = diarySummaryFromDiary(diary, tagsById: tagsById);
+        if (tagsById != null) return summary;
+        // 标签目录还没加载：沿用列表里原有的名字，
+        // 否则改一次日记，卡片上的标签就会消失直到下次刷新。
+        final previous = page.items
+            .where((item) => item.id == diary.id)
+            .firstOrNull;
+        return summary.copyWith(firstTagName: previous?.firstTagName);
+      },
       compare: diarySummarySortComparator(page.sort),
       mayHaveMore: page.hasMore,
     );

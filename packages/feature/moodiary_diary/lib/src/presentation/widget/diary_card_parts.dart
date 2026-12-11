@@ -113,6 +113,7 @@ class DiaryCardMeta extends StatelessWidget {
     final weather = MoodiaryKVs.homeCardWeather.get() ?? true;
     final showPlace = MoodiaryKVs.homeCardPlace.get() ?? true;
     final showCategory = MoodiaryKVs.homeCardCategory.get() ?? true;
+    final showTag = MoodiaryKVs.homeCardTag.get() ?? true;
     final showSync = MoodiaryKVs.homeCardSyncBadge.get() ?? true;
     final showIcon = weather && icon != null;
     final showTemp = showIcon && temp.isNotEmpty;
@@ -120,6 +121,7 @@ class DiaryCardMeta extends StatelessWidget {
         ? '$separator$placeName'
         : '';
     final categoryName = category?.categoryName.trim() ?? '';
+    final tagName = diary.firstTagName?.trim() ?? '';
 
     Widget text(String value) =>
         Text(value, style: style, maxLines: 1, overflow: .ellipsis);
@@ -187,6 +189,16 @@ class DiaryCardMeta extends StatelessWidget {
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 72),
             child: text(categoryName),
+          ),
+        ],
+        // 标签只显示第一个（计划约定），与分类一样限宽，超长省略
+        if (showTag && tagName.isNotEmpty) ...[
+          const SizedBox(width: 5),
+          Icon(LucideIcons.hash, size: 12, color: color),
+          const SizedBox(width: 2),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 72),
+            child: text(tagName),
           ),
         ],
         if (diary.audioCount > 0) attachment(LucideIcons.mic, diary.audioCount),
