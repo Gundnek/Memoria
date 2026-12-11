@@ -145,29 +145,29 @@ class _DiarySearchPageState extends ConsumerState<DiarySearchPage> {
   }
 
   Widget _buildFilterBar(BuildContext context, DiarySearchState state) {
-    return SingleChildScrollView(
-      scrollDirection: .horizontal,
+    // 四个筛选卡片竖屏一行放下（2026-12-11）：去掉横向滚动，均分宽度。
+    return Padding(
       padding: const .fromLTRB(12, 8, 12, 12),
       child: Row(
+        spacing: 6,
         children: [
-          _dateChip(context, state),
-          const SizedBox(width: 8),
-          _categoryChip(context, state),
-          const SizedBox(width: 8),
-          _filterChip(
-            icon: LucideIcons.hash,
-            label: state.tagName ?? context.l10n.diary.allTags,
-            active: state.tagName != null,
-            onTap: () async {
-              final (picked, name) = await TagPickerSheet.pickOne(
-                context,
-                current: state.tagName,
-              );
-              if (picked && mounted) await _controller.setTag(name);
-            },
+          Expanded(child: _dateChip(context, state)),
+          Expanded(child: _categoryChip(context, state)),
+          Expanded(
+            child: _filterChip(
+              icon: LucideIcons.hash,
+              label: state.tagName ?? context.l10n.diary.allTags,
+              active: state.tagName != null,
+              onTap: () async {
+                final (picked, name) = await TagPickerSheet.pickOne(
+                  context,
+                  current: state.tagName,
+                );
+                if (picked && mounted) await _controller.setTag(name);
+              },
+            ),
           ),
-          const SizedBox(width: 8),
-          _sortChip(context, state),
+          Expanded(child: _sortChip(context, state)),
         ],
       ),
     );
@@ -515,10 +515,10 @@ Widget _filterChip({
   required bool active,
   required VoidCallback onTap,
 }) => MChip(
-  size: .medium,
-  leading: Icon(icon, size: 18),
+  size: .small,
+  leading: Icon(icon, size: 14),
   label: label,
   selected: active,
-  trailing: const Icon(LucideIcons.chevronDown, size: 18),
+  trailing: const Icon(LucideIcons.chevronDown, size: 14),
   onTap: onTap,
 );
