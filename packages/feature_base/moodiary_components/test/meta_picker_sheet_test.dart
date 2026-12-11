@@ -35,7 +35,6 @@ Future<void> _open(
                       options: options,
                       initial: initial,
                       recentLabel: 'Recent',
-                      createLabel: (name) => 'Create $name',
                       createValue: (name) => name,
                     )
                   : MetaPickerSheet<String?>.single(
@@ -45,7 +44,6 @@ Future<void> _open(
                       searchHint: 'Search',
                       matchesLabel: (count) => 'Matches $count',
                       options: options,
-                      createLabel: create == null ? null : 'New category',
                       onCreate: create,
                     ),
             ),
@@ -83,6 +81,14 @@ bool _doneEnabled(WidgetTester tester) =>
         .onPressed !=
     null;
 
+bool _createEnabled(WidgetTester tester) =>
+    tester
+        .widget<FilledButton>(
+          find.widgetWithText(FilledButton, l10n.common.create),
+        )
+        .onPressed !=
+    null;
+
 void main() {
   testWidgets(
     'filters labels and suppresses creation for trimmed exact matches',
@@ -93,10 +99,10 @@ void main() {
       expect(find.text('Matches 1'), findsOneWidget);
       expect(_optionsMatching('Alpha'), findsOneWidget);
       expect(find.text('Beta'), findsNothing);
-      expect(find.text('Create LP'), findsOneWidget);
+      expect(_createEnabled(tester), isTrue);
       await tester.enterText(find.byType(EditableText), ' aLpHa ');
       await tester.pump();
-      expect(find.text('Create aLpHa'), findsNothing);
+      expect(_createEnabled(tester), isFalse);
     },
   );
 
@@ -112,7 +118,7 @@ void main() {
     for (final name in ['Zed', 'Delta']) {
       await tester.enterText(find.byType(EditableText), name);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Create $name'));
+      await tester.tap(find.text(l10n.common.create));
       await tester.pumpAndSettle();
       expect(_remove(name), findsOneWidget);
     }
@@ -121,12 +127,13 @@ void main() {
     expect(result, ['a', 'b', 'c', 'Zed', 'Delta']);
   });
 
-  testWidgets('Cancel discards changes', (tester) async {
+  testWidgets('dismissing the sheet discards changes', (tester) async {
     List<String?>? result = [];
     await _open(tester, (value) => result = value);
     await tester.tap(find.text('Beta'));
     await tester.pump();
-    await tester.tap(find.text(l10n.common.cancel));
+    // 底部已无取消按钮，关闭靠点面板外遮罩
+    await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
     expect(result, isNull);
   });
@@ -191,7 +198,7 @@ void main() {
     expect(find.text('Recent'), findsNothing);
     await tester.enterText(find.byType(EditableText), ' New ');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Create New'));
+    await tester.tap(find.text(l10n.common.create));
     await tester.pumpAndSettle();
     expect(
       tester.widget<EditableText>(find.byType(EditableText)).controller.text,
@@ -233,7 +240,7 @@ void main() {
       );
       await tester.enterText(find.byType(EditableText), ' Work ');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('New category'));
+      await tester.tap(find.text(l10n.common.create));
       await tester.pumpAndSettle();
       expect(result, ['saved Work']);
     },

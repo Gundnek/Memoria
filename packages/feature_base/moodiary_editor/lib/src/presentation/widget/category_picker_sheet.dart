@@ -35,10 +35,10 @@ class CategoryPickerSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(orderedCategoriesProvider);
     if (!async.hasValue) {
+      // 加载态没有新建入口；关闭靠点面板外遮罩。
       return MSheetScaffold<List<Category?>>(
         title: context.l10n.editor.pickCategory,
         icon: LucideIcons.folder,
-        actions: [MAction(label: context.l10n.common.cancel)],
         child: async.buildLoading(data: (_) => const SizedBox.shrink()),
       );
     }
@@ -82,7 +82,6 @@ class CategoryPickerSheet extends ConsumerWidget {
           searchHint: context.l10n.diary.categorySearchHint,
           matchesLabel: (count) =>
               context.l10n.editor.pickerMatches(count: count),
-          createLabel: context.l10n.diary.categoryNew,
           onCreate: (query) => _create(context, ref, query),
           options: options,
           selected: selected,

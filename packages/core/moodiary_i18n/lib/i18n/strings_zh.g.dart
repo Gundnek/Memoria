@@ -1609,6 +1609,9 @@ class Translations$common$zh {
 	/// zh: '取消'
 	String get cancel => '取消';
 
+	/// zh: '新建'
+	String get create => '新建';
+
 	/// zh: '隐藏'
 	String get hide => '隐藏';
 

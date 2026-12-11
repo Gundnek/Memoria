@@ -111,7 +111,6 @@ abstract final class TagPickerSheet {
         matchesLabel: (count) =>
             context.l10n.editor.pickerMatches(count: count),
         recentLabel: context.l10n.editor.tagRecent,
-        createLabel: (name) => context.l10n.editor.createTag(name: name),
         createValue: (name) => name,
         normalizeName: Tag.normalize,
         initial: initial,

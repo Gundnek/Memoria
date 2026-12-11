@@ -586,6 +586,7 @@ class _Translations$common$en extends Translations$common$zh {
 	@override String get weatherHot => 'Hot';
 	@override String get weatherCold => 'Cold';
 	@override String get cancel => 'Cancel';
+	@override String get create => 'New';
 	@override String get hide => 'Hide';
 	@override String get undo => 'Undo';
 	@override String get more => 'More';

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:mui/mui.dart';
@@ -13,12 +15,8 @@ class MetaPickerSheet<T> extends StatefulWidget {
     required this.matchesLabel,
     this.selected,
     this.chipSize = .small,
-    String? createLabel,
     this.onCreate,
-  }) : assert((createLabel == null) == (onCreate == null)),
-       _singleCreateLabel = createLabel,
-       _tagCreateLabel = null,
-       recentLabel = null,
+  }) : recentLabel = null,
        initial = null,
        selectionSubtitle = null,
        createValue = null,
@@ -33,15 +31,12 @@ class MetaPickerSheet<T> extends StatefulWidget {
     required this.options,
     required this.matchesLabel,
     required String this.recentLabel,
-    required String Function(String) createLabel,
     required T Function(String) this.createValue,
     required Set<T> this.initial,
     this.normalizeName,
   }) : chipSize = .small,
        selected = null,
        subtitle = null,
-       _singleCreateLabel = null,
-       _tagCreateLabel = createLabel,
        onCreate = null;
 
   final String title;
@@ -55,8 +50,6 @@ class MetaPickerSheet<T> extends StatefulWidget {
   final Set<T>? initial;
   final String Function(int) matchesLabel;
   final String? recentLabel;
-  final String? _singleCreateLabel;
-  final String Function(String)? _tagCreateLabel;
   final T Function(String)? createValue;
   final Future<T?> Function(String query)? onCreate;
   final String? Function(String)? normalizeName;
@@ -131,14 +124,6 @@ class _MetaPickerSheetState<T> extends State<MetaPickerSheet<T>> {
     );
   }
 
-  Widget _createChip(String label, VoidCallback? create) => MChip(
-    label: label,
-    leading: const Icon(LucideIcons.plus, size: 16),
-    variant: .ghost,
-    size: widget.chipSize,
-    onTap: create,
-  );
-
   @override
   Widget build(BuildContext context) {
     final multi = widget.initial != null;
@@ -176,8 +161,20 @@ class _MetaPickerSheetState<T> extends State<MetaPickerSheet<T>> {
           widget.selectionSubtitle?.call(_selected.length + _created.length) ??
           widget.subtitle,
       icon: widget.icon,
+      // 底部按钮区的「取消」改为「新建」（2026-12-11），列表里的「+ 创建」chip 已删。
+      // 关闭面板靠点面板外遮罩；单选模式没有 onCreate 时不显示任何按钮。
       actions: [
-        MAction(label: context.l10n.common.cancel),
+        if (multi ? canCreateTag : widget.onCreate != null)
+          MAction(
+            label: context.l10n.common.create,
+            enabled: multi ? canCreateTag : !_creating,
+            onPressed: multi
+                ? () => setState(() {
+                      _created.add(query);
+                      _search.clear();
+                    })
+                : () => unawaited(_createSingle(query)),
+          ),
         if (multi)
           MAction(
             label: context.l10n.picker.done,
@@ -228,18 +225,6 @@ class _MetaPickerSheetState<T> extends State<MetaPickerSheet<T>> {
                 for (final option in visible) _option(option),
                 for (final name in pendingMatches)
                   _removable(name, () => _created.remove(name)),
-                if (canCreateTag)
-                  _createChip(widget._tagCreateLabel!(query), () {
-                    setState(() {
-                      _created.add(query);
-                      _search.clear();
-                    });
-                  }),
-                if (widget._singleCreateLabel case final label?)
-                  _createChip(
-                    label,
-                    _creating ? null : () => _createSingle(query),
-                  ),
               ],
             ),
             if (multi &&
