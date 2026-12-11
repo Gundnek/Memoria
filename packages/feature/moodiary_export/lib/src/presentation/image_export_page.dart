@@ -1,11 +1,11 @@
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_data/moodiary_data.dart';
 import 'package:moodiary_files/moodiary_files.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
+import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_platform/moodiary_platform.dart';
 import 'package:moodiary_preferences/moodiary_preferences.dart';
 import 'package:moodiary_router/moodiary_router.dart';
@@ -23,15 +23,29 @@ import 'image_card/card_style.dart';
 class ImageExportPage extends ConsumerStatefulWidget {
   final String? diaryId;
 
+  /// 多篇分享：与 [diaryId] 同时给出时以本项为准。**每篇单独出一张图**，
+  /// 不合并成一张长图——预览、分享、保存到相册都按篇分开。
+  final Set<String>? diaryIds;
+
   final ExportScope? scope;
 
-  const ImageExportPage({super.key, this.diaryId}) : scope = null;
+  const ImageExportPage({super.key, this.diaryId, this.diaryIds})
+    : scope = null;
 
-  factory ImageExportPage.fromRoute(GoRouterState state) =>
-      ImageExportPage(diaryId: state.params['diary_id'] as String?);
+  factory ImageExportPage.fromRoute(GoRouterState state) {
+    final raw = state.params['diary_ids'];
+    final ids = raw is List
+        ? raw.whereType<String>().toSet()
+        : const <String>{};
+    return ImageExportPage(
+      diaryId: state.params['diary_id'] as String?,
+      diaryIds: ids.isEmpty ? null : ids,
+    );
+  }
 
   const ImageExportPage.sample({super.key, required ExportScope this.scope})
-    : diaryId = null;
+    : diaryId = null,
+      diaryIds = null;
 
   bool get isSample => scope != null;
 
@@ -45,14 +59,16 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
   );
 
   List<ExportDoc>? _docs;
-  ImagePreviewBands? _preview;
+
+  /// 每篇一份预览，与 [_docs] 一一对应。
+  List<ImagePreviewBands> _previews = const [];
   Object? _error;
   bool _busy = false;
 
   // 只在这一页有效，不写回 exportSettings；null = 跟应用当前明暗
   Brightness? _brightness;
 
-  List<ui.Image> get _bands => _preview?.bands ?? const [];
+  bool get _hasPreview => _previews.isNotEmpty;
 
   @override
   void initState() {
@@ -67,8 +83,10 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
   }
 
   void _disposeBands() {
-    _preview?.dispose();
-    _preview = null;
+    for (final preview in _previews) {
+      preview.dispose();
+    }
+    _previews = const [];
   }
 
   Brightness get _effectiveBrightness =>
@@ -102,20 +120,28 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
         setState(() => _error = _EmptyScope());
         return;
       }
-      final preview = await ImageComposer.renderBands(
-        palette: palette,
-        docs: docs,
-        common: _settings.common,
-        style: style,
-        devicePixelRatio: devicePixelRatio,
-      );
-      if (!mounted) {
-        preview.dispose();
-        return;
+      // 每篇单独渲染：一次传多篇会合成一张长图。
+      final previews = <ImagePreviewBands>[];
+      for (final doc in docs) {
+        final preview = await ImageComposer.renderBands(
+          palette: palette,
+          docs: [doc],
+          common: _settings.common,
+          style: style,
+          devicePixelRatio: devicePixelRatio,
+        );
+        if (!mounted) {
+          preview.dispose();
+          for (final done in previews) {
+            done.dispose();
+          }
+          return;
+        }
+        previews.add(preview);
       }
       setState(() {
         _disposeBands();
-        _preview = preview;
+        _previews = previews;
       });
     } catch (e) {
       if (mounted) setState(() => _error = e);
@@ -125,13 +151,23 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
   Future<List<ExportDoc>> _loadDocs() async {
     final service = ref.read(exportServiceProvider);
     final scope = widget.scope;
-    final diaries = scope != null
-        ? await service.resolve(scope)
-        : [
-            ?await ref
-                .read(diaryRepositoryProvider)
-                .getDiaryByBusinessId(widget.diaryId ?? ''),
-          ];
+    final repository = ref.read(diaryRepositoryProvider);
+    final ids = widget.diaryIds;
+    final List<Diary> diaries;
+    if (scope != null) {
+      diaries = await service.resolve(scope);
+    } else if (ids != null && ids.isNotEmpty) {
+      // 多篇：按 id 逐篇取，保持调用方给定的顺序无关——导出统一按时间排序
+      final picked = <Diary>[];
+      for (final id in ids) {
+        final diary = await repository.getDiaryByBusinessId(id);
+        if (diary != null) picked.add(diary);
+      }
+      picked.sort((a, b) => a.time.compareTo(b.time));
+      diaries = picked;
+    } else {
+      diaries = [?await repository.getDiaryByBusinessId(widget.diaryId ?? '')];
+    }
     final picked = widget.isSample ? diaries.take(1).toList() : diaries;
     return service.previewDocs(
       picked,
@@ -139,9 +175,10 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
     );
   }
 
-  Future<String?> _composeFile() async {
+  /// 每篇一个文件，顺序与预览一致。
+  Future<List<String>> _composeFiles() async {
     final docs = _docs;
-    if (docs == null || docs.isEmpty) return null;
+    if (docs == null || docs.isEmpty) return const [];
     final palette = MoodPalette.of(context);
     final style = _style();
     final dir = Directory(
@@ -149,31 +186,38 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
     );
     if (dir.existsSync()) await dir.delete(recursive: true);
     await dir.create(recursive: true);
-    final result = await ImageComposer.composeToFile(
-      palette: palette,
-      docs: docs,
-      common: _settings.common,
-      options: _settings.image,
-      style: style,
-      outPath: p.join(
-        dir.path,
-        'moodiary-${DateTime.now().millisecondsSinceEpoch}.png',
-      ),
-    );
-    return File(result.path).existsSync() ? result.path : null;
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final paths = <String>[];
+    for (var i = 0; i < docs.length; i++) {
+      final result = await ImageComposer.composeToFile(
+        palette: palette,
+        docs: [docs[i]],
+        common: _settings.common,
+        options: _settings.image,
+        style: style,
+        outPath: p.join(dir.path, 'moodiary-$stamp-$i.png'),
+      );
+      if (File(result.path).existsSync()) paths.add(result.path);
+    }
+    return paths;
   }
 
   Future<void> _saveToAlbum() async {
     final l10n = context.l10n;
     setState(() => _busy = true);
     try {
-      final path = await _composeFile();
-      if (path == null) {
+      final paths = await _composeFiles();
+      if (paths.isEmpty) {
         toast.error(message: l10n.export.artifactMissing);
         return;
       }
-      final ok = await MediaManager.saveToGallery(path: path, type: .image);
-      if (ok) {
+      var saved = 0;
+      for (final path in paths) {
+        if (await MediaManager.saveToGallery(path: path, type: .image)) {
+          saved++;
+        }
+      }
+      if (saved == paths.length) {
         toast.success(message: l10n.share.savedToAlbum);
       } else {
         toast.error(message: l10n.share.saveToAlbumFailed);
@@ -189,14 +233,14 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
     final l10n = context.l10n;
     setState(() => _busy = true);
     try {
-      final path = await _composeFile();
-      if (path == null) {
+      final paths = await _composeFiles();
+      if (paths.isEmpty) {
         toast.error(message: l10n.export.artifactMissing);
         return;
       }
       await SharePlus.instance.share(
         ShareParams(
-          files: [XFile(path, mimeType: 'image/png')],
+          files: [for (final path in paths) XFile(path, mimeType: 'image/png')],
           text: l10n.share.subject,
         ),
       );
@@ -238,7 +282,7 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
               child: SizedBox(
                 height: 52,
                 child: FilledButton.tonalIcon(
-                  onPressed: _bands.isEmpty || _busy ? null : _saveToAlbum,
+                  onPressed: !_hasPreview || _busy ? null : _saveToAlbum,
                   icon: const Icon(LucideIcons.image, size: 18),
                   label: Text(l10n.share.saveToAlbum),
                 ),
@@ -249,7 +293,7 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
               child: SizedBox(
                 height: 52,
                 child: FilledButton.icon(
-                  onPressed: _bands.isEmpty || _busy ? null : _share,
+                  onPressed: !_hasPreview || _busy ? null : _share,
                   icon: _busy
                       ? const SizedBox(
                           width: 16,
@@ -283,7 +327,7 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
         ),
       );
     }
-    if (_bands.isEmpty) {
+    if (!_hasPreview) {
       return Center(
         child: Column(
           mainAxisSize: .min,
@@ -311,31 +355,39 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
                 minHeight: constraints.maxHeight - padding.vertical,
               ),
               child: Center(
-                child: ClipRRect(
-                  borderRadius: .circular(8),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      boxShadow: [
-                        BoxShadow(
-                          color: scheme.shadow.withValues(alpha: 0.22),
-                          blurRadius: 24,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      mainAxisSize: .min,
-                      children: [
-                        for (final band in _bands)
-                          RawImage(
-                            image: band,
-                            width: _settings.image.widthDp,
-                            fit: .fitWidth,
-                            filterQuality: .medium,
+                // 每篇一张图，篇与篇之间留空，一眼能看出是分开的几张。
+                child: Column(
+                  mainAxisSize: .min,
+                  spacing: 20,
+                  children: [
+                    for (final preview in _previews)
+                      ClipRRect(
+                        borderRadius: .circular(8),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            boxShadow: [
+                              BoxShadow(
+                                color: scheme.shadow.withValues(alpha: 0.22),
+                                blurRadius: 24,
+                                offset: const Offset(0, 10),
+                              ),
+                            ],
                           ),
-                      ],
-                    ),
-                  ),
+                          child: Column(
+                            mainAxisSize: .min,
+                            children: [
+                              for (final band in preview.bands)
+                                RawImage(
+                                  image: band,
+                                  width: _settings.image.widthDp,
+                                  fit: .fitWidth,
+                                  filterQuality: .medium,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),

@@ -707,6 +707,50 @@ class DiaryRepository {
     return query.map((row) => row.read(diary.id)!).get();
   }
 
+  /// 当前首页筛选条件下的全部可见日记 id（含尚未翻页加载的）。
+  /// 供「全选」用：选中的范围与列表看到的一致，但不限于已加载的那几页。
+  Future<List<String>> visibleDiaryIdsUnderFilter({
+    String? categoryId,
+    bool uncategorized = false,
+    String? tagName,
+  }) async {
+    final diary = _db.diaries;
+    final query = _db.selectOnly(diary)
+      ..addColumns([diary.id])
+      ..where(diary.show.equals(1));
+    final filter = _homeFilter(categoryId, uncategorized, tagName);
+    if (filter != null) query.where(filter);
+    return query.map((row) => row.read(diary.id)!).get();
+  }
+
+  /// 批量移动分类：单个事务，失败整体回滚，一篇都不改。
+  ///
+  /// 走批量 SQL 而不是逐篇 `updateADiary`——500 篇逐篇要几秒到十几秒。
+  /// 同步脏标记靠 `last_modified`，向量索引靠 `_enqueueEmbed`，两者都在事务内。
+  /// 不发 `DiaryUpdated` 事件：发事件要读回每篇完整正文，几百篇太重；
+  /// 由调用方刷新列表。
+  Future<int> moveDiariesToCategory(
+    Set<String> ids, {
+    required String? categoryId,
+  }) async {
+    if (ids.isEmpty) return 0;
+    final list = ids.toList();
+    final atMs = dbTime(.timestamp());
+    await _db.transaction(() async {
+      for (var start = 0; start < list.length; start += _inChunk) {
+        final chunk = list.sublist(start, min(start + _inChunk, list.length));
+        await (_db.update(_db.diaries)..where((d) => d.id.isIn(chunk))).write(
+          DiariesCompanion(
+            categoryId: Value(categoryId),
+            lastModified: Value(atMs),
+          ),
+        );
+      }
+      await _enqueueEmbed(list);
+    });
+    return list.length;
+  }
+
   Future<Diary?> getDiaryByBusinessId(String id) async {
     final rowFuture = (_db.select(
       _db.diaries,

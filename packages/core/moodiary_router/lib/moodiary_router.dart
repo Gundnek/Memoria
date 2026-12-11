@@ -74,10 +74,16 @@ class ShareRoute extends MoodiaryRouteBase {
 
   final String? diaryId;
 
-  const ShareRoute({this.diaryId}) : super(path);
+  /// 多篇分享：图片格式会把这些日记渲染成一张长图。
+  final Set<String>? diaryIds;
+
+  const ShareRoute({this.diaryId, this.diaryIds}) : super(path);
 
   @override
-  Map<String, dynamic> get params => {'diary_id': diaryId};
+  Map<String, dynamic> get params => {
+    'diary_id': diaryId,
+    if (diaryIds != null) 'diary_ids': diaryIds!.toList(),
+  };
 }
 
 class LockRoute extends MoodiaryRouteBase {

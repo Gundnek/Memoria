@@ -1,8 +1,11 @@
 {
   "sheetTitle": "Share this entry",
   "sheetSubtitle": "Export as an image or a document — this entry only",
+  "sheetTitleMulti": "Share {count} entries",
+  "sheetSubtitleMulti": "Export as images or a document — one image per entry",
   "optionImage": "Image",
   "optionImageSubtitle": "Long image · can be saved to Photos",
+  "optionImageSubtitleMulti": "One image per entry · can be saved to Photos",
   "optionMarkdownSubtitle": "Plain text + assets",
   "optionDocxSubtitle": "Keep editing in Word",
   "optionPdfSubtitle": "Fixed layout",

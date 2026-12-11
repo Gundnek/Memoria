@@ -105,6 +105,14 @@ class _Translations$app$en extends Translations$app$zh {
 	@override String homeDeleteMessage({required Object count}) => '${count} entries will be moved to the recycle bin, where you can restore them.';
 	@override String get homeNothingToDelete => 'Nothing to delete';
 	@override String homeMovedToRecycle({required Object count}) => 'Moved ${count} entries to the recycle bin';
+	@override String get homeSelectAll => 'Select all';
+	@override String get homeDeselectAll => 'Deselect all';
+	@override String get homeMoveCategory => 'Move to category';
+	@override String get homeMoveCategoryTitle => 'Move to category';
+	@override String homeMoveCategorySubtitle({required Object count}) => 'Tap one to move the ${count} selected entries';
+	@override String homeMovedToCategory({required Object count, required Object name}) => 'Moved ${count} entries to "${name}"';
+	@override String homeMovedToNoCategory({required Object count}) => 'Removed ${count} entries from their categories';
+	@override String get homeMoveFailed => 'Move failed, please try again';
 	@override String get aboutCheckUpdate => 'Check for updates';
 	@override String get aboutUpToDate => 'You are on the latest version';
 	@override String aboutUpdateAvailable({required Object version}) => 'Version ${version} is available';
@@ -1318,8 +1326,11 @@ class _Translations$share$en extends Translations$share$zh {
 	// Translations
 	@override String get sheetTitle => 'Share this entry';
 	@override String get sheetSubtitle => 'Export as an image or a document — this entry only';
+	@override String sheetTitleMulti({required Object count}) => 'Share ${count} entries';
+	@override String get sheetSubtitleMulti => 'Export as images or a document — one image per entry';
 	@override String get optionImage => 'Image';
 	@override String get optionImageSubtitle => 'Long image · can be saved to Photos';
+	@override String get optionImageSubtitleMulti => 'One image per entry · can be saved to Photos';
 	@override String get optionMarkdownSubtitle => 'Plain text + assets';
 	@override String get optionDocxSubtitle => 'Keep editing in Word';
 	@override String get optionPdfSubtitle => 'Fixed layout';

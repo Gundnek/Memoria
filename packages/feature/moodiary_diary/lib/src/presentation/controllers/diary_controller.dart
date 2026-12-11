@@ -227,6 +227,31 @@ class DiaryController extends _$DiaryController
     }
     return count;
   }
+
+  /// 当前筛选条件下的全部可见 id，供「全选」用。
+  Future<List<String>> allVisibleIds() =>
+      _repository.visibleDiaryIdsUnderFilter(
+        categoryId: categoryId,
+        uncategorized: uncategorized,
+        tagName: tagName,
+      );
+
+  /// 批量移动分类：成功返回篇数，失败抛出由调用方提示。
+  /// 移动后整页重载——批量 SQL 不发逐篇事件，列表靠刷新跟上。
+  Future<int> moveToCategory(
+    Set<String> ids, {
+    required String? categoryId,
+  }) async {
+    if (ids.isEmpty) return 0;
+    final moved = await _repository.moveDiariesToCategory(
+      ids,
+      categoryId: categoryId,
+    );
+    // 批量 SQL 不发 DiaryEvent，分类计数（抽屉里的篇数）要手动刷新。
+    ref.invalidate(categoryDiaryCountsProvider);
+    await refresh();
+    return moved;
+  }
 }
 
 @riverpod

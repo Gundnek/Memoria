@@ -15,5 +15,8 @@ class DiarySelection extends _$DiarySelection {
     state = next;
   }
 
+  /// 全选：直接换成给定的全部 id（含尚未加载的日记）。
+  void selectAll(Iterable<String> ids) => state = {...ids};
+
   void clear() => state = const {};
 }

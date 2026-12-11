@@ -1,8 +1,11 @@
 {
   "sheetTitle": "分享这篇日记",
   "sheetSubtitle": "导出为图片或文档，范围只有这一篇",
+  "sheetTitleMulti": "分享 {count} 篇日记",
+  "sheetSubtitleMulti": "导出为图片或文档，图片每篇单独一张",
   "optionImage": "图片",
   "optionImageSubtitle": "长图 · 可存相册",
+  "optionImageSubtitleMulti": "每篇一张 · 可存相册",
   "optionMarkdownSubtitle": "纯文本 + 素材",
   "optionDocxSubtitle": "可继续编辑",
   "optionPdfSubtitle": "排版固定",

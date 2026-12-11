@@ -16,6 +16,7 @@ class MetaPickerSheet<T> extends StatefulWidget {
     this.selected,
     this.chipSize = .small,
     this.onCreate,
+    this.highlightSelected = true,
   }) : recentLabel = null,
        initial = null,
        selectionSubtitle = null,
@@ -37,7 +38,8 @@ class MetaPickerSheet<T> extends StatefulWidget {
   }) : chipSize = .small,
        selected = null,
        subtitle = null,
-       onCreate = null;
+       onCreate = null,
+       highlightSelected = false;
 
   final String title;
   final MChipSize chipSize;
@@ -53,6 +55,13 @@ class MetaPickerSheet<T> extends StatefulWidget {
   final T Function(String)? createValue;
   final Future<T?> Function(String query)? onCreate;
   final String? Function(String)? normalizeName;
+
+  /// 单选模式下是否高亮 [selected]。
+  ///
+  /// 当 `T` 本身可空（选项里有一个「无」值）时，`selected == null` 会被读成
+  /// 「选中了那个空值」，没有「什么都没选」的表达。批量移动分类这类场景
+  /// 没有任何当前值，传 false 让所有选项都不高亮。
+  final bool highlightSelected;
 
   @override
   State<MetaPickerSheet<T>> createState() => _MetaPickerSheetState<T>();
@@ -92,7 +101,7 @@ class _MetaPickerSheetState<T> extends State<MetaPickerSheet<T>> {
     final multi = widget.initial != null;
     final selected = multi
         ? _selected.contains(option.value)
-        : option.value == widget.selected;
+        : widget.highlightSelected && option.value == widget.selected;
     return MChip(
       label: option.label,
       leading: option.leading,
@@ -170,9 +179,9 @@ class _MetaPickerSheetState<T> extends State<MetaPickerSheet<T>> {
             enabled: multi ? canCreateTag : !_creating,
             onPressed: multi
                 ? () => setState(() {
-                      _created.add(query);
-                      _search.clear();
-                    })
+                    _created.add(query);
+                    _search.clear();
+                  })
                 : () => unawaited(_createSingle(query)),
           ),
         if (multi)

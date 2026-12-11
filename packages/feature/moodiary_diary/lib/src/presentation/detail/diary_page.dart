@@ -730,7 +730,7 @@ class _DiaryPageState extends ConsumerState<DiaryPage>
                   tooltip: context.l10n.diary.share,
                   icon: const Icon(LucideIcons.share),
                   onPressed: () =>
-                      ref.read(diaryShareHandlerProvider)(context, diary.id),
+                      ref.read(diaryShareHandlerProvider)(context, {diary.id}),
                 ),
               ],
               if (headings.isNotEmpty)

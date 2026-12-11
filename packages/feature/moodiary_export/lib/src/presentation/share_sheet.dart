@@ -10,8 +10,16 @@ import '../data/export_service.dart';
 import 'export_page.dart' show shareExported;
 import 'pdf_font_page.dart';
 
-Future<void> showDiaryShareSheet(BuildContext context, String diaryId) async {
+/// 分享一篇或多篇日记。四种格式（图片 / Markdown / docx / PDF）都支持多篇：
+/// 图片走 [ImageExportPage]，**每篇单独出一张图**（不合并成长图）；
+/// 其余三种走 `PickedScope`，合成一个文件。
+Future<void> showDiaryShareSheet(
+  BuildContext context,
+  Set<String> diaryIds,
+) async {
+  if (diaryIds.isEmpty) return;
   final l10n = context.l10n;
+  final multi = diaryIds.length > 1;
   final settings = ExportSettings.decode(
     MoodiaryKVs.exportSettings.get() ?? '',
   );
@@ -19,14 +27,18 @@ Future<void> showDiaryShareSheet(BuildContext context, String diaryId) async {
 
   final format = await MSheet.picker<ExportFormat>(
     context,
-    title: l10n.share.sheetTitle,
-    subtitle: l10n.share.sheetSubtitle,
+    title: multi
+        ? l10n.share.sheetTitleMulti(count: diaryIds.length)
+        : l10n.share.sheetTitle,
+    subtitle: multi ? l10n.share.sheetSubtitleMulti : l10n.share.sheetSubtitle,
     icon: LucideIcons.share2,
     options: [
       MSheetOption(
         value: .image,
         label: l10n.share.optionImage,
-        subtitle: l10n.share.optionImageSubtitle,
+        subtitle: multi
+            ? l10n.share.optionImageSubtitleMulti
+            : l10n.share.optionImageSubtitle,
         icon: LucideIcons.image,
       ),
       MSheetOption(
@@ -54,16 +66,16 @@ Future<void> showDiaryShareSheet(BuildContext context, String diaryId) async {
   if (format == null || !context.mounted) return;
 
   if (format == ExportFormat.image) {
-    ShareRoute(diaryId: diaryId).push(context);
+    ShareRoute(diaryIds: diaryIds).push(context);
     return;
   }
-  await _exportSingle(context, format: format, diaryId: diaryId);
+  await _exportPicked(context, format: format, diaryIds: diaryIds);
 }
 
-Future<void> _exportSingle(
+Future<void> _exportPicked(
   BuildContext context, {
   required ExportFormat format,
-  required String diaryId,
+  required Set<String> diaryIds,
 }) async {
   final l10n = context.l10n;
   final service = ProviderScope.containerOf(
@@ -96,7 +108,7 @@ Future<void> _exportSingle(
     final outcome = await service.run(
       palette: palette,
       format: format,
-      scope: PickedScope({diaryId}),
+      scope: PickedScope(diaryIds),
       settings: settings.copyWith(
         common: settings.common.copyWith(merge: true),
       ),

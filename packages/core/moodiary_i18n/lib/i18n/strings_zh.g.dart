@@ -202,6 +202,30 @@ class Translations$app$zh {
 	/// zh: '已移入回收站（{count} 篇）'
 	String homeMovedToRecycle({required Object count}) => '已移入回收站（${count} 篇）';
 
+	/// zh: '全选'
+	String get homeSelectAll => '全选';
+
+	/// zh: '取消全选'
+	String get homeDeselectAll => '取消全选';
+
+	/// zh: '移动分类'
+	String get homeMoveCategory => '移动分类';
+
+	/// zh: '移动到分类'
+	String get homeMoveCategoryTitle => '移动到分类';
+
+	/// zh: '点选即移动所选 {count} 篇'
+	String homeMoveCategorySubtitle({required Object count}) => '点选即移动所选 ${count} 篇';
+
+	/// zh: '已移动 {count} 篇到「{name}」'
+	String homeMovedToCategory({required Object count, required Object name}) => '已移动 ${count} 篇到「${name}」';
+
+	/// zh: '已移出分类（{count} 篇）'
+	String homeMovedToNoCategory({required Object count}) => '已移出分类（${count} 篇）';
+
+	/// zh: '移动失败，请重试'
+	String get homeMoveFailed => '移动失败，请重试';
+
 	/// zh: '检查更新'
 	String get aboutCheckUpdate => '检查更新';
 
@@ -3532,11 +3556,20 @@ class Translations$share$zh {
 	/// zh: '导出为图片或文档，范围只有这一篇'
 	String get sheetSubtitle => '导出为图片或文档，范围只有这一篇';
 
+	/// zh: '分享 {count} 篇日记'
+	String sheetTitleMulti({required Object count}) => '分享 ${count} 篇日记';
+
+	/// zh: '导出为图片或文档，图片每篇单独一张'
+	String get sheetSubtitleMulti => '导出为图片或文档，图片每篇单独一张';
+
 	/// zh: '图片'
 	String get optionImage => '图片';
 
 	/// zh: '长图 · 可存相册'
 	String get optionImageSubtitle => '长图 · 可存相册';
+
+	/// zh: '每篇一张 · 可存相册'
+	String get optionImageSubtitleMulti => '每篇一张 · 可存相册';
 
 	/// zh: '纯文本 + 素材'
 	String get optionMarkdownSubtitle => '纯文本 + 素材';

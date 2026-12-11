@@ -1,13 +1,24 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_data/moodiary_data.dart';
 import 'package:moodiary_diary/moodiary_diary.dart';
+import 'package:moodiary_editor/moodiary_editor.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
+import 'package:moodiary_logging/moodiary_logging.dart';
 import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_router/moodiary_router.dart';
 import 'package:moodiary_storage/moodiary_storage.dart';
 import 'package:moodiary_sync/moodiary_sync.dart';
-import 'package:mui/mui.dart';
+
+DiaryController _diaryController(WidgetRef ref, DiaryFilter filter) => ref.read(
+  diaryControllerProvider(
+    categoryId: filter.categoryId,
+    uncategorized: filter.uncategorized,
+    tagName: filter.tagName,
+  ).notifier,
+);
 
 @visibleForTesting
 String? resolveSelectedTagName(
@@ -187,7 +198,11 @@ class _DiaryHomePageState extends ConsumerState<DiaryHomePage> {
       child: Scaffold(
         resizeToAvoidBottomInset: false,
         appBar: selecting
-            ? _SelectionAppBar(onDelete: _deleteSelected)
+            ? _SelectionAppBar(
+                onDelete: _deleteSelected,
+                onMove: _moveSelected,
+                onShare: _shareSelected,
+              )
             : _normalAppBar(context, filter),
         body: body,
       ),
@@ -257,21 +272,118 @@ class _DiaryHomePageState extends ConsumerState<DiaryHomePage> {
       toast.success(message: l10n.app.homeMovedToRecycle(count: n));
     }
   }
+
+  /// 批量移动分类：选完直接执行，不二次确认；成功后自动退出多选。
+  /// 「无分类」也是合法目标（把分类清空）。
+  Future<void> _moveSelected() async {
+    final ids = ref.read(diarySelectionProvider);
+    if (ids.isEmpty) return;
+    final (picked, category) = await CategoryPickerSheet.show(
+      context: context,
+      // 多选的日记可能分属不同分类，没有「当前分类」可言：不高亮任何项。
+      currentCategoryId: null,
+      highlightCurrent: false,
+      title: l10n.app.homeMoveCategoryTitle,
+      subtitle: l10n.app.homeMoveCategorySubtitle(count: ids.length),
+    );
+    if (!picked || !mounted) return;
+    final filter = ref.read(homeDiaryFilterProvider);
+    try {
+      final moved = await _diaryController(
+        ref,
+        filter,
+      ).moveToCategory(ids, categoryId: category?.id);
+      if (!mounted) return;
+      ref.read(diarySelectionProvider.notifier).clear();
+      toast.success(
+        message: category == null
+            ? l10n.app.homeMovedToNoCategory(count: moved)
+            : l10n.app.homeMovedToCategory(
+                name: category.categoryName,
+                count: moved,
+              ),
+      );
+    } catch (e, s) {
+      // 批量 SQL 在单个事务里，失败即全部回滚，一篇都不会改。
+      logger.e('move selected diaries failed', error: e, stackTrace: s);
+      if (mounted) toast.error(message: l10n.app.homeMoveFailed);
+    }
+  }
+
+  /// 批量分享：走统一的分享面板，四种格式都按篇处理（图片每篇单独一张）。
+  /// 不清空多选——面板可能中途取消，取消了还留在多选里才符合直觉。
+  Future<void> _shareSelected() async {
+    final ids = ref.read(diarySelectionProvider);
+    if (ids.isEmpty) return;
+    await ref.read(diaryShareHandlerProvider)(context, ids);
+  }
 }
 
-class _SelectionAppBar extends ConsumerWidget implements PreferredSizeWidget {
+class _SelectionAppBar extends ConsumerStatefulWidget
+    implements PreferredSizeWidget {
   static final _preferredSize = AppBar().preferredSize;
 
   final VoidCallback onDelete;
+  final VoidCallback onMove;
+  final VoidCallback onShare;
 
-  const _SelectionAppBar({required this.onDelete});
+  const _SelectionAppBar({
+    required this.onDelete,
+    required this.onMove,
+    required this.onShare,
+  });
 
   @override
   Size get preferredSize => _preferredSize;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final count = ref.watch(diarySelectionProvider.select((s) => s.length));
+  ConsumerState<_SelectionAppBar> createState() => _SelectionAppBarState();
+}
+
+class _SelectionAppBarState extends ConsumerState<_SelectionAppBar> {
+  /// 当前筛选条件下的全部可见 id（含尚未翻页加载的），进入多选时取一次。
+  /// 不知道全集就没法判断「现在是不是已经全选了」，按钮也就没法在
+  /// 「全选 / 取消全选」之间切换。
+  List<String>? _allIds;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadAllIds());
+  }
+
+  Future<List<String>> _loadAllIds() async {
+    final ids = await _diaryController(
+      ref,
+      ref.read(homeDiaryFilterProvider),
+    ).allVisibleIds();
+    if (mounted) setState(() => _allIds = ids);
+    return ids;
+  }
+
+  bool _isAllSelected(Set<String> selection, List<String>? allIds) =>
+      allIds != null &&
+      allIds.isNotEmpty &&
+      selection.length >= allIds.length &&
+      allIds.every(selection.contains);
+
+  Future<void> _toggleSelectAll() async {
+    final ids = _allIds ?? await _loadAllIds();
+    if (!mounted) return;
+    final selection = ref.read(diarySelectionProvider);
+    final notifier = ref.read(diarySelectionProvider.notifier);
+    if (_isAllSelected(selection, ids)) {
+      notifier.clear();
+    } else {
+      notifier.selectAll(ids);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final selection = ref.watch(diarySelectionProvider);
+    final count = selection.length;
+    final allSelected = _isAllSelected(selection, _allIds);
     return AppBar(
       leading: IconButton(
         tooltip: context.l10n.common.cancel,
@@ -281,9 +393,28 @@ class _SelectionAppBar extends ConsumerWidget implements PreferredSizeWidget {
       title: Text(context.l10n.app.homeSelected(count: count)),
       actions: [
         IconButton(
+          tooltip: allSelected
+              ? context.l10n.app.homeDeselectAll
+              : context.l10n.app.homeSelectAll,
+          icon: Icon(
+            allSelected ? LucideIcons.squareMinus : LucideIcons.listChecks,
+          ),
+          onPressed: _toggleSelectAll,
+        ),
+        IconButton(
+          tooltip: context.l10n.app.homeMoveCategory,
+          icon: const Icon(LucideIcons.folderInput),
+          onPressed: count == 0 ? null : widget.onMove,
+        ),
+        IconButton(
+          tooltip: context.l10n.share.share,
+          icon: const Icon(LucideIcons.share2),
+          onPressed: count == 0 ? null : widget.onShare,
+        ),
+        IconButton(
           tooltip: context.l10n.common.delete,
           icon: const Icon(LucideIcons.trash2),
-          onPressed: count == 0 ? null : onDelete,
+          onPressed: count == 0 ? null : widget.onDelete,
         ),
       ],
     );
