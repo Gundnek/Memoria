@@ -81,3 +81,6 @@ logs/
 # 设计稿只留本地
 /docs/
 
+
+# WorkBuddy 工作目录（本地记忆与日志，不进仓库）
+.workbuddy/
