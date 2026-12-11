@@ -705,11 +705,14 @@ class _DiaryPageState extends ConsumerState<DiaryPage>
                     ],
                   ),
                 ),
-                IconButton(
-                  tooltip: context.l10n.editor.toolbar.find,
-                  icon: const Icon(LucideIcons.search),
-                  onPressed: _editorController.openSearch,
-                ),
+                // 页内搜索入口暂不开放（2026-12-11 用户确认）。
+                // 实现层（EditorFindBar / openSearch / Ctrl+F 绑定）全部保留，
+                // 需要恢复时取消下面这段注释即可。
+                // IconButton(
+                //   tooltip: context.l10n.editor.toolbar.find,
+                //   icon: const Icon(LucideIcons.search),
+                //   onPressed: _editorController.openSearch,
+                // ),
                 Padding(
                   padding: const .only(left: 4, right: 8),
                   child: MCircleButton(

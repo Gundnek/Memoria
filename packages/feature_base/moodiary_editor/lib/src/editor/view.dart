@@ -243,7 +243,9 @@ class _MoodiaryEditorState extends ConsumerState<MoodiaryEditor>
                 // a document that fits above the keyboard must not scroll.
                 caretBottomMargin: _linkBar && !host.readOnly ? 12 + 52 : 12,
                 onEditingTap: () => widget.controller?.panel.showKeyboard(),
-                onFind: widget.controller?.openSearch,
+                // Ctrl/Cmd+F 页内搜索入口暂不开放（2026-12-11 用户确认）。
+                // 实现层全部保留，恢复时取消下面这行注释即可。
+                // onFind: widget.controller?.openSearch,
                 onEditLink: () =>
                     unawaited(widget.controller?.editLink(context)),
                 onEscape: _escape,
