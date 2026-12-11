@@ -10,7 +10,6 @@ import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
 
 import '../widget/diary_entry_tile.dart';
-import '../widget/today_glyph.dart';
 
 const double _kCellAspect = 46 / 54;
 const double _kCellGap = 3;
@@ -98,8 +97,6 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
 
   late PageController _pageCtl = PageController(initialPage: _kAnchorPage);
 
-  bool _pendingToday = false;
-
   DateTime _monthForPage(int page) => monthForPage(_anchorMonth, page);
 
   int _pageForMonth(DateTime month) => pageForMonth(_anchorMonth, month);
@@ -108,14 +105,6 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
   void dispose() {
     _pageCtl.dispose();
     super.dispose();
-  }
-
-  void _goToPage(int page) {
-    _pageCtl.animateToPage(
-      page,
-      duration: Durations.medium4,
-      curve: Easing.emphasizedDecelerate,
-    );
   }
 
   void _onPageChanged(int page) {
@@ -130,28 +119,9 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
   }
 
   void _onSettled() {
-    final target = _pendingToday ? _today() : _pickDayIn(_month);
-    _pendingToday = false;
+    final target = _pickDayIn(_month);
     if (target == _current) return;
     setState(() => _current = target);
-  }
-
-  void _backToToday() {
-    final today = _today();
-    if (_scope == _Scope.year) {
-      setState(() {
-        _current = today;
-        _month = _monthOf(today);
-      });
-      _goToPage(pageForYear(_anchorYear, today.year));
-      return;
-    }
-    _pendingToday = true;
-    final page = _pageForMonth(_monthOf(today));
-    _goToPage(page);
-    if (_pageCtl.hasClients && _pageCtl.page?.round() == page) {
-      _onSettled();
-    }
   }
 
   void _toggleYearScope() {
@@ -281,11 +251,6 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                   : LucideIcons.layoutGrid,
             ),
             onPressed: _toggleYearScope,
-          ),
-          IconButton(
-            tooltip: context.l10n.diary.calendarBackToToday,
-            icon: TodayGlyph(day: _current.day),
-            onPressed: _backToToday,
           ),
         ],
       ),
