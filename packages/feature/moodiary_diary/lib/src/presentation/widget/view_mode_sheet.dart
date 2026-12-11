@@ -20,6 +20,16 @@ class _ViewModeSheetState extends State<ViewModeSheet> {
   late int _mode =
       MoodiaryKVs.homeViewMode.get() ?? ViewModeType.timeline.number;
   late int _sort = MoodiaryKVs.homeSortMode.get() ?? DiarySort.timeDesc.number;
+  late final _fields = <MoodiaryKVs<bool>, bool>{
+    MoodiaryKVs.homeCardMood: MoodiaryKVs.homeCardMood.get() ?? true,
+    MoodiaryKVs.homeCardWeather: MoodiaryKVs.homeCardWeather.get() ?? true,
+    MoodiaryKVs.homeCardPlace: MoodiaryKVs.homeCardPlace.get() ?? true,
+    MoodiaryKVs.homeCardCategory: MoodiaryKVs.homeCardCategory.get() ?? true,
+    MoodiaryKVs.homeCardTag: MoodiaryKVs.homeCardTag.get() ?? true,
+    MoodiaryKVs.homeCardSyncBadge:
+        MoodiaryKVs.homeCardSyncBadge.get() ?? true,
+    MoodiaryKVs.homeCardImage: MoodiaryKVs.homeCardImage.get() ?? true,
+  };
 
   static const List<DiarySort> _timelineSorts = [.timeDesc, .timeAsc];
 
@@ -67,8 +77,22 @@ class _ViewModeSheetState extends State<ViewModeSheet> {
   void _apply() {
     MoodiaryKVs.homeViewMode.set(_mode);
     MoodiaryKVs.homeSortMode.set(_sort);
+    for (final entry in _fields.entries) {
+      entry.key.set(entry.value);
+    }
     if (mounted) Navigator.of(context).pop();
   }
+
+  String _fieldLabel(BuildContext context, MoodiaryKVs<bool> key) =>
+      switch (key) {
+        MoodiaryKVs.homeCardMood => context.l10n.diary.cardFieldMood,
+        MoodiaryKVs.homeCardWeather => context.l10n.diary.cardFieldWeather,
+        MoodiaryKVs.homeCardPlace => context.l10n.diary.cardFieldPlace,
+        MoodiaryKVs.homeCardCategory => context.l10n.diary.cardFieldCategory,
+        MoodiaryKVs.homeCardTag => context.l10n.diary.cardFieldTag,
+        MoodiaryKVs.homeCardSyncBadge => context.l10n.diary.cardFieldSyncBadge,
+        _ => context.l10n.diary.cardFieldImage,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -111,6 +135,20 @@ class _ViewModeSheetState extends State<ViewModeSheet> {
               ),
               selected: _sort == sort.number,
               onTap: () => setState(() => _sort = sort.number),
+            ),
+          const SizedBox(height: 20),
+          MFormSection(l10n.diary.cardFieldsTitle),
+          const SizedBox(height: 4),
+          for (final key in _fields.keys)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(
+                _fieldLabel(context, key),
+                style: context.theme.typography.bodyMedium.onSurface,
+              ),
+              value: _fields[key] ?? true,
+              onChanged: (value) => setState(() => _fields[key] = value),
             ),
         ],
       ),

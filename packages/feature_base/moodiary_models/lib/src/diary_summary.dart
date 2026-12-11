@@ -25,6 +25,7 @@ class DiarySummary with _$DiarySummary {
     this.weatherTemp,
     this.placeId,
     this.aspect,
+    this.categoryId,
     required List<DiaryVisualMedia> visualMedia,
     required this.moreVisualCount,
     required this.audioCount,
@@ -41,6 +42,7 @@ class DiarySummary with _$DiarySummary {
   final String? weatherTemp;
   final String? placeId;
   final double? aspect;
+  final String? categoryId;
   final List<DiaryVisualMedia> visualMedia;
   final int moreVisualCount;
   final int audioCount;

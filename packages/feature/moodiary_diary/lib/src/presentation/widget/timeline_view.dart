@@ -130,6 +130,9 @@ class _DiaryTimelineViewState extends ConsumerState<DiaryTimelineView>
                       ),
                     );
                     final place = ref.watch(placeByIdProvider(diary.placeId));
+                    final category = ref.watch(
+                      categoryByIdProvider(diary.categoryId),
+                    );
                     final next = flatIndex == flat.length - 1
                         ? null
                         : flat[flatIndex + 1];
@@ -144,6 +147,7 @@ class _DiaryTimelineViewState extends ConsumerState<DiaryTimelineView>
                       moodBelow: next?.diary.mood,
                       hasBelow: next != null,
                       place: place,
+                      category: category,
                       syncState: syncState,
                       selecting: selecting,
                       selected: selected,

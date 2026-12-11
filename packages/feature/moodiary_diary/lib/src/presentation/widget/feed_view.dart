@@ -89,11 +89,15 @@ class _DiaryFeedViewState extends ConsumerState<DiaryFeedView>
                       ),
                     );
                     final place = ref.watch(placeByIdProvider(diary.placeId));
+                    final category = ref.watch(
+                      categoryByIdProvider(diary.categoryId),
+                    );
                     return DiaryFeedTile(
                       key: ValueKey(diary.id),
                       diary: diary,
                       sort: page.sort,
                       place: place,
+                      category: category,
                       syncState: syncState,
                       selecting: selecting,
                       selected: selected,

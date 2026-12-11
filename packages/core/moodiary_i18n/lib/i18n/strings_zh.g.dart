@@ -1726,6 +1726,30 @@ class Translations$diary$zh {
 	/// zh: '视图模式'
 	String get pageViewModeButton => '视图模式';
 
+	/// zh: '卡片字段'
+	String get cardFieldsTitle => '卡片字段';
+
+	/// zh: '心情'
+	String get cardFieldMood => '心情';
+
+	/// zh: '天气'
+	String get cardFieldWeather => '天气';
+
+	/// zh: '地址'
+	String get cardFieldPlace => '地址';
+
+	/// zh: '分类'
+	String get cardFieldCategory => '分类';
+
+	/// zh: '标签'
+	String get cardFieldTag => '标签';
+
+	/// zh: '同步状态'
+	String get cardFieldSyncBadge => '同步状态';
+
+	/// zh: '图片缩略图'
+	String get cardFieldImage => '图片缩略图';
+
 	/// zh: '无分类'
 	String get categoryNoCategory => '无分类';
 

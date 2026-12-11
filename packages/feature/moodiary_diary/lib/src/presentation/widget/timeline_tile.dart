@@ -4,6 +4,7 @@ import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_diary/src/presentation/widget/diary_card_parts.dart';
 import 'package:moodiary_diary/src/presentation/widget/diary_tile_frame.dart';
 import 'package:moodiary_models/moodiary_models.dart';
+import 'package:moodiary_storage/moodiary_storage.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
 
 const double _kDateWidth = 28.0;
@@ -34,6 +35,7 @@ class DiaryTimelineTile extends StatelessWidget {
   final bool hasBelow;
 
   final Place? place;
+  final Category? category;
   final DiaryCardSyncState syncState;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
@@ -51,6 +53,7 @@ class DiaryTimelineTile extends StatelessWidget {
     this.moodBelow,
     this.hasBelow = false,
     this.place,
+    this.category,
     this.syncState = .none,
     this.onTap,
     this.onLongPress,
@@ -64,7 +67,9 @@ class DiaryTimelineTile extends StatelessWidget {
     final topPad = _kTopPad + (breakBefore ? _kBreakPad : 0.0);
     final mood = diary.mood?.colorOf(context) ?? colors.outlineVariant;
     final typography = context.theme.typography;
-    final media = diary.visualMedia;
+    // 图片开关关掉时整块媒体区不渲染，时间线与信息流保持一致
+    final showImage = MoodiaryKVs.homeCardImage.get() ?? true;
+    final media = showImage ? diary.visualMedia : const <DiaryVisualMedia>[];
     final hasText = diary.heading.isNotEmpty || diary.contentPreview.isNotEmpty;
     final firstLineStyle = diary.heading.isNotEmpty
         ? DiaryPreviewText.headingStyleOf(context)
@@ -90,6 +95,7 @@ class DiaryTimelineTile extends StatelessWidget {
         diary: diary,
         stamp: TimeFormat.clock(stamp),
         place: place,
+        category: category,
         syncState: syncState,
       ),
     ];

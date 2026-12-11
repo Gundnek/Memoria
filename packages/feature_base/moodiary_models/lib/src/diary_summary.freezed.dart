@@ -165,20 +165,20 @@ $DiarySummaryCopyWith<DiarySummary> get copyWith => _$DiarySummaryCopyWithImpl<D
 @override
 bool operator ==(Object other) {
   final _this = this as DiarySummary;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DiarySummary&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.heading, _this.heading) || other.heading == _this.heading)&&(identical(other.contentPreview, _this.contentPreview) || other.contentPreview == _this.contentPreview)&&(identical(other.time, _this.time) || other.time == _this.time)&&(identical(other.lastModified, _this.lastModified) || other.lastModified == _this.lastModified)&&(identical(other.mood, _this.mood) || other.mood == _this.mood)&&(identical(other.weatherIcon, _this.weatherIcon) || other.weatherIcon == _this.weatherIcon)&&(identical(other.weatherTemp, _this.weatherTemp) || other.weatherTemp == _this.weatherTemp)&&(identical(other.placeId, _this.placeId) || other.placeId == _this.placeId)&&(identical(other.aspect, _this.aspect) || other.aspect == _this.aspect)&&const DeepCollectionEquality().equals(other.visualMedia, _this.visualMedia)&&(identical(other.moreVisualCount, _this.moreVisualCount) || other.moreVisualCount == _this.moreVisualCount)&&(identical(other.audioCount, _this.audioCount) || other.audioCount == _this.audioCount)&&(identical(other.fileCount, _this.fileCount) || other.fileCount == _this.fileCount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DiarySummary&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.heading, _this.heading) || other.heading == _this.heading)&&(identical(other.contentPreview, _this.contentPreview) || other.contentPreview == _this.contentPreview)&&(identical(other.time, _this.time) || other.time == _this.time)&&(identical(other.lastModified, _this.lastModified) || other.lastModified == _this.lastModified)&&(identical(other.mood, _this.mood) || other.mood == _this.mood)&&(identical(other.weatherIcon, _this.weatherIcon) || other.weatherIcon == _this.weatherIcon)&&(identical(other.weatherTemp, _this.weatherTemp) || other.weatherTemp == _this.weatherTemp)&&(identical(other.placeId, _this.placeId) || other.placeId == _this.placeId)&&(identical(other.aspect, _this.aspect) || other.aspect == _this.aspect)&&(identical(other.categoryId, _this.categoryId) || other.categoryId == _this.categoryId)&&const DeepCollectionEquality().equals(other.visualMedia, _this.visualMedia)&&(identical(other.moreVisualCount, _this.moreVisualCount) || other.moreVisualCount == _this.moreVisualCount)&&(identical(other.audioCount, _this.audioCount) || other.audioCount == _this.audioCount)&&(identical(other.fileCount, _this.fileCount) || other.fileCount == _this.fileCount));
 }
 
 
 @override
 int get hashCode {
   final _this = this as DiarySummary;
-  return Object.hash(runtimeType,_this.id,_this.heading,_this.contentPreview,_this.time,_this.lastModified,_this.mood,_this.weatherIcon,_this.weatherTemp,_this.placeId,_this.aspect,const DeepCollectionEquality().hash(_this.visualMedia),_this.moreVisualCount,_this.audioCount,_this.fileCount);
+  return Object.hash(runtimeType,_this.id,_this.heading,_this.contentPreview,_this.time,_this.lastModified,_this.mood,_this.weatherIcon,_this.weatherTemp,_this.placeId,_this.aspect,_this.categoryId,const DeepCollectionEquality().hash(_this.visualMedia),_this.moreVisualCount,_this.audioCount,_this.fileCount);
 }
 
 @override
 String toString() {
   final _this = this as DiarySummary;
-  return 'DiarySummary(id: ${_this.id}, heading: ${_this.heading}, contentPreview: ${_this.contentPreview}, time: ${_this.time}, lastModified: ${_this.lastModified}, mood: ${_this.mood}, weatherIcon: ${_this.weatherIcon}, weatherTemp: ${_this.weatherTemp}, placeId: ${_this.placeId}, aspect: ${_this.aspect}, visualMedia: ${_this.visualMedia}, moreVisualCount: ${_this.moreVisualCount}, audioCount: ${_this.audioCount}, fileCount: ${_this.fileCount})';
+  return 'DiarySummary(id: ${_this.id}, heading: ${_this.heading}, contentPreview: ${_this.contentPreview}, time: ${_this.time}, lastModified: ${_this.lastModified}, mood: ${_this.mood}, weatherIcon: ${_this.weatherIcon}, weatherTemp: ${_this.weatherTemp}, placeId: ${_this.placeId}, aspect: ${_this.aspect}, categoryId: ${_this.categoryId}, visualMedia: ${_this.visualMedia}, moreVisualCount: ${_this.moreVisualCount}, audioCount: ${_this.audioCount}, fileCount: ${_this.fileCount})';
 }
 
 
@@ -189,7 +189,7 @@ abstract mixin class $DiarySummaryCopyWith<$Res>  {
   factory $DiarySummaryCopyWith(DiarySummary value, $Res Function(DiarySummary) _then) = _$DiarySummaryCopyWithImpl;
 @useResult
 $Res call({
- String id, String heading, String contentPreview, DateTime time, DateTime lastModified, DiaryMood? mood, String? weatherIcon, String? weatherTemp, String? placeId, double? aspect, List<DiaryVisualMedia> visualMedia, int moreVisualCount, int audioCount, int fileCount
+ String id, String heading, String contentPreview, DateTime time, DateTime lastModified, DiaryMood? mood, String? weatherIcon, String? weatherTemp, String? placeId, double? aspect, String? categoryId, List<DiaryVisualMedia> visualMedia, int moreVisualCount, int audioCount, int fileCount
 });
 
 
@@ -206,7 +206,7 @@ class _$DiarySummaryCopyWithImpl<$Res>
 
 /// Create a copy of DiarySummary
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? heading = null,Object? contentPreview = null,Object? time = null,Object? lastModified = null,Object? mood = freezed,Object? weatherIcon = freezed,Object? weatherTemp = freezed,Object? placeId = freezed,Object? aspect = freezed,Object? visualMedia = null,Object? moreVisualCount = null,Object? audioCount = null,Object? fileCount = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? heading = null,Object? contentPreview = null,Object? time = null,Object? lastModified = null,Object? mood = freezed,Object? weatherIcon = freezed,Object? weatherTemp = freezed,Object? placeId = freezed,Object? aspect = freezed,Object? categoryId = freezed,Object? visualMedia = null,Object? moreVisualCount = null,Object? audioCount = null,Object? fileCount = null,}) {
   return _then(DiarySummary(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,heading: null == heading ? _self.heading : heading // ignore: cast_nullable_to_non_nullable
@@ -218,7 +218,8 @@ as DiaryMood?,weatherIcon: freezed == weatherIcon ? _self.weatherIcon : weatherI
 as String?,weatherTemp: freezed == weatherTemp ? _self.weatherTemp : weatherTemp // ignore: cast_nullable_to_non_nullable
 as String?,placeId: freezed == placeId ? _self.placeId : placeId // ignore: cast_nullable_to_non_nullable
 as String?,aspect: freezed == aspect ? _self.aspect : aspect // ignore: cast_nullable_to_non_nullable
-as double?,visualMedia: null == visualMedia ? _self.visualMedia : visualMedia // ignore: cast_nullable_to_non_nullable
+as double?,categoryId: freezed == categoryId ? _self.categoryId : categoryId // ignore: cast_nullable_to_non_nullable
+as String?,visualMedia: null == visualMedia ? _self.visualMedia : visualMedia // ignore: cast_nullable_to_non_nullable
 as List<DiaryVisualMedia>,moreVisualCount: null == moreVisualCount ? _self.moreVisualCount : moreVisualCount // ignore: cast_nullable_to_non_nullable
 as int,audioCount: null == audioCount ? _self.audioCount : audioCount // ignore: cast_nullable_to_non_nullable
 as int,fileCount: null == fileCount ? _self.fileCount : fileCount // ignore: cast_nullable_to_non_nullable

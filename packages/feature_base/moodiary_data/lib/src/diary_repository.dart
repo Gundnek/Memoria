@@ -33,6 +33,7 @@ DiarySummary diarySummaryFromDiary(Diary diary) {
     weatherTemp: diary.weather?.temp,
     placeId: diary.placeId,
     aspect: diary.aspect,
+    categoryId: diary.categoryId,
     videos: diary.videoName,
     images: diary.imageName,
     audioCount: diary.audioName.length,
@@ -51,6 +52,7 @@ DiarySummary _diarySummary({
   required String? weatherTemp,
   required String? placeId,
   required double? aspect,
+  required String? categoryId,
   required List<String> videos,
   required List<String> images,
   required int audioCount,
@@ -66,6 +68,7 @@ DiarySummary _diarySummary({
   weatherTemp: weatherTemp,
   placeId: placeId,
   aspect: aspect,
+  categoryId: categoryId,
   visualMedia: [
     for (final name in videos.take(3))
       DiaryVisualMedia(name: name, isVideo: true),
@@ -567,6 +570,7 @@ class DiaryRepository {
         diary.placeId,
         diary.weatherIcon,
         diary.weatherTemp,
+        diary.categoryId,
       ])
       ..where(diary.show.equals(1))
       ..orderBy([for (final order in _diaryOrdering(sort)) order(diary)]);
@@ -613,6 +617,7 @@ class DiaryRepository {
         weatherTemp: weatherIcon == null ? null : row.read(diary.weatherTemp),
         placeId: row.read(diary.placeId),
         aspect: row.read(diary.aspect),
+        categoryId: row.read(diary.categoryId),
         videos: media?['video'] ?? const [],
         images: media?['image'] ?? const [],
         audioCount: media?['audio']?.length ?? 0,

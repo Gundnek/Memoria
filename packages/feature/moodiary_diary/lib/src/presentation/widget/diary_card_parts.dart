@@ -3,6 +3,7 @@ import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_diary/src/presentation/widget/diary_tile_frame.dart';
 import 'package:moodiary_files/moodiary_files.dart';
 import 'package:moodiary_models/moodiary_models.dart';
+import 'package:moodiary_storage/moodiary_storage.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
 
 class DiaryMediaCell extends StatelessWidget {
@@ -87,6 +88,7 @@ class DiaryCardMeta extends StatelessWidget {
   final Place? place;
   final DiaryCardSyncState syncState;
   final bool showMood;
+  final Category? category;
 
   const DiaryCardMeta({
     super.key,
@@ -95,6 +97,7 @@ class DiaryCardMeta extends StatelessWidget {
     required this.place,
     required this.syncState,
     this.showMood = false,
+    this.category,
   });
 
   @override
@@ -106,6 +109,17 @@ class DiaryCardMeta extends StatelessWidget {
     final temp = diary.weatherTemp?.trim() ?? '';
     final placeName = place?.name.trim() ?? '';
     const separator = ' · ';
+    final mood = MoodiaryKVs.homeCardMood.get() ?? true;
+    final weather = MoodiaryKVs.homeCardWeather.get() ?? true;
+    final showPlace = MoodiaryKVs.homeCardPlace.get() ?? true;
+    final showCategory = MoodiaryKVs.homeCardCategory.get() ?? true;
+    final showSync = MoodiaryKVs.homeCardSyncBadge.get() ?? true;
+    final showIcon = weather && icon != null;
+    final showTemp = showIcon && temp.isNotEmpty;
+    final tail = showPlace && placeName.isNotEmpty
+        ? '$separator$placeName'
+        : '';
+    final categoryName = category?.categoryName.trim() ?? '';
 
     Widget text(String value) =>
         Text(value, style: style, maxLines: 1, overflow: .ellipsis);
@@ -121,33 +135,34 @@ class DiaryCardMeta extends StatelessWidget {
 
     return Row(
       children: [
-        if (showMood) ...[
+        if (showMood && mood) ...[
           MoodGlyph(mood: diary.mood, size: 16),
           const SizedBox(width: 6),
         ],
         // 一段文字从尾部省略，正好是地点 → 天气 → 时间的让位顺序，尾部图标始终留住
         Expanded(
-          child: icon == null
-              ? text(placeName.isEmpty ? stamp : '$stamp$separator$placeName')
+          child: !showIcon && tail.isEmpty
+              ? text(stamp)
               : Text.rich(
                   TextSpan(
                     children: [
                       TextSpan(text: stamp),
-                      const TextSpan(text: separator),
-                      WidgetSpan(
-                        alignment: .middle,
-                        child: Padding(
-                          padding: const .only(right: 2),
-                          child: Icon(
-                            qweatherIcon(icon) ?? LucideIcons.cloud,
-                            size: 12,
-                            color: color,
+                      if (showIcon) ...[
+                        const TextSpan(text: separator),
+                        WidgetSpan(
+                          alignment: .middle,
+                          child: Padding(
+                            padding: const .only(right: 2),
+                            child: Icon(
+                              qweatherIcon(icon) ?? LucideIcons.cloud,
+                              size: 12,
+                              color: color,
+                            ),
                           ),
                         ),
-                      ),
-                      if (temp.isNotEmpty) TextSpan(text: '$temp°'),
-                      if (placeName.isNotEmpty)
-                        TextSpan(text: '$separator$placeName'),
+                        if (showTemp) TextSpan(text: '$temp°'),
+                      ],
+                      if (tail.isNotEmpty) TextSpan(text: tail),
                     ],
                   ),
                   style: style,
@@ -155,10 +170,29 @@ class DiaryCardMeta extends StatelessWidget {
                   overflow: .ellipsis,
                 ),
         ),
+        if (showCategory && categoryName.isNotEmpty) ...[
+          const SizedBox(width: 5),
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              shape: .circle,
+              color: categoryColorOf(
+                id: category!.id,
+                colorValue: category!.color,
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 72),
+            child: text(categoryName),
+          ),
+        ],
         if (diary.audioCount > 0) attachment(LucideIcons.mic, diary.audioCount),
         if (diary.fileCount > 0)
           attachment(LucideIcons.paperclip, diary.fileCount),
-        if (syncState != .none) ...[
+        if (showSync && syncState != .none) ...[
           const SizedBox(width: 5),
           DiarySyncBadge(state: syncState),
         ],

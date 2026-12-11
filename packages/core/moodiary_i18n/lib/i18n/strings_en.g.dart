@@ -631,6 +631,14 @@ class _Translations$diary$en extends Translations$diary$zh {
 	// Translations
 	@override String get tabViewEmpty => 'Nothing here yet';
 	@override String get pageViewModeButton => 'View mode';
+	@override String get cardFieldsTitle => 'Card fields';
+	@override String get cardFieldMood => 'Mood';
+	@override String get cardFieldWeather => 'Weather';
+	@override String get cardFieldPlace => 'Location';
+	@override String get cardFieldCategory => 'Category';
+	@override String get cardFieldTag => 'Tags';
+	@override String get cardFieldSyncBadge => 'Sync status';
+	@override String get cardFieldImage => 'Image thumbnails';
 	@override String get categoryNoCategory => 'No category';
 	@override String get allCategories => 'All categories';
 	@override String get allTags => 'All tags';
