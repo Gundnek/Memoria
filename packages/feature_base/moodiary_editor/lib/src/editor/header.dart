@@ -106,7 +106,9 @@ class _DiaryHeader extends StatelessWidget {
           onTap: readOnly || action == null ? null : () => action(anchor),
           borderRadius: BorderRadius.circular(8),
           child: Padding(
-            padding: EdgeInsets.zero,
+            // 四周留白就是点击范围（约 19dp → 31dp 高）；
+            // 横向膨胀由外层 Wrap 的 spacing 抵消，上下由行间距抵消，头部总高度不变。
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -303,19 +305,19 @@ class _DiaryHeader extends StatelessWidget {
           ),
           if (facts.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: 2),
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: 13 * 1.43 * scale),
-                child: Wrap(spacing: 14, children: facts),
+                child: Wrap(spacing: 2, children: facts),
               ),
             ),
           if (tags.isNotEmpty || !readOnly)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: 2),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 24),
                 child: Wrap(
-                  spacing: 12,
+                  spacing: 0,
                   children: [
                     for (final (index, tag) in tags.indexed)
                       button(
@@ -337,7 +339,7 @@ class _DiaryHeader extends StatelessWidget {
                 ),
               ),
             ),
-          SizedBox(height: 20 * scale),
+          SizedBox(height: 20 * scale - 6),
         ],
       ],
     );
