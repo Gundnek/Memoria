@@ -150,30 +150,29 @@ class _DiarySearchPageState extends ConsumerState<DiarySearchPage> {
   }
 
   Widget _buildFilterBar(BuildContext context, DiarySearchState state) {
-    // 四个筛选卡片竖屏一行放下（2026-12-11）：去掉横向滚动，均分宽度。
-    // 文字要被完整显示，窄屏下只能压内边距和字号（2026-12-12）。
-    return Padding(
-      padding: const .fromLTRB(10, 8, 10, 12),
+    // 恢复横向滑动（2026-12-13）：chip 自然宽度，一屏放不下就左右滑，
+    // 不再四个均分压成窄条（文字截断、藏图标，观感差）。
+    return SingleChildScrollView(
+      scrollDirection: .horizontal,
+      padding: const .fromLTRB(12, 8, 12, 12),
       child: Row(
-        spacing: 4,
+        spacing: 8,
         children: [
-          Expanded(child: _dateChip(context, state)),
-          Expanded(child: _categoryChip(context, state)),
-          Expanded(
-            child: _filterChip(
-              icon: LucideIcons.hash,
-              label: state.tagName ?? context.l10n.diary.allTags,
-              active: state.tagName != null,
-              onTap: () async {
-                final (picked, name) = await TagPickerSheet.pickOne(
-                  context,
-                  current: state.tagName,
-                );
-                if (picked && mounted) await _controller.setTag(name);
-              },
-            ),
+          _dateChip(context, state),
+          _categoryChip(context, state),
+          _filterChip(
+            icon: LucideIcons.hash,
+            label: state.tagName ?? context.l10n.diary.allTags,
+            active: state.tagName != null,
+            onTap: () async {
+              final (picked, name) = await TagPickerSheet.pickOne(
+                context,
+                current: state.tagName,
+              );
+              if (picked && mounted) await _controller.setTag(name);
+            },
           ),
-          Expanded(child: _sortChip(context, state)),
+          _sortChip(context, state),
         ],
       ),
     );
@@ -520,29 +519,11 @@ Widget _filterChip({
   required String label,
   required bool active,
   required VoidCallback onTap,
-}) => Builder(
-  builder: (context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final style = context.theme.typography.labelMedium.onSurfaceVariant;
-      final painter = TextPainter(
-        text: TextSpan(text: label, style: style),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-      )..layout();
-      // 窄屏兜底：图标 + 文字放不下时去掉图标，把宽度让给文字。
-      // 固定占用 = 左右内边距 12 + 图标 12 + 间距 4。
-      final fitsIcon = painter.width + 28 <= constraints.maxWidth;
-      painter.dispose();
-      return MChip(
-        size: .small,
-        padding: const .symmetric(horizontal: 6),
-        gap: 4,
-        labelStyle: style,
-        leading: fitsIcon ? Icon(icon, size: 12) : null,
-        label: label,
-        selected: active,
-        onTap: onTap,
-      );
-    },
-  ),
+}) => MChip(
+  size: .medium,
+  leading: Icon(icon, size: 18),
+  label: label,
+  selected: active,
+  trailing: const Icon(LucideIcons.chevronDown, size: 18),
+  onTap: onTap,
 );
