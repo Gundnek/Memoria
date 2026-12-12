@@ -1,13 +1,16 @@
 part of '../moodiary_editor.dart';
 
 class _MediaPlayback extends ChangeNotifier {
-  _MediaPlayback(this.host, this.type, this.name, this.source) {
+  _MediaPlayback(this.host, this.type, this.name, this.source, this.aspect) {
     unawaited(_initialize());
   }
 
   final MoodiaryEditorHost host;
   final String type, name;
   final Future<({String path, String mime})?> source;
+
+  /// 封面量出的宽高比；播放器报不出有效尺寸时靠它排版。
+  final Future<double?> aspect;
   MVideoPlaybackController? video;
   components.AudioPlaybackController? audio;
   bool disposed = false;
@@ -37,8 +40,15 @@ class _MediaPlayback extends ChangeNotifier {
       );
       controller.state.addListener(_updated);
       controller.geometry.addListener(_updated);
+      controller.geometry.addListener(_measured);
       controller.progress.addListener(_updated);
       notifyListeners();
+      // 播放器初始化事件里的尺寸可能无效且之后不再更新，封面量出的宽高比先顶上。
+      unawaited(
+        aspect.then((value) {
+          if (!disposed && value != null) controller.seedAspect(value);
+        }),
+      );
       await controller.initialize();
       await WidgetsBinding.instance.endOfFrame;
       if (disposed) return;
@@ -48,6 +58,12 @@ class _MediaPlayback extends ChangeNotifier {
         _log('video preview frame failed', error: error, stack: stack);
       }
     }
+  }
+
+  // 播放器量出的宽高比比封面准，回写缓存供高度估算和首帧排版使用。
+  void _measured() {
+    final aspect = video?.geometry.value.naturalAspect;
+    if (!disposed && aspect != null) host._recordVideoAspect(name, aspect);
   }
 
   void _updated() {
@@ -83,6 +99,7 @@ class _MediaPlayback extends ChangeNotifier {
     disposed = true;
     video?.state.removeListener(_updated);
     video?.geometry.removeListener(_updated);
+    video?.geometry.removeListener(_measured);
     video?.progress.removeListener(_updated);
     audio?.progress.removeListener(_updated);
     video?.dispose();
@@ -164,7 +181,7 @@ extension _HostMedia on MoodiaryEditorHost {
       }
       _activeImageProbes++;
       unawaited(
-        _probeImage(pending.current, _generation).whenComplete(() {
+        _mediaAspect(pending.current).whenComplete(() {
           _activeImageProbes--;
           _pumpImageProbes();
         }),
@@ -172,21 +189,50 @@ extension _HostMedia on MoodiaryEditorHost {
     }
   }
 
-  Future<void> _probeImage(ft.Node node, int generation) async {
+  /// 媒体的真实宽高比：图片读自身文件头，视频读封面文件头。
+  ///
+  /// 文档预探测和播放器初始化会同时要同一个值，按媒体名合并请求。
+  Future<double?> _mediaAspect(ft.Node node) {
+    final name = node.attrs['src'] as String? ?? '';
+    final known = _imageRatios.get(name)?.ratio;
+    if (known != null) return Future.value(known);
+    final pending = _aspectProbes.get(name);
+    if (pending != null) return pending;
+    final request = _probeAspect(node);
+    _aspectProbes.put(name, request);
+    unawaited(
+      request.whenComplete(() {
+        if (identical(_aspectProbes.get(name), request)) {
+          _aspectProbes.remove(name);
+        }
+      }),
+    );
+    return request;
+  }
+
+  Future<double?> _probeAspect(ft.Node node) async {
+    final name = node.attrs['src'] as String? ?? '', generation = _generation;
     try {
-      final source = await _resolveMedia(node);
-      if (_disposed || generation != _generation || source == null) return;
-      if (isNetworkMedia(source.path) || source.path.startsWith('data:')) {
-        return;
+      final source = await _resolveMedia(node, poster: node.type == 'video');
+      if (source == null ||
+          isNetworkMedia(source.path) ||
+          source.path.startsWith('data:')) {
+        return null;
       }
       final probe = await _imageProbe(filePath: source.path);
-      if (_disposed || generation != _generation) return;
-      if (probe.width <= 0 || probe.height <= 0) return;
-      _recordImageHeader(
-        node.attrs['src'] as String,
-        probe.width / probe.height,
-      );
-    } catch (_) {}
+      if (probe.width <= 0 || probe.height <= 0) return null;
+      final ratio = probe.width / probe.height;
+      if (!_disposed && generation == _generation) {
+        if (node.type == 'video') {
+          _recordVideoCover(name, ratio);
+        } else {
+          _recordImageHeader(name, ratio);
+        }
+      }
+      return ratio;
+    } catch (_) {
+      return null;
+    }
   }
 
   _MediaPlayback? _borrowMedia(ft.TiptapNodeView view) {
@@ -201,6 +247,9 @@ extension _HostMedia on MoodiaryEditorHost {
         view.node.type,
         view.node.attrs['src'] as String? ?? '',
         _resolveMedia(view.node),
+        view.node.type == 'video'
+            ? _mediaAspect(view.node)
+            : Future<double?>.value(),
       ),
     );
     entry.views++;

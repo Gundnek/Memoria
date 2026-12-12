@@ -80,7 +80,9 @@ TiptapMetadata _extractNodeMetadata(
         return;
       default:
         if (_nodeMediaKinds[type] case final kind?) {
-          if (kind == MediaKind.image && imageNodes != null) {
+          // 图片和视频都要预探测宽高比（视频读封面），好让高度估算一开始就对
+          if ((kind == MediaKind.image || kind == MediaKind.video) &&
+              imageNodes != null) {
             final src = node.attrs['src'];
             if (src is String && _isSafeMediaName(src)) {
               (imageNodes[src] ??= <ft.Node>[]).add(node);

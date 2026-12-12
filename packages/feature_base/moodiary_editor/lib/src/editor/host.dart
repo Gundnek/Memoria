@@ -108,27 +108,51 @@ class MoodiaryEditorHost extends ChangeNotifier {
       LRUCache<(String, bool), Future<({String path, String mime})?>>(
         maxSize: 512,
       );
+  final _aspectProbes = LRUCache<String, Future<double?>>(maxSize: 512);
   final _imageRatios = LRUCache<String, ({double ratio, bool header})>(
     maxSize: 512,
   );
+
+  /// 播放器已经量出过宽高比的视频；之后迟到的封面探测值不再改写。
+  final _measuredVideos = <String>{};
   Iterator<ft.Node>? _pendingImageProbes;
   ft.Node? _indexedImageDoc;
   Map<String, List<ft.Node>> _imageNodesBySrc = const {};
   int _activeImageProbes = 0, _imageProbeGeneration = 0;
   _MediaPlayback? _fullscreenMedia;
 
+  double? _cachedRatio(String name) => _imageRatios.get(name)?.ratio;
+
   double? estimateNodeHeight(ft.Node node, double width) => switch (node.type) {
     'image' =>
-      width /
-          (_imageRatios.get(node.attrs['src'] as String? ?? '')?.ratio ??
-              3 / 2),
-    'video' => width * 9 / 16,
+      width / (_cachedRatio(node.attrs['src'] as String? ?? '') ?? 3 / 2),
+    'video' => _videoCardSize(
+      width,
+      _cachedRatio(node.attrs['src'] as String? ?? '') ?? 16 / 9,
+    ).$2,
     'audio' || 'attachment' => 76,
     _ => null,
   };
 
   void _recordImageHeader(String name, double ratio) {
     if (!_recordImageRatio(name, ratio, probed: true)) return;
+    _invalidateRatioOf(name);
+  }
+
+  // 封面只是兜底，播放器量出的宽高比比它准。
+  void _recordVideoCover(String name, double ratio) {
+    if (!_measuredVideos.contains(name)) _recordImageHeader(name, ratio);
+  }
+
+  void _recordVideoAspect(String name, double ratio) {
+    if (_disposed) return;
+    _measuredVideos.add(name);
+    if (_cachedRatio(name) == ratio) return;
+    _imageRatios.put(name, (ratio: ratio, header: true));
+    _invalidateRatioOf(name);
+  }
+
+  void _invalidateRatioOf(String name) {
     _pendingImageHeights.add(name);
     if (_imageNotificationScheduled) return;
     _imageNotificationScheduled = true;
@@ -145,7 +169,7 @@ class MoodiaryEditorHost extends ChangeNotifier {
         }
       } else {
         doc.descendants((node, position, parent, index) {
-          if (node.type == 'image' &&
+          if ((node.type == 'image' || node.type == 'video') &&
               _pendingImageHeights.contains(node.attrs['src'])) {
             nodes.add(node);
           }
@@ -464,7 +488,9 @@ class MoodiaryEditorHost extends ChangeNotifier {
     _releaseAllMedia();
     _mediaSources.clear();
     _mediaRequests.clear();
+    _aspectProbes.clear();
     _imageRatios.clear();
+    _measuredVideos.clear();
     _pendingImageProbes = null;
     _indexedImageDoc = null;
     _imageNodesBySrc = const {};
@@ -591,7 +617,9 @@ class MoodiaryEditorHost extends ChangeNotifier {
     _releaseAllMedia();
     _mediaSources.clear();
     _mediaRequests.clear();
+    _aspectProbes.clear();
     _imageRatios.clear();
+    _measuredVideos.clear();
     _pendingImageHeights.clear();
     _pendingImageProbes = null;
     _indexedImageDoc = null;

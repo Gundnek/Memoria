@@ -187,6 +187,34 @@ void main() {
       expect(ctl.geometry.value.naturalAspect, closeTo(1080 / 1920, 0.001));
       expect(ctl.geometry.value.isPortrait, isTrue);
     });
+
+    testWidgets('端口报不出尺寸时保留播种的比例，报出后以端口为准', (tester) async {
+      final ctl = build();
+      ctl.seedAspect(9 / 16);
+      expect(ctl.geometry.value.naturalAspect, closeTo(9 / 16, 0.001));
+      await ctl.initialize();
+      // 部分 Android 机型：初始化快照里尺寸为 0，之后也不再更新
+      ports.first.ready(width: 0, height: 0, rotation: 90);
+      await tester.pump();
+      expect(ctl.state.value.isInitialized, isTrue);
+      expect(ctl.geometry.value.naturalAspect, closeTo(9 / 16, 0.001));
+      ports.first.ready(width: 1280, height: 720, rotation: 90);
+      await tester.pump();
+      expect(ctl.geometry.value.naturalAspect, closeTo(720 / 1280, 0.001));
+      // 端口报出有效值后，迟到的播种值不能盖回去
+      ctl.seedAspect(16 / 9);
+      expect(ctl.geometry.value.naturalAspect, closeTo(720 / 1280, 0.001));
+    });
+
+    testWidgets('播种忽略非正数和已释放的控制器', (tester) async {
+      final ctl = build();
+      ctl.seedAspect(0);
+      expect(ctl.geometry.value.naturalAspect, isNull);
+      ctl.dispose();
+      c = null;
+      ctl.seedAspect(1);
+      expect(ctl.geometry.value.naturalAspect, isNull);
+    });
   });
 
   group('拖动不回弹', () {

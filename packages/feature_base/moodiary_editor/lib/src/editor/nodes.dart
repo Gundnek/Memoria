@@ -7,6 +7,13 @@ String _formatFileSize(Object? size) {
   return '${(size / (1024 * 1024)).toStringAsFixed(1)} MB';
 }
 
+// 视频卡片的尺寸：竖屏放进 4:5 的卡片（两侧露出封面），横屏最宽 16:9。
+(double, double) _videoCardSize(double available, double aspect) {
+  final ratio = aspect.clamp(4 / 5, 16 / 9);
+  final width = math.min(available, 480 * ratio);
+  return (width, width / ratio);
+}
+
 class _MediaNode extends StatefulWidget {
   const _MediaNode({required this.host, required this.view});
   final MoodiaryEditorHost host;
@@ -209,16 +216,19 @@ class _MediaNodeState extends State<_MediaNode> {
       if (type == 'image') {
         child = path == null ? _missing(LucideIcons.image) : _image(path);
       } else if (type == 'video') {
-        final video = _video,
-            port = video?.port,
-            ratio = (_video?.geometry.value.naturalAspect ?? 16 / 9).clamp(
-              4 / 5,
-              16 / 9,
-            ),
-            width = math.min(widget.view.width, 480 * ratio);
+        final video = _video, port = video?.port;
+        // 播放器报不出有效尺寸时（部分 Android 机型）用封面量出的宽高比
+        final aspect =
+            video?.geometry.value.naturalAspect ??
+            widget.host._cachedRatio(_name) ??
+            16 / 9;
+        final (cardWidth, cardHeight) = _videoCardSize(
+          widget.view.width,
+          aspect,
+        );
         child = SizedBox(
-          width: width,
-          height: width / ratio,
+          width: cardWidth,
+          height: cardHeight,
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -234,7 +244,7 @@ class _MediaNodeState extends State<_MediaNode> {
               if (port != null && video!.state.value.isInitialized)
                 Center(
                   child: AspectRatio(
-                    aspectRatio: video.geometry.value.naturalAspect ?? ratio,
+                    aspectRatio: aspect,
                     child: Consumer(
                       builder: (context, ref, _) => ref.watch(
                         components.videoSurfaceBuilderProvider,

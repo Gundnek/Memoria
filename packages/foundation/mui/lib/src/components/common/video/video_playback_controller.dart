@@ -61,6 +61,9 @@ class MVideoPlaybackController {
 
   VideoPlaybackPort? get port => _port;
 
+  /// 端口是否报出过有效宽高比；报出过之后外部播种的值不再覆盖。
+  bool _aspectReported = false;
+
   bool _disposed = false;
   int _attempt = 0;
   int _generation = 0;
@@ -127,6 +130,22 @@ class MVideoPlaybackController {
     final err = _state;
     if (err is! VideoError || !err.canRetry) return .value();
     return initialize();
+  }
+
+  /// 端口报出自己的宽高比之前，先用外部来源（例如封面图）的宽高比排版。
+  ///
+  /// 端口报出有效值后不再覆盖；端口始终报不出有效值时（部分 Android 机型的
+  /// 初始化事件里尺寸为 0，且之后不再更新）这个值一直保留。
+  void seedAspect(double aspect) {
+    if (_disposed || _aspectReported || !(aspect > 0)) return;
+    final seeded = geometry.value;
+    if (seeded.generation == _generation && seeded.naturalAspect == aspect) {
+      return;
+    }
+    geometry.value = VideoGeometry(
+      generation: _generation,
+      naturalAspect: aspect,
+    );
   }
 
   Future<void> play() async {
@@ -255,6 +274,7 @@ class MVideoPlaybackController {
 
     if (s.duration > Duration.zero) _lastDuration = s.duration;
     final aspect = s.displayAspect;
+    if (aspect != null) _aspectReported = true;
     if (aspect != null && geometry.value.naturalAspect != aspect) {
       geometry.value = VideoGeometry(
         generation: _generation,
