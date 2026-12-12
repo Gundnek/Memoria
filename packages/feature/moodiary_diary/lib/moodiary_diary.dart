@@ -20,6 +20,7 @@ export 'src/presentation/controllers/dashboard_controller.dart';
 export 'src/presentation/controllers/diary_controller.dart';
 export 'src/presentation/controllers/diary_filter.dart';
 export 'src/presentation/controllers/diary_selection.dart';
+export 'src/presentation/controllers/home_tab.dart';
 export 'src/presentation/controllers/mood_insights_controller.dart';
 export 'src/presentation/map/map_tile_source.dart';
 export 'src/presentation/widget/category_drawer.dart';

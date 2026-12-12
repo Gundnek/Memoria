@@ -10,7 +10,6 @@ class MetaTile<T> extends StatelessWidget {
     required this.onTap,
     required this.entries,
     required this.onSelected,
-    this.dragIndex,
     this.selected = false,
     this.onLongPress,
     this.trailing,
@@ -22,7 +21,6 @@ class MetaTile<T> extends StatelessWidget {
   final VoidCallback? onTap;
   final List<MMenuEntry<T>> entries;
   final ValueChanged<T> onSelected;
-  final int? dragIndex;
   final bool selected;
   final VoidCallback? onLongPress;
   final Widget? trailing;
@@ -51,33 +49,17 @@ class MetaTile<T> extends StatelessWidget {
         ),
         trailing:
             trailing ??
-            Row(
-              mainAxisSize: .min,
-              children: [
-                MMenuButton<T>(
-                  tooltip: context.l10n.common.more,
-                  entries: entries,
-                  onSelected: onSelected,
-                  child: Padding(
-                    padding: const .all(12),
-                    child: Icon(
-                      LucideIcons.ellipsisVertical,
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
+            MMenuButton<T>(
+              tooltip: context.l10n.common.more,
+              entries: entries,
+              onSelected: onSelected,
+              child: Padding(
+                padding: const .all(12),
+                child: Icon(
+                  LucideIcons.ellipsisVertical,
+                  color: colors.onSurfaceVariant,
                 ),
-                if (dragIndex != null)
-                  ReorderableDragStartListener(
-                    index: dragIndex!,
-                    child: Padding(
-                      padding: const .only(left: 4),
-                      child: Icon(
-                        LucideIcons.gripHorizontal,
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-              ],
+              ),
             ),
       ),
     );

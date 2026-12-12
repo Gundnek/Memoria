@@ -6,6 +6,9 @@ import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_storage/moodiary_storage.dart';
 
+import '../controllers/diary_filter.dart';
+import '../controllers/diary_selection.dart';
+import '../controllers/home_tab.dart';
 import '../widget/manager_search_field.dart';
 
 class CategoryManagerPage extends ConsumerStatefulWidget {
@@ -77,6 +80,7 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
           return _CategoryTile(
             category: c,
             count: counts[c.id] ?? 0,
+            onOpen: () => _openCategory(c),
             onRename: () => _onEditCategory(c),
             onDelete: () => _onDelete(c, counts[c.id] ?? 0),
           );
@@ -125,13 +129,21 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
           child: _CategoryTile(
             category: c,
             count: counts[c.id] ?? 0,
-            dragIndex: index,
+            onOpen: () => _openCategory(c),
             onRename: () => _onEditCategory(c),
             onDelete: () => _onDelete(c, counts[c.id] ?? 0),
           ),
         );
       },
     );
+  }
+
+  /// 点卡片：首页按该分类筛选并回到日记 tab。
+  void _openCategory(Category category) {
+    ref.read(homeDiaryFilterProvider.notifier).select(.category(category.id));
+    ref.read(diarySelectionProvider.notifier).clear();
+    ref.read(homeTabProvider.notifier).select(0);
+    Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
   void _onReorder(List<Category> ordered, int oldIndex, int newIndex) {
@@ -266,14 +278,14 @@ class _Empty extends StatelessWidget {
 class _CategoryTile extends StatelessWidget {
   final Category category;
   final int count;
-  final int? dragIndex;
+  final VoidCallback onOpen;
   final VoidCallback onRename;
   final VoidCallback onDelete;
 
   const _CategoryTile({
     required this.category,
     required this.count,
-    this.dragIndex,
+    required this.onOpen,
     required this.onRename,
     required this.onDelete,
   });
@@ -291,8 +303,7 @@ class _CategoryTile extends StatelessWidget {
       subtitle: count > 0
           ? context.l10n.diary.categoryDiaryCount(count: count)
           : context.l10n.diary.categoryNoDiary,
-      dragIndex: dragIndex,
-      onTap: onRename,
+      onTap: onOpen,
       entries: [
         MMenuEntry(
           value: 'rename',

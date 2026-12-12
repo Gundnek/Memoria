@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
-import 'package:collection/collection.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
@@ -10,11 +9,10 @@ import 'package:moodiary_data/moodiary_data.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_storage/moodiary_storage.dart';
-import 'package:moodiary_utils/moodiary_utils.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../place/place_diaries_sheet.dart';
 import '../place/place_editor.dart';
-import '../widget/diary_entry_tile.dart';
 import 'map_tile_source.dart';
 import 'map_tiles.dart';
 
@@ -42,12 +40,6 @@ const double _kFitMaxZoom = 13;
 const double _kFocusZoom = 14;
 
 LatLng _latLng(Place p) => LatLng(p.latitude, p.longitude);
-
-String _range(DateTime first, DateTime last) {
-  final a = TimeFormat.yearMonth(first);
-  final b = TimeFormat.yearMonth(last);
-  return a == b ? a : '$a – $b';
-}
 
 CameraFit _fitOf(List<Footprint> fps, EdgeInsets padding) =>
     CameraFit.coordinates(
@@ -227,10 +219,7 @@ class _MapPageState extends ConsumerState<MapPage>
 
   Future<void> _openPlace(Footprint fp) async {
     setState(() => _selectedPlaceId = fp.place.id);
-    await MSheet.show<void>(
-      context,
-      builder: (_) => _PlaceSheet(placeId: fp.place.id),
-    );
+    await showPlaceDiariesSheet(context, placeId: fp.place.id);
     if (mounted) setState(() => _selectedPlaceId = null);
   }
 
@@ -681,98 +670,6 @@ class _PlaceTile extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _PlaceSheet extends ConsumerStatefulWidget {
-  final String placeId;
-
-  const _PlaceSheet({required this.placeId});
-
-  @override
-  ConsumerState<_PlaceSheet> createState() => _PlaceSheetState();
-}
-
-class _PlaceSheetState extends ConsumerState<_PlaceSheet> {
-  late Future<List<Diary>> _diaries = _load();
-
-  Future<List<Diary>> _load() =>
-      ref.read(diaryRepositoryProvider).getDiariesAtPlace(widget.placeId);
-
-  @override
-  Widget build(BuildContext context) {
-    ref.listen(footprintsProvider, (_, next) {
-      if (next is! AsyncData<List<Footprint>>) return;
-      if (next.value.any((fp) => fp.place.id == widget.placeId)) {
-        setState(() => _diaries = _load());
-      } else if (ModalRoute.of(context) case final route?) {
-        Navigator.of(context).removeRoute(route);
-      }
-    });
-    final fp = ref
-        .watch(footprintsProvider)
-        .value
-        ?.firstWhereOrNull((fp) => fp.place.id == widget.placeId);
-    if (fp == null) return const SizedBox.shrink();
-    final theme = context.theme;
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.6,
-      ),
-      child: Column(
-        mainAxisSize: .min,
-        crossAxisAlignment: .stretch,
-        children: [
-          Padding(
-            padding: const .fromLTRB(20, 0, 20, 12),
-            child: Row(
-              children: [
-                PlaceBadge(place: fp.place, size: 40),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: .start,
-                    children: [
-                      Text(
-                        fp.place.name,
-                        maxLines: 1,
-                        overflow: .ellipsis,
-                        style: theme.typography.titleLarge.emphasized.onSurface,
-                      ),
-                      Text(
-                        '${context.l10n.diary.timelineMonthCount(count: fp.stat.count)} · ${_range(fp.stat.first, fp.stat.last)}',
-                        style: theme.typography.labelMedium.onSurfaceVariant,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Flexible(
-            child: FutureBuilder<List<Diary>>(
-              future: _diaries,
-              builder: (context, snapshot) {
-                final list = snapshot.data;
-                if (list == null) {
-                  return const SizedBox(
-                    height: 120,
-                    child: Center(child: MLoading()),
-                  );
-                }
-                return ListView.builder(
-                  shrinkWrap: true,
-                  padding: const .fromLTRB(16, 0, 16, 16),
-                  itemCount: list.length,
-                  itemBuilder: (context, i) =>
-                      DiaryEntryTile(diary: list[i], showDate: true),
-                );
-              },
-            ),
-          ),
-        ],
       ),
     );
   }

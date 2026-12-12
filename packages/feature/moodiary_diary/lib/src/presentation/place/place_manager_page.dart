@@ -4,9 +4,9 @@ import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_data/moodiary_data.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_models/moodiary_models.dart';
-import 'package:moodiary_storage/moodiary_storage.dart';
 
 import '../widget/manager_search_field.dart';
+import 'place_diaries_sheet.dart';
 import 'place_editor.dart';
 import 'place_merge_sheet.dart';
 
@@ -74,7 +74,7 @@ class _PlaceManagerPageState extends ConsumerState<PlaceManagerPage> {
                       .where((p) => p.name.toLowerCase().contains(q))
                       .toList();
             if (_selecting) {
-              return _buildList(filtered, counts, canReorder: false);
+              return _buildList(filtered, counts);
             }
             return Column(
               children: [
@@ -82,9 +82,7 @@ class _PlaceManagerPageState extends ConsumerState<PlaceManagerPage> {
                   hint: context.l10n.diary.placeSearchHint,
                   onChanged: (v) => setState(() => _query = v),
                 ),
-                Expanded(
-                  child: _buildList(filtered, counts, canReorder: q.isEmpty),
-                ),
+                Expanded(child: _buildList(filtered, counts)),
               ],
             );
           },
@@ -93,92 +91,31 @@ class _PlaceManagerPageState extends ConsumerState<PlaceManagerPage> {
     );
   }
 
-  Widget _buildList(
-    List<Place> places,
-    Map<String, int> counts, {
-    required bool canReorder,
-  }) {
+  Widget _buildList(List<Place> places, Map<String, int> counts) {
     if (places.isEmpty) return const _NoMatch();
-    const padding = EdgeInsets.fromLTRB(12, 4, 12, 88);
-    if (!canReorder) {
-      return ListView.builder(
-        padding: padding,
-        itemCount: places.length,
-        itemBuilder: (context, index) {
-          final p = places[index];
-          return _PlaceTile(
-            place: p,
-            count: counts[p.id] ?? 0,
-            selecting: _selecting,
-            selected: _selected.contains(p.id),
-            onToggle: () => _toggleSelect(p.id),
-            onLongPress: () => _enterSelection(p.id),
-            onEdit: () => _onEditPlace(p),
-            onDelete: () => _onDelete(p),
-          );
-        },
-      );
-    }
-    return ReorderableListView.builder(
-      padding: padding,
-      buildDefaultDragHandles: false,
-      proxyDecorator: (child, index, animation) => AnimatedBuilder(
-        animation: animation,
-        builder: (context, _) {
-          final t = Curves.easeOut.transform(animation.value);
-          return Transform.scale(
-            scale: 1 + 0.03 * t,
-            child: Material(
-              color: Colors.transparent,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: .circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: context.theme.colors.shadow.withValues(
-                        alpha: 0.12 * t,
-                      ),
-                      blurRadius: 14,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-                ),
-                child: child,
-              ),
-            ),
-          );
-        },
-        child: child,
-      ),
-      onReorderItem: (oldIndex, newIndex) =>
-          _onReorder(places, oldIndex, newIndex),
+    return ListView.builder(
+      padding: const .fromLTRB(12, 4, 12, 88),
       itemCount: places.length,
       itemBuilder: (context, index) {
         final p = places[index];
-        return ReorderableDelayedDragStartListener(
-          key: ValueKey(p.id),
-          index: index,
-          child: _PlaceTile(
-            place: p,
-            count: counts[p.id] ?? 0,
-            dragIndex: index,
-            onLongPress: () => _enterSelection(p.id),
-            onEdit: () => _onEditPlace(p),
-            onDelete: () => _onDelete(p),
-          ),
+        return _PlaceTile(
+          place: p,
+          count: counts[p.id] ?? 0,
+          selecting: _selecting,
+          selected: _selected.contains(p.id),
+          onToggle: () => _toggleSelect(p.id),
+          onLongPress: () => _enterSelection(p.id),
+          onOpen: () => _openPlace(p),
+          onEdit: () => _onEditPlace(p),
+          onDelete: () => _onDelete(p),
         );
       },
     );
   }
 
-  void _onReorder(List<Place> ordered, int oldIndex, int newIndex) {
-    if (newIndex == oldIndex) return;
-    final ids = [for (final p in ordered) p.id];
-    ids.insert(newIndex, ids.removeAt(oldIndex));
-    MoodiaryKVs.placeOrder.getNotifierOr(const []).updateFromStorage(ids);
-    MoodiaryKVs.placeOrder.set(ids);
-    HapticFeedback.mediumImpact();
-  }
+  /// 点卡片：弹出该地点下的日记列表。
+  Future<void> _openPlace(Place place) =>
+      showPlaceDiariesSheet(context, placeId: place.id);
 
   Future<void> _onAddPlace() async {
     final saved = await showPlaceEditor(context, ref);
@@ -322,22 +259,22 @@ class _Empty extends StatelessWidget {
 class _PlaceTile extends StatelessWidget {
   final Place place;
   final int count;
-  final int? dragIndex;
   final bool selecting;
   final bool selected;
   final VoidCallback? onToggle;
   final VoidCallback? onLongPress;
+  final VoidCallback onOpen;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   const _PlaceTile({
     required this.place,
     required this.count,
-    this.dragIndex,
     this.selecting = false,
     this.selected = false,
     this.onToggle,
     this.onLongPress,
+    required this.onOpen,
     required this.onEdit,
     required this.onDelete,
   });
@@ -346,12 +283,11 @@ class _PlaceTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return MetaTile<String>(
       selected: selected,
-      onTap: selecting ? onToggle : onEdit,
+      onTap: selecting ? onToggle : onOpen,
       onLongPress: selecting ? null : onLongPress,
       leading: PlaceBadge(place: place),
       title: place.name,
       subtitle: placeCountLabel(context, count),
-      dragIndex: dragIndex,
       entries: [
         MMenuEntry(
           value: 'edit',
