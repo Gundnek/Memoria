@@ -4,7 +4,7 @@ import 'package:moodiary_assistant/moodiary_assistant.dart'
 import 'package:moodiary_diary/moodiary_diary.dart'
     show
         CategoryDrawer,
-        diarySelectionProvider,
+        diarySelectionActiveProvider,
         homeDiaryFilterProvider,
         homeTabProvider;
 import 'package:moodiary_i18n/moodiary_i18n.dart';
@@ -105,9 +105,7 @@ class _MobileRootShellState extends ConsumerState<MobileRootShell> {
 
   @override
   Widget build(BuildContext context) {
-    final selecting = ref.watch(
-      diarySelectionProvider.select((selection) => selection.isNotEmpty),
-    );
+    final selecting = ref.watch(diarySelectionActiveProvider);
     final enabled = ref.watch(kvValueProvider(MoodiaryKVs.assistantEnabled));
     final tab = _resolveTab(ref.watch(homeTabProvider), enabled);
     final tabs = enabled

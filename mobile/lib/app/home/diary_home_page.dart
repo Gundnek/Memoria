@@ -142,9 +142,7 @@ class _DiaryHomePageState extends ConsumerState<DiaryHomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final selecting = ref.watch(
-      diarySelectionProvider.select((selection) => selection.isNotEmpty),
-    );
+    final selecting = ref.watch(diarySelectionActiveProvider);
     final filter = ref.watch(homeDiaryFilterProvider);
     ref.listen(
       homeDiaryFilterProvider,
@@ -369,7 +367,8 @@ class _SelectionAppBarState extends ConsumerState<_SelectionAppBar> {
     final selection = ref.read(diarySelectionProvider);
     final notifier = ref.read(diarySelectionProvider.notifier);
     if (_isAllSelected(selection, ids)) {
-      notifier.clear();
+      // 取消多选 ≠ 退出多选：只清空选中集，留在多选模式里
+      notifier.deselectAll();
     } else {
       notifier.selectAll(ids);
     }

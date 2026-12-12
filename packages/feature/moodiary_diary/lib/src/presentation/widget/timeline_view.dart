@@ -121,11 +121,7 @@ class _DiaryTimelineViewState extends ConsumerState<DiaryTimelineView>
                 return Consumer(
                   builder: (context, ref, _) {
                     final syncState = watchDiaryCardSyncState(ref, diary.id);
-                    final selecting = ref.watch(
-                      diarySelectionProvider.select(
-                        (selection) => selection.isNotEmpty,
-                      ),
-                    );
+                    final selecting = ref.watch(diarySelectionActiveProvider);
                     final selected = ref.watch(
                       diarySelectionProvider.select(
                         (selection) => selection.contains(diary.id),
