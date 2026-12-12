@@ -221,7 +221,6 @@ class _DiaryHomePageState extends ConsumerState<DiaryHomePage> {
           icon: const Icon(LucideIcons.search),
           onPressed: () => const DiarySearchRoute().push(context),
         ),
-        const SyncStatusButton(),
       ],
     );
   }
