@@ -148,11 +148,8 @@ class Translations$app$zh {
 	/// zh: '足迹'
 	String get mapTitle => '足迹';
 
-	/// zh: '外观'
-	String get sectionAppearance => '外观';
-
-	/// zh: '日记设置'
-	String get diarySettings => '日记设置';
+	/// zh: '界面'
+	String get sectionAppearance => '界面';
 
 	/// zh: '主题模式'
 	String get themeMode => '主题模式';
@@ -454,8 +451,8 @@ class Translations$app$zh {
 	/// zh: '日历'
 	String get meCalendar => '日历';
 
-	/// zh: '日记'
-	String get sectionDiary => '日记';
+	/// zh: '功能'
+	String get sectionDiary => '功能';
 
 	/// zh: 'AI'
 	String get sectionAi => 'AI';

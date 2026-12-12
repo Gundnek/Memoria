@@ -1,9 +1,11 @@
 import 'package:moodiary_mobile/app/settings/presentation/about_page.dart';
 import 'package:moodiary_mobile/app/settings/presentation/accent_page.dart';
-import 'package:moodiary_mobile/app/settings/presentation/diary_setting_page.dart';
+import 'package:moodiary_mobile/app/settings/presentation/editor_setting_page.dart';
 import 'package:moodiary_mobile/app/settings/presentation/font_page.dart';
+import 'package:moodiary_mobile/app/settings/presentation/privacy_page.dart';
 import 'package:moodiary_mobile/app/settings/presentation/semantic_search_page.dart';
 import 'package:moodiary_mobile/app/settings/presentation/setting_page.dart';
+import 'package:moodiary_mobile/app/settings/presentation/weather_location_page.dart';
 import 'package:moodiary_mobile/app/settings/storage/storage_page.dart';
 import 'package:moodiary_router/moodiary_router.dart';
 
@@ -30,10 +32,22 @@ class AboutRoute extends MoodiaryRouteBase {
   const AboutRoute() : super(path);
 }
 
-class DiarySettingRoute extends MoodiaryRouteBase {
-  static const String path = '/setting/diary_setting';
+class EditorSettingRoute extends MoodiaryRouteBase {
+  static const String path = '/setting/editor';
 
-  const DiarySettingRoute() : super(path);
+  const EditorSettingRoute() : super(path);
+}
+
+class WeatherLocationRoute extends MoodiaryRouteBase {
+  static const String path = '/setting/weather_location';
+
+  const WeatherLocationRoute() : super(path);
+}
+
+class PrivacyRoute extends MoodiaryRouteBase {
+  static const String path = '/setting/privacy';
+
+  const PrivacyRoute() : super(path);
 }
 
 class SemanticSearchRoute extends MoodiaryRouteBase {
@@ -46,9 +60,14 @@ List<RouteBase> settingRoutes() => [
   GoRoute(path: StorageRoute.path, builder: (_, _) => const StoragePage()),
   GoRoute(path: SettingRoute.path, builder: (_, _) => const SettingPage()),
   GoRoute(
-    path: DiarySettingRoute.path,
-    builder: (_, _) => const DiarySettingPage(),
+    path: EditorSettingRoute.path,
+    builder: (_, _) => const EditorSettingPage(),
   ),
+  GoRoute(
+    path: WeatherLocationRoute.path,
+    builder: (_, _) => const WeatherLocationPage(),
+  ),
+  GoRoute(path: PrivacyRoute.path, builder: (_, _) => const PrivacyPage()),
   GoRoute(
     path: SemanticSearchRoute.path,
     builder: (_, _) => const SemanticSearchPage(),

@@ -5,7 +5,6 @@ import 'package:gap/gap.dart';
 import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_diary/moodiary_diary.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
-import 'package:moodiary_lock/moodiary_lock.dart';
 import 'package:moodiary_mcp/moodiary_mcp.dart';
 import 'package:moodiary_ml/moodiary_ml.dart';
 import 'package:moodiary_mobile/app/settings/presentation/widget/accent_sheet.dart';
@@ -49,7 +48,6 @@ class SettingPage extends StatelessWidget {
             const _DiarySection(),
             const _AiSection(),
             const _AppearanceSection(),
-            const _PrivacySection(),
             const _DataSection(),
             const _GeneralSection(),
             SliverGap(context.safeBottom),
@@ -70,10 +68,16 @@ class _DiarySection extends ConsumerWidget {
       title: context.l10n.app.sectionDiary,
       children: [
         SettingListTile(
-          title: context.l10n.app.diarySettings,
-          leading: _lead(context, LucideIcons.fileText),
+          title: context.l10n.app.diaryPrefsEditor,
+          leading: _lead(context, LucideIcons.filePenLine),
           trailing: _chevron(context),
-          onTap: () => _openSetting(context, const DiarySettingRoute()),
+          onTap: () => _openSetting(context, const EditorSettingRoute()),
+        ),
+        SettingListTile(
+          title: context.l10n.app.diaryPrefsWeather,
+          leading: _lead(context, LucideIcons.mapPinned),
+          trailing: _chevron(context),
+          onTap: () => _openSetting(context, const WeatherLocationRoute()),
         ),
         SettingListTile(
           title: context.l10n.reminder.title,
@@ -81,6 +85,12 @@ class _DiarySection extends ConsumerWidget {
           leading: _lead(context, LucideIcons.bell),
           trailing: _chevron(context),
           onTap: () => _openSetting(context, const ReminderRoute()),
+        ),
+        SettingListTile(
+          title: context.l10n.app.sectionPrivacy,
+          leading: _lead(context, LucideIcons.shieldCheck),
+          trailing: _chevron(context),
+          onTap: () => _openSetting(context, const PrivacyRoute()),
         ),
       ],
     );
@@ -233,27 +243,6 @@ class _AppearanceSection extends ConsumerWidget {
             context: context,
             builder: (_) => const LanguageDialog(),
           ),
-        ),
-      ],
-    );
-  }
-}
-
-class _PrivacySection extends ConsumerWidget {
-  const _PrivacySection();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return MSliverSettingGroup(
-      title: context.l10n.app.sectionPrivacy,
-      children: [
-        const AppLockTile(),
-        SettingSwitchListTile(
-          title: context.l10n.app.backgroundPrivacy,
-          subtitle: context.l10n.app.backgroundPrivacySubtitle,
-          secondary: _lead(context, LucideIcons.eyeOff),
-          value: ref.watch(kvValueProvider(MoodiaryKVs.backendPrivacy)),
-          onChanged: (v) => MoodiaryKVs.backendPrivacy.set(v),
         ),
       ],
     );

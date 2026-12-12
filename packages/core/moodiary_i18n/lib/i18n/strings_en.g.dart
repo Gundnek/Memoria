@@ -87,8 +87,7 @@ class _Translations$app$en extends Translations$app$zh {
 	@override String get categoryManager => 'Categories';
 	@override String get placeManager => 'Places';
 	@override String get mapTitle => 'Footprints';
-	@override String get sectionAppearance => 'Appearance';
-	@override String get diarySettings => 'Entry preferences';
+	@override String get sectionAppearance => 'Interface';
 	@override String get themeMode => 'Theme';
 	@override String get fontStyle => 'Font';
 	@override String get sectionPrivacy => 'Privacy & security';
@@ -189,7 +188,7 @@ class _Translations$app$en extends Translations$app$zh {
 	@override String get meSectionRecall => 'Revisit';
 	@override String get meSectionManage => 'Manage';
 	@override String get meCalendar => 'Calendar';
-	@override String get sectionDiary => 'Diary';
+	@override String get sectionDiary => 'Features';
 	@override String get sectionAi => 'AI';
 	@override String get assistantEntry => 'AI assistant';
 	@override String get assistantStatusOff => 'Off';
