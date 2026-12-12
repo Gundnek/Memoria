@@ -64,13 +64,13 @@ class _DiaryFeedViewState extends ConsumerState<DiaryFeedView>
           content = SliverPadding(
             padding: .fromLTRB(
               0,
-              6,
+              12,
               0,
               12 + MediaQuery.paddingOf(context).bottom,
             ),
             sliver: SliverList.separated(
               itemCount: diaries.length + (showFooter ? 1 : 0),
-              separatorBuilder: (_, _) => const SizedBox(height: 6),
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
                 if (index == diaries.length) {
                   return PaginationFooter(
@@ -116,7 +116,7 @@ class _DiaryFeedViewState extends ConsumerState<DiaryFeedView>
         }
         return Column(
           children: [
-            if (filter.isAll) const SyncPendingBanner(),
+            if (filter.isAll) const SyncPendingBanner(horizontal: 16),
             Expanded(
               child: MRefresh(
                 paginationKey: (filter, page.sort),

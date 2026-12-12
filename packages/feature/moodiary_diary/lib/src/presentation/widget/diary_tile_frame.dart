@@ -25,7 +25,10 @@ DiaryCardSyncState watchDiaryCardSyncState(WidgetRef ref, String id) {
 
 @internal
 class SyncPendingBanner extends ConsumerWidget {
-  const SyncPendingBanner({super.key});
+  const SyncPendingBanner({super.key, this.horizontal = 12});
+
+  /// 左右留白：调用方传自己列表的水平边距，横幅与列表内容对齐
+  final double horizontal;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -38,7 +41,7 @@ class SyncPendingBanner extends ConsumerWidget {
     if (newCount == 0 && updateCount == 0) return const SizedBox.shrink();
 
     return Padding(
-      padding: const .fromLTRB(12, 12, 12, 0),
+      padding: EdgeInsets.fromLTRB(horizontal, 12, horizontal, 0),
       child: SyncPendingSummaryCard(
         newCount: newCount,
         updateCount: updateCount,

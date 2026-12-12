@@ -106,9 +106,9 @@ class DiaryFeedTile extends StatelessWidget {
       onLongPress: onLongPress,
       card: true,
       borderRadius: AppBorderRadius.largeBorderRadius,
-      margin: const .symmetric(horizontal: 8),
-      padding: const .all(10),
-      markInset: markOnMedia ? 14 : 10,
+      margin: const .symmetric(horizontal: 16),
+      padding: const .all(16),
+      markInset: markOnMedia ? 20 : 16,
       child: Column(crossAxisAlignment: .start, spacing: 8, children: rows),
     );
   }

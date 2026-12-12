@@ -259,8 +259,8 @@ void main() {
         ),
       );
       final tileRect = t.getRect(find.byType(DiaryFeedTile));
-      // margin 8 + padding 10 on each side => inner width = tileWidth - 36
-      final expectedInnerWidth = tileRect.width - 36;
+      // margin 16 + padding 16 on each side => inner width = tileWidth - 64
+      final expectedInnerWidth = tileRect.width - 64;
       final cells = find.byType(DiaryMediaCell);
       expect(cells, findsNWidgets(count));
       final first = t.getRect(cells.first);
