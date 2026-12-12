@@ -50,6 +50,7 @@
   "lanReceive": "接收",
   "lanReceiveSubtitle": "等待其它设备发送到本机",
   "syncSettingsSection": "同步设置",
+  "syncSettingsSubtitle": "自动同步、加密与传输行为",
   "autoSync": "自动同步",
   "autoSyncSubtitle": "日记变更后自动推送，并定时拉取其它设备的变更",
   "pollInterval": "轮询间隔",

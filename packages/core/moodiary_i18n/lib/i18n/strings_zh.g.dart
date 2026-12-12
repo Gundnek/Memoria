@@ -3874,6 +3874,9 @@ class Translations$sync$zh {
 	/// zh: '同步设置'
 	String get syncSettingsSection => '同步设置';
 
+	/// zh: '自动同步、加密与传输行为'
+	String get syncSettingsSubtitle => '自动同步、加密与传输行为';
+
 	/// zh: '自动同步'
 	String get autoSync => '自动同步';
 

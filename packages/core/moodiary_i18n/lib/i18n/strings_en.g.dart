@@ -1444,6 +1444,7 @@ class _Translations$sync$en extends Translations$sync$zh {
 	@override String get lanReceive => 'Receive';
 	@override String get lanReceiveSubtitle => 'Wait for another device to send to this one';
 	@override String get syncSettingsSection => 'Sync settings';
+	@override String get syncSettingsSubtitle => 'Auto-sync, encryption and transfer behavior';
 	@override String get autoSync => 'Sync automatically';
 	@override String get autoSyncSubtitle => 'Push after an entry changes, and pull other devices\' changes on a timer';
 	@override String get pollInterval => 'Polling interval';

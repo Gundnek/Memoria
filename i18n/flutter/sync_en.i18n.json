@@ -50,6 +50,7 @@
   "lanReceive": "Receive",
   "lanReceiveSubtitle": "Wait for another device to send to this one",
   "syncSettingsSection": "Sync settings",
+  "syncSettingsSubtitle": "Auto-sync, encryption and transfer behavior",
   "autoSync": "Sync automatically",
   "autoSyncSubtitle": "Push after an entry changes, and pull other devices' changes on a timer",
   "pollInterval": "Polling interval",

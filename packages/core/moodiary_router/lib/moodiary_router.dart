@@ -263,6 +263,12 @@ class SyncLogRoute extends MoodiaryRouteBase {
   const SyncLogRoute() : super(path);
 }
 
+class SyncSettingsRoute extends MoodiaryRouteBase {
+  static const String path = '/sync_settings';
+
+  const SyncSettingsRoute() : super(path);
+}
+
 class LanSendRoute extends MoodiaryRouteBase {
   static const String path = '/lan/send';
 
