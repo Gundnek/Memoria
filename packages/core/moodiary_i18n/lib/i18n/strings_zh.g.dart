@@ -3595,6 +3595,12 @@ class Translations$share$zh {
 	/// zh: '共 {count} 篇，这里只预览前 {shown} 篇；导出时会全部生成'
 	String previewPartial({required Object count, required Object shown}) => '共 ${count} 篇，这里只预览前 ${shown} 篇；导出时会全部生成';
 
+	/// zh: '导出 {count} 张图片？'
+	String manyImagesTitle({required Object count}) => '导出 ${count} 张图片？';
+
+	/// zh: '每篇一张，共 {count} 张。耗时较长，并会占用较多存储空间。'
+	String manyImagesMessage({required Object count}) => '每篇一张，共 ${count} 张。耗时较长，并会占用较多存储空间。';
+
 	/// zh: '正在生成 {done}/{total}'
 	String generatingProgress({required Object done, required Object total}) => '正在生成 ${done}/${total}';
 

@@ -1339,6 +1339,8 @@ class _Translations$share$en extends Translations$share$zh {
 	@override String get optionPdfNeedFont => 'Fixed layout · pick a font first';
 	@override String get previewTitle => 'Image preview';
 	@override String previewPartial({required Object count, required Object shown}) => '${count} entries — only the first ${shown} are previewed; all of them are exported';
+	@override String manyImagesTitle({required Object count}) => 'Export ${count} images?';
+	@override String manyImagesMessage({required Object count}) => 'One image per entry, ${count} in total. This takes a while and uses a lot of storage.';
 	@override String generatingProgress({required Object done, required Object total}) => 'Generating ${done}/${total}';
 	@override String get previewSampleTitle => 'Sample · first entry';
 	@override String get rendering => 'Rendering…';

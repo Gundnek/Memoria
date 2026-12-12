@@ -105,13 +105,9 @@ final class PickedScope extends ExportScope {
     DiaryRepository diaries,
     CategoryRepository categories,
   ) async {
-    final repo = diaries;
-    final picked = <Diary>[];
-    for (final id in diaryIds) {
-      final d = await repo.getDiaryByBusinessId(id);
-      if (d != null) picked.add(d);
-    }
-    return _visibleSorted(picked);
+    // 批量读：逐篇 getDiaryByBusinessId 是 3 次查询/篇，几百篇会慢好几倍。
+    // 不存在的 id 不会出现在结果里；顺序由 _visibleSorted 统一按时间排。
+    return _visibleSorted(await diaries.getDiariesByBusinessIds(diaryIds));
   }
 
   @override

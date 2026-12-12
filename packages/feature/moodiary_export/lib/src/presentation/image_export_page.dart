@@ -62,6 +62,9 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
   /// 散图分享上限，超过就打 zip（与 `ExportService` 一致）。
   static const int _kLooseImageLimit = 9;
 
+  /// 超过这个篇数先二次确认：每篇一张 PNG，几百张会占掉几百 MB 缓存。
+  static const int _kConfirmThreshold = 50;
+
   late final ExportSettings _settings = .decode(
     MoodiaryKVs.exportSettings.get() ?? '',
   );
@@ -73,9 +76,9 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
   Object? _error;
   bool _busy = false;
 
-  /// 逐篇合成进度（已出图张数 / 总张数）。
-  int _done = 0;
-  int _total = 0;
+  /// 逐篇合成进度（已出图张数 / 总张数）。用 notifier 只重建按钮文案，
+  /// 不再每出一张就整页 setState（整页重建会重新布局已有的预览图）。
+  final ValueNotifier<(int, int)> _progress = ValueNotifier((0, 0));
 
   // 只在这一页有效，不写回 exportSettings；null = 跟应用当前明暗
   Brightness? _brightness;
@@ -90,6 +93,7 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
 
   @override
   void dispose() {
+    _progress.dispose();
     _disposeBands();
     super.dispose();
   }
@@ -125,6 +129,10 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
     final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
     final palette = MoodPalette.of(context);
     final style = _style();
+    // 每篇单独渲染：一次传多篇会合成一张长图。
+    // 只渲染前几篇预览——每篇预览是一组常驻内存的 ui.Image，
+    // 全选几百篇时全部留着会直接撑爆内存。
+    final previews = <ImagePreviewBands>[];
     try {
       final docs = _docs ??= await _loadDocs();
       if (!mounted) return;
@@ -132,10 +140,6 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
         setState(() => _error = _EmptyScope());
         return;
       }
-      // 每篇单独渲染：一次传多篇会合成一张长图。
-      // 只渲染前几篇预览——每篇预览是一组常驻内存的 ui.Image，
-      // 全选几百篇时全部留着会直接撑爆内存。
-      final previews = <ImagePreviewBands>[];
       for (final doc in docs.take(_kPreviewLimit)) {
         final preview = await ImageComposer.renderBands(
           palette: palette,
@@ -158,6 +162,10 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
         _previews = previews;
       });
     } catch (e) {
+      // 中途抛错时已渲染的预览也要释放，否则这批 ui.Image 会一直留在内存里
+      for (final preview in previews) {
+        preview.dispose();
+      }
       if (mounted) setState(() => _error = e);
     }
   }
@@ -200,12 +208,7 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
     final stamp = DateTime.now().millisecondsSinceEpoch;
     final paths = <String>[];
     for (var i = 0; i < docs.length; i++) {
-      if (mounted) {
-        setState(() {
-          _done = i;
-          _total = docs.length;
-        });
-      }
+      if (mounted) _progress.value = (i, docs.length);
       final result = await ImageComposer.composeToFile(
         palette: palette,
         docs: [docs[i]],
@@ -216,8 +219,20 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
       );
       if (File(result.path).existsSync()) paths.add(result.path);
     }
-    if (mounted) setState(() => _done = docs.length);
+    if (mounted) _progress.value = (docs.length, docs.length);
     return paths;
+  }
+
+  /// 篇数超过阈值时先确认：导出要逐篇出图，耗时与缓存占用都随篇数线性增长。
+  Future<bool> _confirmMany(Translations l10n) async {
+    final count = _docs?.length ?? 0;
+    if (count <= _kConfirmThreshold) return true;
+    return MAlert.confirm(
+      context,
+      title: l10n.share.manyImagesTitle(count: count),
+      message: l10n.share.manyImagesMessage(count: count),
+      confirmLabel: l10n.common.ok,
+    );
   }
 
   /// 超过上限就打包：一次甩给系统分享面板几十上百个文件基本必失败。
@@ -247,6 +262,8 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
 
   Future<void> _saveToAlbum() async {
     final l10n = context.l10n;
+    if (!await _confirmMany(l10n)) return;
+    if (!mounted) return;
     setState(() => _busy = true);
     try {
       final paths = await _composeFiles();
@@ -278,6 +295,8 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
 
   Future<void> _share() async {
     final l10n = context.l10n;
+    if (!await _confirmMany(l10n)) return;
+    if (!mounted) return;
     setState(() => _busy = true);
     try {
       final paths = await _composeFiles();
@@ -286,8 +305,14 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
         return;
       }
       if (paths.length > _kLooseImageLimit) {
-        // 多于上限就打包成一个 zip 再分享
-        await shareExported(await _zip(paths), l10n);
+        // 多于上限就打包成一个 zip 再分享；入包后 PNG 不再需要，删掉省一半缓存
+        final zip = await _zip(paths);
+        for (final path in paths) {
+          try {
+            await File(path).delete();
+          } catch (_) {}
+        }
+        await shareExported(zip, l10n);
         return;
       }
       await SharePlus.instance.share(
@@ -304,9 +329,12 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
   }
 
   /// 逐篇合成时按钮上显示「正在生成 3/12」，否则显示原按钮名。
-  String _progressLabel(String idle, Translations l10n) => _busy && _total > 1
-      ? l10n.share.generatingProgress(done: _done, total: _total)
-      : idle;
+  String _progressLabel(String idle, Translations l10n) {
+    final (done, total) = _progress.value;
+    return _busy && total > 1
+        ? l10n.share.generatingProgress(done: done, total: total)
+        : idle;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -341,7 +369,11 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
                 child: FilledButton.tonalIcon(
                   onPressed: !_hasPreview || _busy ? null : _saveToAlbum,
                   icon: const Icon(LucideIcons.image, size: 18),
-                  label: Text(_progressLabel(l10n.share.saveToAlbum, l10n)),
+                  label: ValueListenableBuilder<(int, int)>(
+                    valueListenable: _progress,
+                    builder: (context, _, _) =>
+                        Text(_progressLabel(l10n.share.saveToAlbum, l10n)),
+                  ),
                 ),
               ),
             ),
@@ -358,7 +390,11 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(LucideIcons.share2, size: 18),
-                  label: Text(_progressLabel(l10n.share.share, l10n)),
+                  label: ValueListenableBuilder<(int, int)>(
+                    valueListenable: _progress,
+                    builder: (context, _, _) =>
+                        Text(_progressLabel(l10n.share.share, l10n)),
+                  ),
                 ),
               ),
             ),

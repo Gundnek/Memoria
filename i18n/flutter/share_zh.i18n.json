@@ -12,6 +12,8 @@
   "optionPdfNeedFont": "排版固定 · 需先选字体",
   "previewTitle": "图片预览",
   "previewPartial": "共 {count} 篇，这里只预览前 {shown} 篇；导出时会全部生成",
+  "manyImagesTitle": "导出 {count} 张图片？",
+  "manyImagesMessage": "每篇一张，共 {count} 张。耗时较长，并会占用较多存储空间。",
   "generatingProgress": "正在生成 {done}/{total}",
   "previewSampleTitle": "样张 · 第一篇",
   "rendering": "正在生成…",
