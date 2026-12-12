@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
-import 'package:moodiary_mobile/app/settings/presentation/widget/language_dialog.dart';
+// 语言切换已注释掉（App 固定中文，见 doc/实施记录.md 第六轮 · 10）
+// import 'package:moodiary_mobile/app/settings/presentation/widget/language_dialog.dart';
 import 'package:moodiary_mobile/app/settings/setting_routes.dart';
-import 'package:moodiary_preferences/moodiary_preferences.dart';
+// import 'package:moodiary_preferences/moodiary_preferences.dart';
 import 'package:moodiary_router/moodiary_router.dart';
-import 'package:moodiary_storage/moodiary_storage.dart';
+
+// import 'package:moodiary_storage/moodiary_storage.dart';
 
 void _openSetting(BuildContext context, MoodiaryRouteBase route) {
   route.push(context);
@@ -22,8 +24,9 @@ Widget _chevron(BuildContext context) => Icon(
   color: context.theme.colors.onSurfaceVariant,
 );
 
-Widget _value(BuildContext context, String text) =>
-    Text(text, style: context.theme.typography.bodySmall.primary);
+// 语言行已注释掉，随之只剩它的调用方，先一并注释（恢复语言入口时取消注释）
+// Widget _value(BuildContext context, String text) =>
+//     Text(text, style: context.theme.typography.bodySmall.primary);
 
 class SettingPage extends StatelessWidget {
   const SettingPage({super.key});
@@ -123,11 +126,12 @@ class _AppearanceSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final langCode = ref.watch(kvValueProvider(MoodiaryKVs.language));
-    final lang = Language.values.firstWhere(
-      (e) => e.languageCode == langCode,
-      orElse: () => Language.system,
-    );
+    // 语言切换已注释掉（App 固定中文，见 doc/实施记录.md 第六轮 · 10）
+    // final langCode = ref.watch(kvValueProvider(MoodiaryKVs.language));
+    // final lang = Language.values.firstWhere(
+    //   (e) => e.languageCode == langCode,
+    //   orElse: () => Language.system,
+    // );
     return MSliverSettingGroup(
       title: context.l10n.app.sectionAppearance,
       children: [
@@ -149,15 +153,16 @@ class _AppearanceSection extends ConsumerWidget {
           trailing: _chevron(context),
           onTap: () => _openSetting(context, const FontRoute()),
         ),
-        SettingListTile(
-          title: context.l10n.app.language,
-          leading: _lead(context, LucideIcons.languages),
-          trailing: _value(context, lang.label(context)),
-          onTap: () => showDialog(
-            context: context,
-            builder: (_) => const LanguageDialog(),
-          ),
-        ),
+        // 语言行：固定中文后不再提供切换入口（恢复语言功能时取消注释）
+        // SettingListTile(
+        //   title: context.l10n.app.language,
+        //   leading: _lead(context, LucideIcons.languages),
+        //   trailing: _value(context, lang.label(context)),
+        //   onTap: () => showDialog(
+        //     context: context,
+        //     builder: (_) => const LanguageDialog(),
+        //   ),
+        // ),
       ],
     );
   }
