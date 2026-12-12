@@ -1,9 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:moodiary_diary/moodiary_diary.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_mobile/app/settings/presentation/widget/location_service_tiles.dart';
-import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_router/moodiary_router.dart';
 import 'package:moodiary_storage/moodiary_storage.dart';
 import 'package:mui/mui.dart';
@@ -19,10 +17,6 @@ class DiarySettingPage extends ConsumerWidget {
         padding: const .symmetric(horizontal: 12.0),
         child: CustomScrollView(
           slivers: [
-            MSliverSettingGroup(
-              title: context.l10n.app.diaryPrefsHome,
-              children: const [_HomeViewTile()],
-            ),
             MSliverSettingGroup(
               title: context.l10n.app.diaryPrefsEditor,
               children: [
@@ -87,33 +81,6 @@ class DiarySettingPage extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// 首页视图模式（时间线 / 信息流）、排序与卡片字段：一次性设置，放设置页。
-class _HomeViewTile extends ConsumerWidget {
-  const _HomeViewTile();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final mode = ref.watch(kvValueProvider(MoodiaryKVs.homeViewMode));
-    final label = switch (ViewModeType.getType(mode)) {
-      .timeline => context.l10n.diary.viewModeTimeline,
-      .feed => context.l10n.diary.viewModeFeed,
-    };
-    return SettingListTile(
-      leading: Icon(
-        LucideIcons.layoutList,
-        color: context.theme.colors.onSurfaceVariant,
-      ),
-      title: context.l10n.diary.pageViewModeButton,
-      subtitle: label,
-      trailing: Icon(
-        LucideIcons.chevronRight,
-        color: context.theme.colors.onSurfaceVariant,
-      ),
-      onTap: () => ViewModeSheet.show(context),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:moodiary_components/moodiary_components.dart';
+import 'package:moodiary_diary/moodiary_diary.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_lock/moodiary_lock.dart';
 import 'package:moodiary_mcp/moodiary_mcp.dart';
@@ -12,6 +13,7 @@ import 'package:moodiary_mobile/app/settings/presentation/widget/language_dialog
 import 'package:moodiary_mobile/app/settings/presentation/widget/mood_palette_sheet.dart';
 import 'package:moodiary_mobile/app/settings/presentation/widget/theme_mode_dialog.dart';
 import 'package:moodiary_mobile/app/settings/setting_routes.dart';
+import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_preferences/moodiary_preferences.dart';
 import 'package:moodiary_reminder/moodiary_reminder.dart';
 import 'package:moodiary_router/moodiary_router.dart';
@@ -167,9 +169,25 @@ class _AppearanceSection extends ConsumerWidget {
         ? ThemeAccentMode.values[index]
         : ThemeAccentMode.neutral;
     final palette = ref.watch(kvValueProvider(MoodiaryKVs.moodPalette));
+    final viewMode = ref.watch(kvValueProvider(MoodiaryKVs.homeViewMode));
+    final langCode = ref.watch(kvValueProvider(MoodiaryKVs.language));
+    final lang = Language.values.firstWhere(
+      (e) => e.languageCode == langCode,
+      orElse: () => Language.system,
+    );
     return MSliverSettingGroup(
       title: context.l10n.app.sectionAppearance,
       children: [
+        SettingListTile(
+          title: context.l10n.diary.pageViewModeButton,
+          leading: _lead(context, LucideIcons.layoutList),
+          subtitle: switch (ViewModeType.getType(viewMode)) {
+            .timeline => context.l10n.diary.viewModeTimeline,
+            .feed => context.l10n.diary.viewModeFeed,
+          },
+          trailing: _chevron(context),
+          onTap: () => ViewModeSheet.show(context),
+        ),
         SettingListTile(
           title: context.l10n.app.themeMode,
           leading: _lead(context, LucideIcons.contrast),
@@ -206,6 +224,15 @@ class _AppearanceSection extends ConsumerWidget {
             MoodPalette.fromName(palette).label(context),
           ),
           onTap: () => MoodPaletteSheet.show(context),
+        ),
+        SettingListTile(
+          title: context.l10n.app.language,
+          leading: _lead(context, LucideIcons.languages),
+          trailing: _value(context, lang.label(context)),
+          onTap: () => showDialog(
+            context: context,
+            builder: (_) => const LanguageDialog(),
+          ),
         ),
       ],
     );
@@ -270,28 +297,14 @@ class _DataSection extends StatelessWidget {
   }
 }
 
-class _GeneralSection extends ConsumerWidget {
+class _GeneralSection extends StatelessWidget {
   const _GeneralSection();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final langCode = ref.watch(kvValueProvider(MoodiaryKVs.language));
-    final lang = Language.values.firstWhere(
-      (e) => e.languageCode == langCode,
-      orElse: () => Language.system,
-    );
+  Widget build(BuildContext context) {
     return MSliverSettingGroup(
       title: context.l10n.app.sectionGeneral,
       children: [
-        SettingListTile(
-          title: context.l10n.app.language,
-          leading: _lead(context, LucideIcons.languages),
-          trailing: _value(context, lang.label(context)),
-          onTap: () => showDialog(
-            context: context,
-            builder: (_) => const LanguageDialog(),
-          ),
-        ),
         SettingListTile(
           title: context.l10n.app.about,
           leading: _lead(context, LucideIcons.info),
