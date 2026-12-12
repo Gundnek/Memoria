@@ -1,5 +1,6 @@
 {
-  "title": "Storage",
+  "title": "Storage management",
+  "maintenance": "Maintenance",
   "used": "Used",
   "reclaimable": "Can free",
   "model": "AI models",

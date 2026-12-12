@@ -8,8 +8,6 @@ import 'package:moodiary_lock/moodiary_lock.dart';
 import 'package:moodiary_mcp/moodiary_mcp.dart';
 import 'package:moodiary_mobile/app/settings/presentation/widget/accent_sheet.dart';
 import 'package:moodiary_mobile/app/settings/presentation/widget/ai_model_tiles.dart';
-import 'package:moodiary_mobile/app/settings/presentation/widget/data_repair_tile.dart';
-import 'package:moodiary_mobile/app/settings/presentation/widget/image_optimize_tile.dart';
 import 'package:moodiary_mobile/app/settings/presentation/widget/language_dialog.dart';
 import 'package:moodiary_mobile/app/settings/presentation/widget/mood_palette_sheet.dart';
 import 'package:moodiary_mobile/app/settings/presentation/widget/theme_mode_dialog.dart';
@@ -259,8 +257,6 @@ class _DataSection extends StatelessWidget {
           trailing: _chevron(context),
           onTap: () => _openSetting(context, const StorageRoute()),
         ),
-        const DataRepairTile(),
-        const ImageOptimizeTile(),
       ],
     );
   }

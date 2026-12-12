@@ -3,6 +3,8 @@ import 'package:gap/gap.dart';
 import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_files/moodiary_files.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
+import 'package:moodiary_mobile/app/settings/presentation/widget/data_repair_tile.dart';
+import 'package:moodiary_mobile/app/settings/presentation/widget/image_optimize_tile.dart';
 import 'package:moodiary_mobile/app/settings/setting_routes.dart';
 import 'package:moodiary_router/moodiary_router.dart';
 import 'package:moodiary_sync/moodiary_sync.dart';
@@ -126,6 +128,10 @@ class StoragePage extends ConsumerWidget {
                       _ReclaimTile(item: item, state: state),
                   ],
                 ),
+            MSliverSettingGroup(
+              title: context.l10n.storage.maintenance,
+              children: const [DataRepairTile(), ImageOptimizeTile()],
+            ),
             SliverGap(context.safeBottom),
           ],
         ),

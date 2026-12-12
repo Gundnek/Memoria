@@ -83,7 +83,7 @@ class _Translations$app$en extends Translations$app$zh {
 	@override String get settingsTitle => 'Settings';
 	@override String get sectionData => 'Data';
 	@override String get recycle => 'Recycle bin';
-	@override String get syncBackup => 'Sync and backup';
+	@override String get syncBackup => 'Sync and migration';
 	@override String get categoryManager => 'Categories';
 	@override String get placeManager => 'Places';
 	@override String get mapTitle => 'Footprints';
@@ -945,7 +945,7 @@ class _Translations$export$en extends Translations$export$zh {
 	final TranslationsEn _root; // ignore: unused_field
 
 	// Translations
-	@override String get pageTitle => 'Import & export';
+	@override String get pageTitle => 'Import, export and backup';
 	@override String get sectionExport => 'Export';
 	@override String get sectionImport => 'Import';
 	@override String get sectionBackup => 'Backup';
@@ -1345,7 +1345,8 @@ class _Translations$storage$en extends Translations$storage$zh {
 	final TranslationsEn _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Storage';
+	@override String get title => 'Storage management';
+	@override String get maintenance => 'Maintenance';
 	@override String get used => 'Used';
 	@override String get reclaimable => 'Can free';
 	@override String get model => 'AI models';
@@ -1415,7 +1416,7 @@ class _Translations$sync$en extends Translations$sync$zh {
 	@override String fieldRequired({required String field}) => '${field} is required';
 	@override String get fieldOptional => 'Optional';
 	@override String get fieldInvalidUrl => 'That address doesn\'t look right';
-	@override String get pageTitle => 'Backup and sync';
+	@override String get pageTitle => 'Backup and migration';
 	@override String get cloudSection => 'Cloud sync';
 	@override String get method => 'Backend';
 	@override String methodConfig({required Object name}) => '${name} settings';
@@ -1437,23 +1438,20 @@ class _Translations$sync$en extends Translations$sync$zh {
 	@override String get neverSynced => 'Never synced';
 	@override String get logEntry => 'Sync log';
 	@override String get logEntrySubtitle => 'Browse sync events by date';
-	@override String get lanSection => 'Local network';
+	@override String get lanSection => 'Local network migration';
 	@override String get lanSend => 'Send';
 	@override String get lanSendSubtitle => 'Send entries to a device on the same Wi-Fi';
 	@override String get lanReceive => 'Receive';
 	@override String get lanReceiveSubtitle => 'Wait for another device to send to this one';
-	@override String get encryptionSection => 'Encryption';
-	@override String get autoSection => 'Automatic sync';
+	@override String get syncSettingsSection => 'Sync settings';
 	@override String get autoSync => 'Sync automatically';
 	@override String get autoSyncSubtitle => 'Push after an entry changes, and pull other devices\' changes on a timer';
 	@override String get pollInterval => 'Polling interval';
 	@override String get pollIntervalSubtitle => 'How often to pull other devices\' changes in the background';
 	@override String get pollIntervalNote => 'How often a full two-way sync runs in the background. A shorter interval picks up other devices\' changes sooner, but every poll takes the remote lock, reads the manifest and makes network requests — too short and you pay for it in traffic and battery, and may hit WebDAV / S3 rate limits or a temporary ban. 30 seconds is a sensible floor.';
-	@override String get networkSection => 'Network';
 	@override String get concurrency => 'Concurrent requests';
 	@override String get concurrencySubtitle => 'Upper bound on parallel network requests while syncing; lower it on a weak connection or against a rate-limited server';
 	@override String get concurrencyNote => '8 by default. Higher is faster, but may trip WebDAV / S3 rate limits or get connections refused.';
-	@override String get performanceSection => 'Performance';
 	@override String get lightweightScan => 'Lightweight scan';
 	@override String get lightweightScanSubtitle => 'Only read each entry\'s id and modification time first, and load full content only for entries that need uploading; turn off to read everything (slower, but useful when checking for missed uploads)';
 	@override String seconds({required Object count}) => '${count}s';

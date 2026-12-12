@@ -29,10 +29,6 @@ class BackupSyncPage extends StatelessWidget {
           slivers: [
             const _RemoteSection(),
             const _LanSection(),
-            const _EncryptionSection(),
-            const _AutoSyncSection(),
-            const _NetworkSection(),
-            const _PerformanceSection(),
             SliverGap(context.safeBottom),
           ],
         ),
@@ -226,6 +222,13 @@ class _RemoteSectionState extends ConsumerState<_RemoteSection> {
           trailing: const Icon(LucideIcons.chevronRight),
           onTap: () => const SyncLogRoute().push(context),
         ),
+        // 同步行为相关的设置并入云端同步组，用一个小标题与上面的连接 / 操作区分开
+        const _SyncSettingsLabel(),
+        const _AutoSyncTile(),
+        const _PollIntervalTile(),
+        const UserKeyTile(),
+        const _ConcurrencyTile(),
+        const _LightweightScanTile(),
       ],
     );
   }
@@ -283,63 +286,72 @@ class _LanSection extends StatelessWidget {
   }
 }
 
-class _EncryptionSection extends StatelessWidget {
-  const _EncryptionSection();
+/// 「同步设置」小标题：云端同步组里的分隔标记。
+class _SyncSettingsLabel extends StatelessWidget {
+  const _SyncSettingsLabel();
 
   @override
   Widget build(BuildContext context) {
-    return MSliverSettingGroup(
-      title: context.l10n.sync.encryptionSection,
-      children: const [UserKeyTile()],
+    return Padding(
+      padding: const .fromLTRB(16, 12, 16, 4),
+      child: Text(
+        context.l10n.sync.syncSettingsSection,
+        style: context.theme.typography.labelMedium.emphasized.onSurfaceVariant,
+      ),
     );
   }
 }
 
-class _AutoSyncSection extends ConsumerWidget {
-  const _AutoSyncSection();
+const List<int> _pollPresets = [10, 15, 30, 60, 120, 300, 600];
 
-  static const List<int> _pollPresets = [10, 15, 30, 60, 120, 300, 600];
+const int _frequentThreshold = 30;
 
-  static const int _frequentThreshold = 30;
+String _fmtInterval(int seconds) {
+  if (seconds < 60) return l10n.sync.seconds(count: seconds);
+  final m = seconds ~/ 60;
+  final s = seconds % 60;
+  return s == 0
+      ? l10n.sync.minutes(count: m)
+      : l10n.sync.minutesSeconds(minutes: m, seconds: s);
+}
 
-  static String _fmtInterval(int seconds) {
-    if (seconds < 60) return l10n.sync.seconds(count: seconds);
-    final m = seconds ~/ 60;
-    final s = seconds % 60;
-    return s == 0
-        ? l10n.sync.minutes(count: m)
-        : l10n.sync.minutesSeconds(minutes: m, seconds: s);
-  }
+class _AutoSyncTile extends ConsumerWidget {
+  const _AutoSyncTile();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final enabled = ref.watch(kvValueProvider(MoodiaryKVs.autoSync));
     final seconds = ref.watch(kvValueProvider(MoodiaryKVs.syncPollInterval));
-    return MSliverSettingGroup(
-      title: context.l10n.sync.autoSection,
-      children: [
-        SettingSwitchListTile(
-          title: context.l10n.sync.autoSync,
-          subtitle: context.l10n.sync.autoSyncSubtitleDetail(
-            interval: _fmtInterval(seconds),
-          ),
-          secondary: const Icon(LucideIcons.refreshCw),
-          value: enabled,
-          onChanged: (v) => MoodiaryKVs.autoSync.set(v),
-        ),
-        SettingListTile(
-          title: context.l10n.sync.pollInterval,
-          subtitle: context.l10n.sync.pollIntervalSubtitle,
-          leading: const Icon(LucideIcons.timer),
-          trailing: Text(
-            _fmtInterval(seconds),
-            style: enabled
-                ? context.theme.typography.bodyMedium.primary
-                : context.theme.typography.bodyMedium.onSurfaceVariant,
-          ),
-          onTap: enabled ? () => _editPollInterval(context, seconds) : null,
-        ),
-      ],
+    return SettingSwitchListTile(
+      title: context.l10n.sync.autoSync,
+      subtitle: context.l10n.sync.autoSyncSubtitleDetail(
+        interval: _fmtInterval(seconds),
+      ),
+      secondary: const Icon(LucideIcons.refreshCw),
+      value: enabled,
+      onChanged: (v) => MoodiaryKVs.autoSync.set(v),
+    );
+  }
+}
+
+class _PollIntervalTile extends ConsumerWidget {
+  const _PollIntervalTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enabled = ref.watch(kvValueProvider(MoodiaryKVs.autoSync));
+    final seconds = ref.watch(kvValueProvider(MoodiaryKVs.syncPollInterval));
+    return SettingListTile(
+      title: context.l10n.sync.pollInterval,
+      subtitle: context.l10n.sync.pollIntervalSubtitle,
+      leading: const Icon(LucideIcons.timer),
+      trailing: Text(
+        _fmtInterval(seconds),
+        style: enabled
+            ? context.theme.typography.bodyMedium.primary
+            : context.theme.typography.bodyMedium.onSurfaceVariant,
+      ),
+      onTap: enabled ? () => _editPollInterval(context, seconds) : null,
     );
   }
 
@@ -394,26 +406,21 @@ class _AutoSyncSection extends ConsumerWidget {
   }
 }
 
-class _NetworkSection extends ConsumerWidget {
-  const _NetworkSection();
+class _ConcurrencyTile extends ConsumerWidget {
+  const _ConcurrencyTile();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final value = ref.watch(kvValueProvider(MoodiaryKVs.syncConcurrency));
-    return MSliverSettingGroup(
-      title: context.l10n.sync.networkSection,
-      children: [
-        SettingListTile(
-          title: context.l10n.sync.concurrency,
-          subtitle: context.l10n.sync.concurrencySubtitle,
-          leading: const Icon(LucideIcons.server),
-          trailing: Text(
-            '$value',
-            style: context.theme.typography.bodyMedium.primary,
-          ),
-          onTap: () => _editConcurrency(context, value),
-        ),
-      ],
+    return SettingListTile(
+      title: context.l10n.sync.concurrency,
+      subtitle: context.l10n.sync.concurrencySubtitle,
+      leading: const Icon(LucideIcons.server),
+      trailing: Text(
+        '$value',
+        style: context.theme.typography.bodyMedium.primary,
+      ),
+      onTap: () => _editConcurrency(context, value),
     );
   }
 
@@ -461,23 +468,18 @@ class _NetworkSection extends ConsumerWidget {
   }
 }
 
-class _PerformanceSection extends ConsumerWidget {
-  const _PerformanceSection();
+class _LightweightScanTile extends ConsumerWidget {
+  const _LightweightScanTile();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final enabled = ref.watch(kvValueProvider(MoodiaryKVs.syncLightweightScan));
-    return MSliverSettingGroup(
-      title: context.l10n.sync.performanceSection,
-      children: [
-        SettingSwitchListTile(
-          title: context.l10n.sync.lightweightScan,
-          subtitle: context.l10n.sync.lightweightScanSubtitle,
-          secondary: const Icon(LucideIcons.gauge),
-          value: enabled,
-          onChanged: (v) => MoodiaryKVs.syncLightweightScan.set(v),
-        ),
-      ],
+    return SettingSwitchListTile(
+      title: context.l10n.sync.lightweightScan,
+      subtitle: context.l10n.sync.lightweightScanSubtitle,
+      secondary: const Icon(LucideIcons.gauge),
+      value: enabled,
+      onChanged: (v) => MoodiaryKVs.syncLightweightScan.set(v),
     );
   }
 }

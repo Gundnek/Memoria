@@ -136,8 +136,8 @@ class Translations$app$zh {
 	/// zh: '回收站'
 	String get recycle => '回收站';
 
-	/// zh: '数据同步与备份'
-	String get syncBackup => '数据同步与备份';
+	/// zh: '数据同步与迁移'
+	String get syncBackup => '数据同步与迁移';
 
 	/// zh: '分类管理'
 	String get categoryManager => '分类管理';
@@ -2592,8 +2592,8 @@ class Translations$export$zh {
 
 	// Translations
 
-	/// zh: '导入与导出'
-	String get pageTitle => '导入与导出';
+	/// zh: '导入导出与备份'
+	String get pageTitle => '导入导出与备份';
 
 	/// zh: '导出'
 	String get sectionExport => '导出';
@@ -3595,8 +3595,11 @@ class Translations$storage$zh {
 
 	// Translations
 
-	/// zh: '存储空间'
-	String get title => '存储空间';
+	/// zh: '存储管理'
+	String get title => '存储管理';
+
+	/// zh: '维护'
+	String get maintenance => '维护';
 
 	/// zh: '已用空间'
 	String get used => '已用空间';
@@ -3787,8 +3790,8 @@ class Translations$sync$zh {
 	/// zh: '地址格式不正确'
 	String get fieldInvalidUrl => '地址格式不正确';
 
-	/// zh: '备份与同步'
-	String get pageTitle => '备份与同步';
+	/// zh: '备份与迁移'
+	String get pageTitle => '备份与迁移';
 
 	/// zh: '云端同步'
 	String get cloudSection => '云端同步';
@@ -3853,8 +3856,8 @@ class Translations$sync$zh {
 	/// zh: '按日期查看同步事件'
 	String get logEntrySubtitle => '按日期查看同步事件';
 
-	/// zh: '局域网同步'
-	String get lanSection => '局域网同步';
+	/// zh: '局域网迁移'
+	String get lanSection => '局域网迁移';
 
 	/// zh: '发送'
 	String get lanSend => '发送';
@@ -3868,11 +3871,8 @@ class Translations$sync$zh {
 	/// zh: '等待其它设备发送到本机'
 	String get lanReceiveSubtitle => '等待其它设备发送到本机';
 
-	/// zh: '加密'
-	String get encryptionSection => '加密';
-
-	/// zh: '自动同步'
-	String get autoSection => '自动同步';
+	/// zh: '同步设置'
+	String get syncSettingsSection => '同步设置';
 
 	/// zh: '自动同步'
 	String get autoSync => '自动同步';
@@ -3889,9 +3889,6 @@ class Translations$sync$zh {
 	/// zh: '每隔此时间在后台跑一次双向同步。间隔越短，与其它设备的变更同步越及时；但每次轮询都会抢占远端锁、读取清单并发起网络请求 —— 间隔过短会显著增加流量与耗电，还可能触发 WebDAV / S3 服务端限流甚至临时封禁。建议不低于 30 秒。'
 	String get pollIntervalNote => '每隔此时间在后台跑一次双向同步。间隔越短，与其它设备的变更同步越及时；但每次轮询都会抢占远端锁、读取清单并发起网络请求 —— 间隔过短会显著增加流量与耗电，还可能触发 WebDAV / S3 服务端限流甚至临时封禁。建议不低于 30 秒。';
 
-	/// zh: '网络'
-	String get networkSection => '网络';
-
 	/// zh: '并发请求数'
 	String get concurrency => '并发请求数';
 
@@ -3900,9 +3897,6 @@ class Translations$sync$zh {
 
 	/// zh: '默认 8。值越大同步越快，但可能触发 WebDAV / S3 服务端限流或连接拒绝。'
 	String get concurrencyNote => '默认 8。值越大同步越快，但可能触发 WebDAV / S3 服务端限流或连接拒绝。';
-
-	/// zh: '性能'
-	String get performanceSection => '性能';
 
 	/// zh: '轻量扫描'
 	String get lightweightScan => '轻量扫描';

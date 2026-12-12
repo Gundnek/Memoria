@@ -1,5 +1,6 @@
 {
-  "title": "存储空间",
+  "title": "存储管理",
+  "maintenance": "维护",
   "used": "已用空间",
   "reclaimable": "可释放",
   "model": "AI 模型",
