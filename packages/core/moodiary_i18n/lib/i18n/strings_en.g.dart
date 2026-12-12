@@ -879,7 +879,7 @@ class _Translations$editor$en extends Translations$editor$zh {
 	@override String get categoryPickerSubtitle => 'Tap a category to save';
 	@override String get pickTags => 'Tags';
 	@override String tagPickerSubtitle({required Object count}) => 'Select multiple · ${count} selected';
-	@override String get tagSearchHint => 'Search or create a tag';
+	@override String get tagSearchHint => 'Search tags';
 	@override String get tagRecent => 'Recently used';
 	@override String pickerMatches({required Object count}) => 'Matches · ${count}';
 	@override String createTag({required Object name}) => 'Create “${name}”';

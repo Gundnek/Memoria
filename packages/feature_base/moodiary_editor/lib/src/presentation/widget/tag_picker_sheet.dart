@@ -100,7 +100,9 @@ abstract final class TagPickerSheet {
         return count != 0 ? count : first.name.compareTo(second.name);
       });
     final names = {...usage.map((tag) => tag.name), ...initial};
-    final result = await MSheet.show<List<String>>(
+    // 面板没有「完成」：选中集合实时同步到 selection，关闭面板（任何方式）即保存。
+    final selection = <String>{...initial};
+    await MSheet.show<List<String>>(
       context,
       builder: (context) => MetaPickerSheet<String>.multi(
         title: context.l10n.editor.pickTags,
@@ -114,13 +116,16 @@ abstract final class TagPickerSheet {
         createValue: (name) => name,
         normalizeName: Tag.normalize,
         initial: initial,
+        onChanged: (values) => selection
+          ..clear()
+          ..addAll(values),
         options: [
           for (final name in names) MSheetOption(value: name, label: name),
         ],
       ),
     );
-    if (result == null || !context.mounted) return null;
-    final diff = tagSelectionDiff(tagIds, catalog.byId, result);
+    if (!context.mounted) return null;
+    final diff = tagSelectionDiff(tagIds, catalog.byId, selection.toList());
     final ensured = diff.addedNames.isEmpty
         ? <String>[]
         : await ProviderScope.containerOf(

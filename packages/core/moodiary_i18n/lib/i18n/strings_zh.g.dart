@@ -2420,8 +2420,8 @@ class Translations$editor$zh {
 	/// zh: '可多选 · 已选 {count} 个'
 	String tagPickerSubtitle({required Object count}) => '可多选 · 已选 ${count} 个';
 
-	/// zh: '搜索或新建标签'
-	String get tagSearchHint => '搜索或新建标签';
+	/// zh: '搜索标签'
+	String get tagSearchHint => '搜索标签';
 
 	/// zh: '最近使用'
 	String get tagRecent => '最近使用';

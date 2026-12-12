@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show setEquals;
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:mui/mui.dart';
 
@@ -21,7 +20,8 @@ class MetaPickerSheet<T> extends StatefulWidget {
        initial = null,
        selectionSubtitle = null,
        createValue = null,
-       normalizeName = null;
+       normalizeName = null,
+       onChanged = null;
 
   const MetaPickerSheet.multi({
     super.key,
@@ -35,6 +35,7 @@ class MetaPickerSheet<T> extends StatefulWidget {
     required T Function(String) this.createValue,
     required Set<T> this.initial,
     this.normalizeName,
+    this.onChanged,
   }) : chipSize = .small,
        selected = null,
        subtitle = null,
@@ -55,6 +56,12 @@ class MetaPickerSheet<T> extends StatefulWidget {
   final T Function(String)? createValue;
   final Future<T?> Function(String query)? onCreate;
   final String? Function(String)? normalizeName;
+
+  /// 多选模式下每次选择变化都会回调当前选中集合（已选 + 待新建）。
+  ///
+  /// 面板没有「完成」按钮：关闭面板即保存，调用方在 `MSheet.show` 返回后
+  /// 直接用最后一次回调的集合，不必区分面板是怎么关的。
+  final ValueChanged<Set<T>>? onChanged;
 
   /// 单选模式下是否高亮 [selected]。
   ///
@@ -82,6 +89,11 @@ class _MetaPickerSheetState<T> extends State<MetaPickerSheet<T>> {
   }
 
   void _pick(T value) => Navigator.pop<List<T>>(context, [value]);
+
+  void _notify() => widget.onChanged?.call({
+    ..._selected,
+    ..._created.map(widget.createValue!),
+  });
 
   Future<void> _createSingle(String query) async {
     setState(() => _creating = true);
@@ -117,13 +129,18 @@ class _MetaPickerSheetState<T> extends State<MetaPickerSheet<T>> {
                   _selected.add(option.value);
                 }
               });
+              _notify();
             }
           : null,
     );
   }
 
   Widget _removable(String label, VoidCallback remove) {
-    void onRemove() => setState(remove);
+    void onRemove() {
+      setState(remove);
+      _notify();
+    }
+
     return MChip(
       label: label,
       selected: true,
@@ -170,27 +187,26 @@ class _MetaPickerSheetState<T> extends State<MetaPickerSheet<T>> {
           widget.selectionSubtitle?.call(_selected.length + _created.length) ??
           widget.subtitle,
       icon: widget.icon,
-      // 底部按钮区的「取消」改为「新建」（2026-12-11），列表里的「+ 创建」chip 已删。
-      // 关闭面板靠点面板外遮罩；单选模式没有 onCreate 时不显示任何按钮。
+      // 多选：底部只有「新建」，选中集合通过 onChanged 实时交给调用方，关闭面板即保存。
+      // 单选：点选项即返回；带 onCreate 时底部是「新建」。
       actions: [
-        if (multi ? canCreateTag : widget.onCreate != null)
-          MAction(
-            label: context.l10n.common.create,
-            enabled: multi ? canCreateTag : !_creating,
-            onPressed: multi
-                ? () => setState(() {
-                    _created.add(query);
-                    _search.clear();
-                  })
-                : () => unawaited(_createSingle(query)),
-          ),
         if (multi)
           MAction(
-            label: context.l10n.picker.done,
-            isPrimary: true,
-            enabled:
-                _created.isNotEmpty || !setEquals(_selected, widget.initial),
-            value: [..._selected, ..._created.map(widget.createValue!)],
+            label: context.l10n.common.create,
+            enabled: canCreateTag,
+            onPressed: () {
+              setState(() {
+                _created.add(query);
+                _search.clear();
+              });
+              _notify();
+            },
+          )
+        else if (widget.onCreate != null)
+          MAction(
+            label: context.l10n.common.create,
+            enabled: !_creating,
+            onPressed: () => unawaited(_createSingle(query)),
           ),
       ],
       child: Column(

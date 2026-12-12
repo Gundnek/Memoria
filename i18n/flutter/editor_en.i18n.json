@@ -4,7 +4,7 @@
   "categoryPickerSubtitle": "Tap a category to save",
   "pickTags": "Tags",
   "tagPickerSubtitle": "Select multiple · {count} selected",
-  "tagSearchHint": "Search or create a tag",
+  "tagSearchHint": "Search tags",
   "tagRecent": "Recently used",
   "pickerMatches": "Matches · {count}",
   "createTag": "Create “{name}”",

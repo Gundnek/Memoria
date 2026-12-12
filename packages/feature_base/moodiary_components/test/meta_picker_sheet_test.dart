@@ -17,6 +17,7 @@ Future<void> _open(
   List<MSheetOption<String?>> options = _options,
   Set<String?> initial = const {'c', 'a'},
   Future<String?> Function(String)? create,
+  ValueChanged<Set<String?>>? onChanged,
 }) async {
   await tester.pumpWidget(
     muiTestApp(
@@ -36,6 +37,7 @@ Future<void> _open(
                       initial: initial,
                       recentLabel: 'Recent',
                       createValue: (name) => name,
+                      onChanged: onChanged,
                     )
                   : MetaPickerSheet<String?>.single(
                       title: 'Category',
@@ -73,14 +75,6 @@ Finder _remove(String label) => find.descendant(
   matching: find.byIcon(LucideIcons.x),
 );
 
-bool _doneEnabled(WidgetTester tester) =>
-    tester
-        .widget<FilledButton>(
-          find.widgetWithText(FilledButton, l10n.picker.done),
-        )
-        .onPressed !=
-    null;
-
 bool _createEnabled(WidgetTester tester) =>
     tester
         .widget<FilledButton>(
@@ -106,11 +100,18 @@ void main() {
     },
   );
 
-  testWidgets('Done preserves toggle order and pending creation order', (
+  testWidgets('every change is reported in toggle then creation order', (
     tester,
   ) async {
     List<String?>? result;
-    await _open(tester, (value) => result = value);
+    Set<String?>? reported;
+    await _open(
+      tester,
+      (value) => result = value,
+      onChanged: (values) => reported = values,
+    );
+    // 多选面板没有「完成」：选择变化实时交给调用方，关闭面板即保存
+    expect(find.text(l10n.picker.done), findsNothing);
     for (final label in ['Charlie', 'Beta', 'Charlie']) {
       await tester.tap(_optionsMatching(label));
       await tester.pumpAndSettle();
@@ -122,20 +123,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(_remove(name), findsOneWidget);
     }
-    await tester.tap(find.text(l10n.picker.done));
-    await tester.pumpAndSettle();
-    expect(result, ['a', 'b', 'c', 'Zed', 'Delta']);
+    expect(reported, ['a', 'b', 'c', 'Zed', 'Delta']);
+    expect(result, isNull, reason: '面板本身不返回值');
   });
 
-  testWidgets('dismissing the sheet discards changes', (tester) async {
+  testWidgets('dismissing the sheet keeps the last reported selection', (
+    tester,
+  ) async {
     List<String?>? result = [];
-    await _open(tester, (value) => result = value);
+    Set<String?>? reported;
+    await _open(
+      tester,
+      (value) => result = value,
+      onChanged: (values) => reported = values,
+    );
     await tester.tap(find.text('Beta'));
     await tester.pump();
-    // 底部已无取消按钮，关闭靠点面板外遮罩
+    // 关闭靠点面板外遮罩；面板不返回值，但调用方已经拿到最新选择
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
     expect(result, isNull);
+    expect(reported, ['c', 'a', 'b']);
   });
 
   testWidgets('single selection returns the tapped value immediately', (
@@ -149,22 +157,23 @@ void main() {
     expect(find.text('Category'), findsNothing);
   });
 
-  testWidgets('toggling preserves chip positions and reverting disables Done', (
+  testWidgets('toggling preserves chip positions and reverting restores it', (
     tester,
   ) async {
-    await _open(tester, (_) {});
-    expect(_doneEnabled(tester), isFalse);
+    Set<String?>? reported;
+    await _open(tester, (_) {}, onChanged: (values) => reported = values);
+    expect(reported, isNull, reason: '打开时没有变化，不回调');
     final position = tester.getTopLeft(_optionsMatching('Charlie'));
     await tester.tap(_optionsMatching('Beta'));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(_optionsMatching('Charlie')), position);
     expect(tester.widget<MChip>(_optionsMatching('Beta')).selected, isTrue);
-    expect(_doneEnabled(tester), isTrue);
+    expect(reported, ['c', 'a', 'b']);
     await tester.tap(_remove('Beta'));
     await tester.pumpAndSettle();
     expect(_remove('Beta'), findsNothing);
     expect(tester.widget<MChip>(_optionsMatching('Beta')).selected, isFalse);
-    expect(_doneEnabled(tester), isFalse);
+    expect(reported, ['c', 'a']);
   });
 
   testWidgets('shows twelve recent options and expands in caller order', (
@@ -192,7 +201,14 @@ void main() {
   testWidgets('empty catalog supports creating and removing a pending tag', (
     tester,
   ) async {
-    await _open(tester, (_) {}, options: [], initial: {});
+    Set<String?>? reported;
+    await _open(
+      tester,
+      (_) {},
+      options: [],
+      initial: {},
+      onChanged: (values) => reported = values,
+    );
     expect(find.text(l10n.diary.tagEmpty), findsOneWidget);
     expect(find.text(l10n.diary.tagEmptyBody), findsOneWidget);
     expect(find.text('Recent'), findsNothing);
@@ -204,11 +220,11 @@ void main() {
       tester.widget<EditableText>(find.byType(EditableText)).controller.text,
       isEmpty,
     );
-    expect(_doneEnabled(tester), isTrue);
+    expect(reported, ['New']);
     await tester.tap(_remove('New'));
     await tester.pumpAndSettle();
     expect(_remove('New'), findsNothing);
-    expect(_doneEnabled(tester), isFalse);
+    expect(reported, isEmpty);
   });
 
   testWidgets(
