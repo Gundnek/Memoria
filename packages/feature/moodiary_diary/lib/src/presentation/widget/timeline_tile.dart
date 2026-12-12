@@ -31,7 +31,6 @@ class DiaryTimelineTile extends StatelessWidget {
 
   final bool hasAbove;
 
-  final DiaryMood? moodBelow;
   final bool hasBelow;
 
   final Place? place;
@@ -50,7 +49,6 @@ class DiaryTimelineTile extends StatelessWidget {
     required this.breakBefore,
     this.breakAfter = false,
     this.hasAbove = false,
-    this.moodBelow,
     this.hasBelow = false,
     this.place,
     this.category,
@@ -65,7 +63,6 @@ class DiaryTimelineTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.theme.colors;
     final topPad = _kTopPad + (breakBefore ? _kBreakPad : 0.0);
-    final mood = diary.mood?.colorOf(context) ?? colors.outlineVariant;
     final typography = context.theme.typography;
     // 图片开关关掉时整块媒体区不渲染，时间线与信息流保持一致
     final showImage = MoodiaryKVs.homeCardImage.get() ?? true;
@@ -97,6 +94,8 @@ class DiaryTimelineTile extends StatelessWidget {
         place: place,
         category: category,
         syncState: syncState,
+        // 心情与卡片视图一致：和时间、天气、位置、分类同处底部一行
+        showMood: true,
       ),
     ];
     if (selecting) {
@@ -108,17 +107,15 @@ class DiaryTimelineTile extends StatelessWidget {
     }
 
     return CustomPaint(
+      // 时间轴不再表达心情：心情已移到信息行，轴线统一用中性色
       painter: _AxisPainter(
-        color: mood,
-        hollow: diary.mood == null,
-        outline: colors.outline,
+        line: colors.outlineVariant,
+        dot: colors.outline,
+        idle: colors.outlineVariant,
         hasAbove: hasAbove,
-        below: hasBelow || moodBelow != null
-            ? moodBelow?.colorOf(context) ?? colors.outlineVariant
-            : null,
+        hasBelow: hasBelow,
         dashedAbove: breakBefore,
         dashedBelow: breakAfter,
-        idle: colors.outlineVariant,
         dotDy:
             topPad +
             _kFramePadV +
@@ -258,12 +255,11 @@ class _TimelineMedia extends StatelessWidget {
 }
 
 class _AxisPainter extends CustomPainter {
-  final Color color;
-  final bool hollow;
-  final Color outline;
+  final Color line;
+  final Color dot;
 
   final bool hasAbove;
-  final Color? below;
+  final bool hasBelow;
   final bool dashedAbove;
   final bool dashedBelow;
   final Color idle;
@@ -271,11 +267,10 @@ class _AxisPainter extends CustomPainter {
   final bool big;
 
   const _AxisPainter({
-    required this.color,
-    required this.hollow,
-    required this.outline,
+    required this.line,
+    required this.dot,
     required this.hasAbove,
-    required this.below,
+    required this.hasBelow,
     required this.dashedAbove,
     required this.dashedBelow,
     required this.idle,
@@ -298,47 +293,29 @@ class _AxisPainter extends CustomPainter {
         if (dashedAbove) {
           _dash(canvas, x, 0, top, idle);
         } else {
-          _segment(canvas, x, 0, top, color, color);
+          _segment(canvas, x, 0, top, line);
         }
       }
     }
-    if (below != null) {
+    if (hasBelow) {
       final bottom = dotDy + clear;
       if (size.height > bottom) {
         if (dashedBelow) {
           _dash(canvas, x, bottom, size.height, idle);
         } else {
-          _segment(canvas, x, bottom, size.height, color, below!);
+          _segment(canvas, x, bottom, size.height, line);
         }
       }
     }
 
-    canvas.drawCircle(
-      Offset(x, dotDy),
-      radius,
-      Paint()
-        ..color = hollow ? outline : color
-        ..style = hollow ? PaintingStyle.stroke : PaintingStyle.fill
-        ..strokeWidth = 1.5,
-    );
+    canvas.drawCircle(Offset(x, dotDy), radius, Paint()..color = dot);
   }
 
-  void _segment(
-    Canvas canvas,
-    double x,
-    double y0,
-    double y1,
-    Color a,
-    Color b,
-  ) {
+  void _segment(Canvas canvas, double x, double y0, double y1, Color color) {
     final paint = Paint()
+      ..color = color
       ..strokeWidth = 2
-      ..strokeCap = .round
-      ..shader = LinearGradient(
-        begin: .topCenter,
-        end: .bottomCenter,
-        colors: [a, b],
-      ).createShader(.fromLTRB(x - 1, y0, x + 1, y1));
+      ..strokeCap = .round;
     canvas.drawLine(Offset(x, y0), Offset(x, y1), paint);
   }
 
@@ -355,11 +332,10 @@ class _AxisPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _AxisPainter old) =>
-      old.color != color ||
-      old.hollow != hollow ||
-      old.outline != outline ||
+      old.line != line ||
+      old.dot != dot ||
       old.hasAbove != hasAbove ||
-      old.below != below ||
+      old.hasBelow != hasBelow ||
       old.dashedAbove != dashedAbove ||
       old.dashedBelow != dashedBelow ||
       old.idle != idle ||

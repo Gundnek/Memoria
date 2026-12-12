@@ -154,7 +154,6 @@ class _DiaryTimelineViewState extends ConsumerState<DiaryTimelineView>
                       breakBefore: entry.breakBefore,
                       breakAfter: next?.breakBefore ?? false,
                       hasAbove: flatIndex > 0,
-                      moodBelow: next?.diary.mood,
                       hasBelow: next != null,
                       place: place,
                       category: category,

@@ -1,7 +1,5 @@
 import 'dart:io';
-import 'dart:ui' as ui;
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_content/moodiary_content.dart';
@@ -62,7 +60,7 @@ DiaryTimelineTile tile({
   bool selecting = false,
   bool selected = false,
   bool hasAbove = false,
-  DiaryMood? moodBelow,
+  bool hasBelow = false,
 }) {
   final value = d ?? diary();
   return DiaryTimelineTile(
@@ -74,7 +72,7 @@ DiaryTimelineTile tile({
     selecting: selecting,
     selected: selected,
     hasAbove: hasAbove,
-    moodBelow: moodBelow,
+    hasBelow: hasBelow,
   );
 }
 
@@ -193,160 +191,18 @@ void main() {
     expect(find.textContaining('9:15'), findsOneWidget);
   });
 
-  for (final (upper, lower) in <(DiaryMood?, DiaryMood?)>[
-    (.bad, .good),
-    (null, .good),
-    (.good, null),
-  ]) {
-    testWidgets('the axis does not jump colour at the seam: $upper -> $lower', (
-      t,
-    ) async {
-      t.view.devicePixelRatio = 1.0;
-      t.view.physicalSize = const Size(240, 800);
-      addTearDown(t.view.reset);
+  testWidgets('心情显示在底部信息行，与时间同一行', (t) async {
+    await t.pumpWidget(wrap(tile(d: diary(mood: .good))));
+    expect(find.byType(MoodGlyph), findsOneWidget);
+    final glyph = t.getCenter(find.byType(MoodGlyph));
+    final stamp = t.getCenter(find.textContaining('9:15'));
+    expect((glyph.dy - stamp.dy).abs(), lessThan(12));
+  });
 
-      const boundaryKey = ValueKey('axis-probe');
-      final top = diary(mood: upper);
-      final bottom = diary(mood: lower);
-
-      await t.pumpWidget(
-        wrap(
-          RepaintBoundary(
-            key: boundaryKey,
-            child: Column(
-              mainAxisSize: .min,
-              children: [
-                DiaryTimelineTile(
-                  key: const ValueKey('a'),
-                  diary: diarySummaryFromDiary(top),
-                  stamp: top.time,
-                  dayStart: true,
-                  breakBefore: false,
-                  moodBelow: bottom.mood,
-                  hasBelow: true,
-                ),
-                DiaryTimelineTile(
-                  key: const ValueKey('b'),
-                  diary: diarySummaryFromDiary(bottom),
-                  stamp: bottom.time,
-                  dayStart: true,
-                  breakBefore: false,
-                  hasAbove: true,
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-      await t.pumpAndSettle();
-
-      final seam = t.getBottomLeft(find.byKey(const ValueKey('a'))).dy;
-      final boundary =
-          t.renderObject(find.byKey(boundaryKey)) as RenderRepaintBoundary;
-      // toImage 必须跑在 runAsync 里，否则在 fake async 下永不完成
-      final data = await t.runAsync(() async {
-        final image = await boundary.toImage();
-        final bytes = await image.toByteData(format: .rawRgba);
-        return (bytes: bytes!, width: image.width);
-      });
-      final bytes = data!.bytes;
-      final width = data.width;
-
-      // 轴心 x：日期列 28 + 间隙 6 + 轴列 16 的中点。
-      const axisX = 42;
-      (int, int, int) pixelAt(int y) {
-        final offset = (y * width + axisX) * 4;
-        return (
-          bytes.getUint8(offset),
-          bytes.getUint8(offset + 1),
-          bytes.getUint8(offset + 2),
-        );
-      }
-
-      final above = pixelAt(seam.round() - 3);
-      final below = pixelAt(seam.round() + 3);
-      final delta = [
-        (above.$1 - below.$1).abs(),
-        (above.$2 - below.$2).abs(),
-        (above.$3 - below.$3).abs(),
-      ].reduce((a, b) => a > b ? a : b);
-
-      expect(
-        delta,
-        lessThan(40),
-        reason: '接缝两侧轴线颜色应当连续，实测 above=$above below=$below',
-      );
-    });
-  }
-
-  testWidgets(
-    'unset axis is hollow, outline-variant above, fading into the next mood',
-    (t) async {
-      for (final big in [true, false]) {
-        await t.pumpWidget(
-          wrap(
-            tile(
-              d: diary().copyWith(
-                content: MarkdownToTiptap.convert('# Heading')!,
-                contentText: 'Heading',
-              ),
-              dayStart: big,
-              hasAbove: true,
-              moodBelow: .great,
-            ),
-          ),
-        );
-        final finder = find
-            .descendant(
-              of: find.byType(DiaryTimelineTile),
-              matching: find.byType(CustomPaint),
-            )
-            .first;
-        final painter = t.widget<CustomPaint>(finder).painter!;
-        final size = t.getSize(finder);
-        final scheme = t.element(find.byType(DiaryTimelineTile)).theme.colors;
-        final recorder = ui.PictureRecorder();
-        painter.paint(Canvas(recorder)..scale(4), size);
-        final picture = recorder.endRecording();
-        final image = await t.runAsync(
-          () => picture.toImage(
-            (size.width * 4).ceil(),
-            (size.height * 4).ceil(),
-          ),
-        );
-        final bytes = await t.runAsync(
-          () => image!.toByteData(format: .rawRgba),
-        );
-        final width = image!.width;
-        Color pixel(double x, double y) {
-          final offset = ((y * 4).floor() * width + (x * 4).floor()) * 4;
-          return Color.fromARGB(
-            bytes!.getUint8(offset + 3),
-            bytes.getUint8(offset),
-            bytes.getUint8(offset + 1),
-            bytes.getUint8(offset + 2),
-          );
-        }
-
-        final context = t.element(find.byType(DiaryTimelineTile));
-        final style = DiaryPreviewText.headingStyleOf(context);
-        // 条目顶部留白 4 + 内容上内边距 5，再到标题首行中线
-        final dotY = 4 + 5 + diaryScaledLineHeight(context, style) / 2;
-        expect(pixel(42, dotY).a, 0, reason: 'the center must stay hollow');
-        expect(pixel(42, dotY + (big ? 5 : 3.5)), scheme.outline);
-        expect(pixel(42, 1), scheme.outlineVariant);
-        expect(
-          pixel(42, size.height - 2),
-          isSameColorAs(
-            DiaryMood.great.colorOf(t.element(find.byType(DiaryTimelineTile))),
-            threshold: 0.08,
-          ),
-        );
-        image.dispose();
-        picture.dispose();
-      }
-    },
-  );
+  testWidgets('未设置心情时信息行仍显示占位心情图标', (t) async {
+    await t.pumpWidget(wrap(tile()));
+    expect(find.byType(MoodGlyph), findsOneWidget);
+  });
 
   testWidgets('mood colors are pairwise distinct', (t) async {
     final colors = {
