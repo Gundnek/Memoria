@@ -54,6 +54,7 @@
   "homeMovedToCategory": "Moved {count} entries to \"{name}\"",
   "homeMovedToNoCategory": "Removed {count} entries from their categories",
   "homeMoveFailed": "Move failed, please try again",
+  "homeDeleteFailed": "Delete failed, please try again",
   "aboutCheckUpdate": "Check for updates",
   "aboutUpToDate": "You are on the latest version",
   "aboutUpdateAvailable": "Version {version} is available",

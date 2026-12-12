@@ -390,6 +390,32 @@ class DiaryRepository {
     index: .skip,
   );
 
+  /// 批量移入回收站：单个事务，失败整体回滚，一篇都不改。
+  ///
+  /// 只改 `show` 与 `last_modified`（同步脏标记），不改正文，所以不入队嵌入——
+  /// 与逐篇 `setVisibility(index: .skip)` 一致。
+  /// 不发 `DiaryUpdated` 事件（发事件要读回每篇完整正文，几百篇太重），
+  /// 由调用方刷新列表。
+  /// 返回实际更新行数：已在回收站或已不存在的日记不计入。
+  Future<int> softDeleteDiariesByIds(Set<String> ids) async {
+    if (ids.isEmpty) return 0;
+    final list = ids.toList();
+    final atMs = dbTime(.timestamp());
+    var updated = 0;
+    await _db.transaction(() async {
+      for (var start = 0; start < list.length; start += _inChunk) {
+        final chunk = list.sublist(start, min(start + _inChunk, list.length));
+        updated +=
+            await (_db.update(
+              _db.diaries,
+            )..where((d) => d.id.isIn(chunk) & d.show.equals(1))).write(
+              DiariesCompanion(show: const Value(0), lastModified: Value(atMs)),
+            );
+      }
+    });
+    return updated;
+  }
+
   Future<bool> deleteADiary(String id) async {
     final diary = await getDiaryByBusinessId(id);
     if (diary == null) return false;
@@ -762,6 +788,7 @@ class DiaryRepository {
   /// 同步脏标记靠 `last_modified`，向量索引靠 `_enqueueEmbed`，两者都在事务内。
   /// 不发 `DiaryUpdated` 事件：发事件要读回每篇完整正文，几百篇太重；
   /// 由调用方刷新列表。
+  /// 返回实际更新行数：已不存在的日记不计入。
   Future<int> moveDiariesToCategory(
     Set<String> ids, {
     required String? categoryId,
@@ -769,19 +796,23 @@ class DiaryRepository {
     if (ids.isEmpty) return 0;
     final list = ids.toList();
     final atMs = dbTime(.timestamp());
+    var updated = 0;
     await _db.transaction(() async {
       for (var start = 0; start < list.length; start += _inChunk) {
         final chunk = list.sublist(start, min(start + _inChunk, list.length));
-        await (_db.update(_db.diaries)..where((d) => d.id.isIn(chunk))).write(
-          DiariesCompanion(
-            categoryId: Value(categoryId),
-            lastModified: Value(atMs),
-          ),
-        );
+        updated +=
+            await (_db.update(
+              _db.diaries,
+            )..where((d) => d.id.isIn(chunk))).write(
+              DiariesCompanion(
+                categoryId: Value(categoryId),
+                lastModified: Value(atMs),
+              ),
+            );
       }
       await _enqueueEmbed(list);
     });
-    return list.length;
+    return updated;
   }
 
   Future<Diary?> getDiaryByBusinessId(String id) async {

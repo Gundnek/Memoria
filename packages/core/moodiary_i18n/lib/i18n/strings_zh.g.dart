@@ -226,6 +226,9 @@ class Translations$app$zh {
 	/// zh: '移动失败，请重试'
 	String get homeMoveFailed => '移动失败，请重试';
 
+	/// zh: '删除失败，请重试'
+	String get homeDeleteFailed => '删除失败，请重试';
+
 	/// zh: '检查更新'
 	String get aboutCheckUpdate => '检查更新';
 

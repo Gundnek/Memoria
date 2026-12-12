@@ -222,20 +222,15 @@ class DiaryController extends _$DiaryController
     }
   }
 
+  /// 批量移入回收站：成功返回实际篇数，失败抛出由调用方提示。
+  /// 走仓储的批量 SQL（单事务）——「全选」一次能选中几千篇，逐篇读写会卡死界面。
+  /// 批量 SQL 不发 DiaryEvent，列表与抽屉篇数都要手动刷新。
   Future<int> softDeleteByIds(Set<String> ids) async {
-    final repository = _repository;
-    var count = 0;
-    for (final id in ids) {
-      try {
-        final diary = await repository.getDiaryByBusinessId(id);
-        if (diary == null || !diary.show) continue;
-        await repository.setVisibility(diary, show: false);
-        count += 1;
-      } catch (e, s) {
-        logger.e('soft delete failed: $id', error: e, stackTrace: s);
-      }
-    }
-    return count;
+    if (ids.isEmpty) return 0;
+    final moved = await _repository.softDeleteDiariesByIds(ids);
+    ref.invalidate(categoryDiaryCountsProvider);
+    await refresh();
+    return moved;
   }
 
   /// 当前筛选条件下的全部可见 id，供「全选」用。

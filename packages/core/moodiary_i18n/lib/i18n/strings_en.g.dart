@@ -113,6 +113,7 @@ class _Translations$app$en extends Translations$app$zh {
 	@override String homeMovedToCategory({required Object count, required Object name}) => 'Moved ${count} entries to "${name}"';
 	@override String homeMovedToNoCategory({required Object count}) => 'Removed ${count} entries from their categories';
 	@override String get homeMoveFailed => 'Move failed, please try again';
+	@override String get homeDeleteFailed => 'Delete failed, please try again';
 	@override String get aboutCheckUpdate => 'Check for updates';
 	@override String get aboutUpToDate => 'You are on the latest version';
 	@override String aboutUpdateAvailable({required Object version}) => 'Version ${version} is available';

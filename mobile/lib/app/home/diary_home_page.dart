@@ -242,15 +242,15 @@ class _DiaryHomePageState extends ConsumerState<DiaryHomePage> {
       return;
     }
     final filter = ref.read(homeDiaryFilterProvider);
-    final n = await ref
-        .read(
-          diaryControllerProvider(
-            categoryId: filter.categoryId,
-            uncategorized: filter.uncategorized,
-            tagName: filter.tagName,
-          ).notifier,
-        )
-        .softDeleteByIds(ids);
+    final int n;
+    try {
+      n = await _diaryController(ref, filter).softDeleteByIds(ids);
+    } catch (e, s) {
+      // 批量 SQL 在单个事务里，失败即全部回滚，一篇都不会改。
+      logger.e('soft delete selected diaries failed', error: e, stackTrace: s);
+      if (mounted) toast.error(message: l10n.app.homeDeleteFailed);
+      return;
+    }
     if (!mounted) return;
     if (identical(ref.read(diarySelectionProvider), ids)) {
       ref.read(diarySelectionProvider.notifier).clear();
@@ -381,7 +381,12 @@ class _SelectionAppBarState extends ConsumerState<_SelectionAppBar> {
         icon: const Icon(LucideIcons.x),
         onPressed: () => ref.read(diarySelectionProvider.notifier).clear(),
       ),
-      title: Text(context.l10n.app.homeSelected(count: count)),
+      // 四个 action 已经占掉大半宽度：标题限一行并省略，窄屏不再溢出
+      title: Text(
+        context.l10n.app.homeSelected(count: count),
+        maxLines: 1,
+        overflow: .ellipsis,
+      ),
       actions: [
         IconButton(
           tooltip: allSelected
@@ -390,21 +395,25 @@ class _SelectionAppBarState extends ConsumerState<_SelectionAppBar> {
           icon: Icon(
             allSelected ? LucideIcons.squareMinus : LucideIcons.listChecks,
           ),
+          visualDensity: .compact,
           onPressed: _toggleSelectAll,
         ),
         IconButton(
           tooltip: context.l10n.app.homeMoveCategory,
           icon: const Icon(LucideIcons.folderInput),
+          visualDensity: .compact,
           onPressed: count == 0 ? null : widget.onMove,
         ),
         IconButton(
           tooltip: context.l10n.share.share,
           icon: const Icon(LucideIcons.share2),
+          visualDensity: .compact,
           onPressed: count == 0 ? null : widget.onShare,
         ),
         IconButton(
           tooltip: context.l10n.common.delete,
           icon: const Icon(LucideIcons.trash2),
+          visualDensity: .compact,
           onPressed: count == 0 ? null : widget.onDelete,
         ),
       ],
