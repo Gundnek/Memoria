@@ -131,7 +131,7 @@ void main() {
     ]);
     await diary('one', [ids[0], ids[1]], 1);
     await diary('two', [ids[1], ids[3], ids[4]], 2);
-    final container = await open(tester);
+    final container = await open(tester, drawer: true);
     expect(
       tester
           .widgetList<ListTile>(find.byType(ListTile))
@@ -151,6 +151,8 @@ void main() {
     await tester.tap(find.text('Frequent'));
     await tester.pumpAndSettle();
     expect(find.text('home'), findsOneWidget);
+    // 点条目是跳转、不是返回：侧边栏保持收起（管理入口随抽屉一起不在树上）
+    expect(find.byTooltip('管理标签'), findsNothing);
     expect(
       container.read(homeDiaryFilterProvider),
       const DiaryFilter.tag('Frequent'),

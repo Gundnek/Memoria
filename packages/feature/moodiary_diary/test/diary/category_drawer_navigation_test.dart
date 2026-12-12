@@ -65,4 +65,72 @@ void main() {
       await tester.pumpAndSettle();
     }
   });
+
+  testWidgets('plain back restores the drawer, jump results keep it closed', (
+    tester,
+  ) async {
+    final key = GlobalKey<ScaffoldState>();
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => Scaffold(key: key, drawer: const CategoryDrawer()),
+        ),
+        for (final route in const [CategoryManagerRoute(), TagManagerRoute()])
+          GoRoute(
+            path: route.location,
+            builder: (_, _) => Text(route.location),
+          ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      muiTestApp(
+        Router.withConfig(config: router),
+        overrides: [
+          orderedCategoriesProvider.overrideWithValue(const .data([])),
+          categoryDiaryCountsProvider.overrideWithValue(
+            const .data((byCategory: <String, int>{}, total: 9)),
+          ),
+          tagCatalogProvider.overrideWithValue(
+            .data((
+              byId: <String, Tag>{},
+              usage: [
+                for (var index = 0; index < 9; index++)
+                  (name: 'Tag $index', count: 1, lastUsed: null),
+              ],
+            )),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    for (final (entry, route) in [
+      (find.byTooltip('管理分类'), const CategoryManagerRoute()),
+      (find.byTooltip('管理标签'), const TagManagerRoute()),
+    ]) {
+      key.currentState!.openDrawer();
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(entry);
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      expect(key.currentState!.isDrawerOpen, isFalse);
+
+      // 左上角返回：回到进入面板前的侧边栏状态
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text(route.location), findsNothing);
+      expect(key.currentState!.isDrawerOpen, isTrue);
+
+      // 面板里点条目跳走（pop 带结果）：侧边栏保持收起
+      await tester.ensureVisible(entry);
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      router.pop(true);
+      await tester.pumpAndSettle();
+      expect(find.text(route.location), findsNothing);
+      expect(key.currentState!.isDrawerOpen, isFalse);
+    }
+  });
 }

@@ -9,6 +9,7 @@ import 'package:moodiary_storage/moodiary_storage.dart';
 import '../controllers/diary_filter.dart';
 import '../controllers/diary_selection.dart';
 import '../controllers/home_tab.dart';
+import '../widget/diary_nav.dart';
 import '../widget/manager_search_field.dart';
 
 class CategoryManagerPage extends ConsumerStatefulWidget {
@@ -148,7 +149,7 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
     ref.read(homeDiaryFilterProvider.notifier).select(.category(category.id));
     ref.read(diarySelectionProvider.notifier).clear();
     ref.read(homeTabProvider.notifier).select(0);
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    popHomeFromManagerPanel(context);
   }
 
   void _onReorder(List<Category> ordered, int oldIndex, int newIndex) {

@@ -28,9 +28,15 @@ class _CategoryDrawerState extends ConsumerState<CategoryDrawer> {
     Navigator.of(context).pop();
   }
 
-  void _open(MoodiaryRouteBase route) {
+  Future<void> _open(MoodiaryRouteBase route) async {
+    // 收起侧边栏进面板；返回时要恢复的正是这个展开状态，先抓住 Scaffold
+    final scaffold = Scaffold.of(context);
     Navigator.of(context).pop();
-    route.push(context);
+    // 面板里点条目跳走会带回 pop 结果（见 popHomeFromManagerPanel），
+    // 那是跳转、不是返回；纯返回才回到进入面板前的侧边栏状态
+    final jumped = await route.push<bool>(context);
+    if (jumped == true) return;
+    if (scaffold.mounted) scaffold.openDrawer();
   }
 
   @override

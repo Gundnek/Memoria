@@ -9,6 +9,7 @@ import 'package:moodiary_utils/moodiary_utils.dart';
 import '../controllers/diary_filter.dart';
 import '../controllers/diary_selection.dart';
 import '../controllers/home_tab.dart';
+import '../widget/diary_nav.dart';
 import '../widget/manager_search_field.dart';
 
 class TagManagerPage extends ConsumerStatefulWidget {
@@ -123,7 +124,7 @@ class _TagManagerPageState extends ConsumerState<TagManagerPage> {
         ref.read(homeDiaryFilterProvider.notifier).select(.tag(tag.name));
         ref.read(diarySelectionProvider.notifier).clear();
         ref.read(homeTabProvider.notifier).select(0);
-        Navigator.of(context).popUntil((route) => route.isFirst);
+        popHomeFromManagerPanel(context);
       },
       entries: [
         MMenuEntry(
