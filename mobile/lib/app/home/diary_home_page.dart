@@ -210,9 +210,6 @@ class _DiaryHomePageState extends ConsumerState<DiaryHomePage> {
   }
 
   PreferredSizeWidget _normalAppBar(BuildContext context, DiaryFilter filter) {
-    final viewModeType = ViewModeType.getType(
-      ref.watch(kvValueProvider(MoodiaryKVs.homeViewMode)),
-    );
     return AppBar(
       leadingWidth: 52,
       leading: _DrawerMenuButton(onPressed: widget.onOpenDrawer),
@@ -225,14 +222,6 @@ class _DiaryHomePageState extends ConsumerState<DiaryHomePage> {
           onPressed: () => const DiarySearchRoute().push(context),
         ),
         const SyncStatusButton(),
-        IconButton(
-          tooltip: context.l10n.diary.pageViewModeButton,
-          icon: Icon(switch (viewModeType) {
-            .timeline => LucideIcons.gitCommitVertical,
-            .feed => LucideIcons.layoutList,
-          }),
-          onPressed: () => ViewModeSheet.show(context),
-        ),
       ],
     );
   }

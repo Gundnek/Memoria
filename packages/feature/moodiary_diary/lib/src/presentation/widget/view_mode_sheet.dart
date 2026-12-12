@@ -17,18 +17,23 @@ class ViewModeSheet extends StatefulWidget {
 }
 
 class _ViewModeSheetState extends State<ViewModeSheet> {
+  /// 卡片字段与文案一一对应：加字段只改这一处，不会再出现「兜底成图片缩略图」的错标。
+  static final _fieldLabels =
+      <MoodiaryKVs<bool>, String Function(Translations)>{
+        MoodiaryKVs.homeCardMood: (l10n) => l10n.diary.cardFieldMood,
+        MoodiaryKVs.homeCardWeather: (l10n) => l10n.diary.cardFieldWeather,
+        MoodiaryKVs.homeCardPlace: (l10n) => l10n.diary.cardFieldPlace,
+        MoodiaryKVs.homeCardCategory: (l10n) => l10n.diary.cardFieldCategory,
+        MoodiaryKVs.homeCardTag: (l10n) => l10n.diary.cardFieldTag,
+        MoodiaryKVs.homeCardSyncBadge: (l10n) => l10n.diary.cardFieldSyncBadge,
+        MoodiaryKVs.homeCardImage: (l10n) => l10n.diary.cardFieldImage,
+      };
+
   late int _mode =
       MoodiaryKVs.homeViewMode.get() ?? ViewModeType.timeline.number;
   late int _sort = MoodiaryKVs.homeSortMode.get() ?? DiarySort.timeDesc.number;
   late final _fields = <MoodiaryKVs<bool>, bool>{
-    MoodiaryKVs.homeCardMood: MoodiaryKVs.homeCardMood.get() ?? true,
-    MoodiaryKVs.homeCardWeather: MoodiaryKVs.homeCardWeather.get() ?? true,
-    MoodiaryKVs.homeCardPlace: MoodiaryKVs.homeCardPlace.get() ?? true,
-    MoodiaryKVs.homeCardCategory: MoodiaryKVs.homeCardCategory.get() ?? true,
-    MoodiaryKVs.homeCardTag: MoodiaryKVs.homeCardTag.get() ?? true,
-    MoodiaryKVs.homeCardSyncBadge:
-        MoodiaryKVs.homeCardSyncBadge.get() ?? true,
-    MoodiaryKVs.homeCardImage: MoodiaryKVs.homeCardImage.get() ?? true,
+    for (final key in _fieldLabels.keys) key: key.get() ?? true,
   };
 
   static const List<DiarySort> _timelineSorts = [.timeDesc, .timeAsc];
@@ -83,17 +88,6 @@ class _ViewModeSheetState extends State<ViewModeSheet> {
     if (mounted) Navigator.of(context).pop();
   }
 
-  String _fieldLabel(BuildContext context, MoodiaryKVs<bool> key) =>
-      switch (key) {
-        MoodiaryKVs.homeCardMood => context.l10n.diary.cardFieldMood,
-        MoodiaryKVs.homeCardWeather => context.l10n.diary.cardFieldWeather,
-        MoodiaryKVs.homeCardPlace => context.l10n.diary.cardFieldPlace,
-        MoodiaryKVs.homeCardCategory => context.l10n.diary.cardFieldCategory,
-        MoodiaryKVs.homeCardTag => context.l10n.diary.cardFieldTag,
-        MoodiaryKVs.homeCardSyncBadge => context.l10n.diary.cardFieldSyncBadge,
-        _ => context.l10n.diary.cardFieldImage,
-      };
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -144,7 +138,7 @@ class _ViewModeSheetState extends State<ViewModeSheet> {
               contentPadding: EdgeInsets.zero,
               dense: true,
               title: Text(
-                _fieldLabel(context, key),
+                _fieldLabels[key]!(l10n),
                 style: context.theme.typography.bodyMedium.onSurface,
               ),
               value: _fields[key] ?? true,

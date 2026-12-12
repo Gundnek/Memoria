@@ -132,6 +132,7 @@ class _Translations$app$en extends Translations$app$zh {
 	@override String get fontAdd => 'Add';
 	@override String get fontPreviewTitle => 'Pangrams';
 	@override String get fontPreviewText => 'The quick brown fox jumps over the lazy dog.\nPack my box with five dozen liquor jugs.\nHow vexingly quick daft zebras jump!\nSphinx of black quartz, judge my vow.\nWaltz, bad nymph, for quick jigs vex.\nThe five boxing wizards jump quickly.';
+	@override String get diaryPrefsHome => 'Home';
 	@override String get diaryPrefsEditor => 'Editor';
 	@override String get firstLineIndent => 'Indent the first line';
 	@override String get showWritingTime => 'Show writing time';
