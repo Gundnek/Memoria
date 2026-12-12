@@ -108,6 +108,8 @@ android {
             ndk {
                 abiFilters.clear()
                 abiFilters.add("arm64-v8a")
+                // 本机模拟器是 x86_64；只影响 debug/profile 包，release 仍只打 arm64。
+                abiFilters.add("x86_64")
             }
         }
         maybeCreate("profile").apply {
