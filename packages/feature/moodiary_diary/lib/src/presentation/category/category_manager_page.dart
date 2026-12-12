@@ -25,9 +25,7 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(orderedCategoriesProvider);
-    final counts =
-        ref.watch(categoryDiaryCountsProvider).value?.byCategory ??
-        const <String, int>{};
+    final countsAsync = ref.watch(categoryDiaryCountsProvider);
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.diary.categoryManagerTitle)),
       floatingActionButton: (async.value?.isNotEmpty ?? false)
@@ -42,6 +40,9 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
           if (categories.isEmpty) {
             return _Empty(onAdd: _onAddCategory);
           }
+          final counts = countsAsync.value?.byCategory;
+          // 计数还没到位就整页等待，避免先闪一下「暂无日记」再跳成数字。
+          if (counts == null && !countsAsync.hasError) return const MLoading();
           final q = _query.trim().toLowerCase();
           final filtered = q.isEmpty
               ? categories
@@ -55,7 +56,11 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
                 onChanged: (v) => setState(() => _query = v),
               ),
               Expanded(
-                child: _buildList(filtered, counts, canReorder: q.isEmpty),
+                child: _buildList(
+                  filtered,
+                  counts ?? const <String, int>{},
+                  canReorder: q.isEmpty,
+                ),
               ),
             ],
           );

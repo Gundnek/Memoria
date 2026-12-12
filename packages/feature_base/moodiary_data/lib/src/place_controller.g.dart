@@ -243,7 +243,7 @@ final class PlaceFootprintsProvider
         argument: null,
         retry: null,
         name: r'placeFootprintsProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -263,4 +263,4 @@ final class PlaceFootprintsProvider
   }
 }
 
-String _$placeFootprintsHash() => r'bf348af07d41852d54bf93ab0e44c976194c38bf';
+String _$placeFootprintsHash() => r'615bf4297ff277fc4601c8cc6aae735d749faa11';

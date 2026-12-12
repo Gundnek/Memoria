@@ -120,7 +120,7 @@ final class CategoryDiaryCountsProvider
         argument: null,
         retry: null,
         name: r'categoryDiaryCountsProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -140,7 +140,7 @@ final class CategoryDiaryCountsProvider
 }
 
 String _$categoryDiaryCountsHash() =>
-    r'ab60edc154fd204f0cb343941d1f4907edcfa210';
+    r'fc78ecefe8e66ac0847347a513ab1cac8d544dcb';
 
 @ProviderFor(getCategory)
 final getCategoryProvider = GetCategoryFamily._();

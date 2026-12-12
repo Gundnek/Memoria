@@ -104,7 +104,9 @@ List<Category> applyCategoryOrder(
   return result;
 }
 
-@riverpod
+// keepAlive：抽屉算过一次后常驻，分类管理页进来直接命中缓存；
+// 仍由日记 / 分类事件自失效（200ms 防抖），不会读到旧计数。
+@Riverpod(keepAlive: true)
 Future<({Map<String, int> byCategory, int total})> categoryDiaryCounts(
   Ref ref,
 ) async {

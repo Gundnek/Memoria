@@ -152,7 +152,9 @@ Place? placeById(Ref ref, String? id) {
   return ref.watch(placeMapProvider.select((map) => map[id]));
 }
 
-@riverpod
+// keepAlive：抽屉 / 地图页算过一次后常驻，地点管理页进来直接命中缓存；
+// 仍由日记事件自失效（200ms 防抖），不会读到旧计数。
+@Riverpod(keepAlive: true)
 Future<Map<String, PlaceFootprint>> placeFootprints(Ref ref) async {
   final diaryRepo = ref.watch(diaryRepositoryProvider);
   Timer? debounce;

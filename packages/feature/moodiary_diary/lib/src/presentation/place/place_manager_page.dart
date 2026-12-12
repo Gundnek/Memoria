@@ -26,11 +26,7 @@ class _PlaceManagerPageState extends ConsumerState<PlaceManagerPage> {
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(orderedPlacesProvider);
-    final counts = {
-      for (final MapEntry(:key, :value)
-          in (ref.watch(placeFootprintsProvider).value ?? const {}).entries)
-        key: value.count,
-    };
+    final footprints = ref.watch(placeFootprintsProvider);
     final l10n = context.l10n;
     return PopScope(
       canPop: !_selecting,
@@ -67,6 +63,14 @@ class _PlaceManagerPageState extends ConsumerState<PlaceManagerPage> {
         body: async.buildLoading(
           data: (places) {
             if (places.isEmpty) return _Empty(onAdd: _onAddPlace);
+            final loaded = footprints.value;
+            // 计数还没到位就整页等待，避免先闪一下「暂无日记」再跳成数字。
+            if (loaded == null && !footprints.hasError) return const MLoading();
+            final counts = {
+              for (final MapEntry(:key, :value)
+                  in (loaded ?? const <String, PlaceFootprint>{}).entries)
+                key: value.count,
+            };
             final q = _query.trim().toLowerCase();
             final filtered = q.isEmpty
                 ? places
