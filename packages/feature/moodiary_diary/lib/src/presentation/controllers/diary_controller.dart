@@ -206,9 +206,15 @@ class DiaryController extends _$DiaryController
       idOf: (diary) => diary.id,
       project: (diary) {
         final summary = diarySummaryFromDiary(diary, tagsById: tagsById);
-        if (tagsById != null) return summary;
-        // 标签目录还没加载：沿用列表里原有的名字，
-        // 否则改一次日记，卡片上的标签就会消失直到下次刷新。
+        if (summary.firstTagName != null || diary.tagIds.isEmpty) {
+          return summary;
+        }
+        // 解析不出第一个标签名：目录还没加载，或刚建的标签还没进目录。
+        // 这两种情况沿用列表里原有的名字，否则改一次日记，卡片上的标签就会消失且不自愈。
+        // 目录里确实有这些标签（只是被删了）时不沿用，交给下次刷新自然消失。
+        if (tagsById != null && diary.tagIds.every(tagsById.containsKey)) {
+          return summary;
+        }
         final previous = page.items
             .where((item) => item.id == diary.id)
             .firstOrNull;

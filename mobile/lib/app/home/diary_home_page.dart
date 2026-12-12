@@ -342,12 +342,18 @@ class _SelectionAppBarState extends ConsumerState<_SelectionAppBar> {
   }
 
   Future<List<String>> _loadAllIds() async {
-    final ids = await _diaryController(
-      ref,
-      ref.read(homeDiaryFilterProvider),
-    ).allVisibleIds();
-    if (mounted) setState(() => _allIds = ids);
-    return ids;
+    try {
+      final ids = await _diaryController(
+        ref,
+        ref.read(homeDiaryFilterProvider),
+      ).allVisibleIds();
+      if (mounted) setState(() => _allIds = ids);
+      return ids;
+    } catch (e, s) {
+      // 查询失败时不给全集：按钮退化为「全选」，点它也不会误清已有选择
+      logger.e('load all visible diary ids failed', error: e, stackTrace: s);
+      return const [];
+    }
   }
 
   bool _isAllSelected(Set<String> selection, List<String>? allIds) =>
