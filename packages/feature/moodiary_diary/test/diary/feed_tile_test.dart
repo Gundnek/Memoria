@@ -69,7 +69,14 @@ void main() {
   testWidgets('renders text-only entry inside a ListView without error', (
     t,
   ) async {
-    await t.pumpWidget(wrap(DiaryFeedTile(diary: diary(text: '正文在这'))));
+    await t.pumpWidget(
+      wrap(
+        DiaryFeedTile(
+          fields: CardFields.all,
+          diary: diary(text: '正文在这'),
+        ),
+      ),
+    );
     expect(t.takeException(), isNull);
     expect(find.textContaining('正文在这', findRichText: true), findsOneWidget);
   });
@@ -79,7 +86,14 @@ void main() {
       <String>[],
       ['cover.jpg'],
     ]) {
-      await t.pumpWidget(wrap(DiaryFeedTile(diary: diary(images: images))));
+      await t.pumpWidget(
+        wrap(
+          DiaryFeedTile(
+            fields: CardFields.all,
+            diary: diary(images: images),
+          ),
+        ),
+      );
       final preview = t.widget<DiaryPreviewText>(find.byType(DiaryPreviewText));
       expect(preview.maxLines, images.isEmpty ? 6 : 4);
     }
@@ -91,6 +105,7 @@ void main() {
     await t.pumpWidget(
       wrap(
         DiaryFeedTile(
+          fields: CardFields.all,
           diary: diary(
             weather: const DiaryWeather(icon: '100', temp: '26', text: '晴'),
           ),
@@ -111,6 +126,7 @@ void main() {
     await t.pumpWidget(
       wrap(
         DiaryFeedTile(
+          fields: CardFields.all,
           diary: diary(
             weather: const DiaryWeather(icon: '100', text: '晴'),
           ),
@@ -124,7 +140,9 @@ void main() {
 
   testWidgets('metadata without weather uses plain text', (tester) async {
     await tester.pumpWidget(
-      wrap(DiaryFeedTile(diary: diary(), place: place())),
+      wrap(
+        DiaryFeedTile(fields: CardFields.all, diary: diary(), place: place()),
+      ),
     );
     final metadata = tester.widget<Text>(find.textContaining(place().name));
     expect(metadata.data, endsWith(' · ${place().name}'));
@@ -137,6 +155,7 @@ void main() {
     await t.pumpWidget(
       wrap(
         DiaryFeedTile(
+          fields: CardFields.all,
           diary: diary(
             text: 'A long preview that should leave room for the mark ' * 20,
           ),
@@ -157,6 +176,7 @@ void main() {
     await t.pumpWidget(
       wrap(
         DiaryFeedTile(
+          fields: CardFields.all,
           diary: diary(text: '', audios: const ['a.m4a']),
           selecting: true,
         ),
@@ -177,6 +197,7 @@ void main() {
       await t.pumpWidget(
         wrap(
           DiaryFeedTile(
+            fields: CardFields.all,
             diary: diary(images: const ['0.jpg']).copyWith(aspect: 2),
           ),
         ),
@@ -192,6 +213,7 @@ void main() {
         await t.pumpWidget(
           wrap(
             DiaryFeedTile(
+              fields: CardFields.all,
               diary: diary(
                 images: List.generate(count, (index) => '$index.jpg'),
               ).copyWith(aspect: 2),
@@ -228,6 +250,7 @@ void main() {
       await t.pumpWidget(
         wrap(
           DiaryFeedTile(
+            fields: CardFields.all,
             diary: diary(
               text: '',
               images: List.generate(count, (index) => '$index.jpg'),
@@ -265,6 +288,7 @@ void main() {
     await t.pumpWidget(
       wrap(
         DiaryFeedTile(
+          fields: CardFields.all,
           diary: diary(
             images: const ['1.jpg', '2.jpg', '3.jpg', '4.jpg', '5.jpg'],
           ),
@@ -280,6 +304,7 @@ void main() {
     await t.pumpWidget(
       wrap(
         DiaryFeedTile(
+          fields: CardFields.all,
           diary: diary(images: const ['1.jpg'], audios: const ['a.m4a']),
         ),
       ),
@@ -304,10 +329,20 @@ void main() {
       ),
     );
 
-    await t.pumpWidget(wrap(DiaryFeedTile(diary: d, sort: .timeDesc)));
+    await t.pumpWidget(
+      wrap(DiaryFeedTile(fields: CardFields.all, diary: d, sort: .timeDesc)),
+    );
     expect(find.textContaining('7/1', findRichText: true), findsOneWidget);
 
-    await t.pumpWidget(wrap(DiaryFeedTile(diary: d, sort: .lastModifiedDesc)));
+    await t.pumpWidget(
+      wrap(
+        DiaryFeedTile(
+          fields: CardFields.all,
+          diary: d,
+          sort: .lastModifiedDesc,
+        ),
+      ),
+    );
     expect(find.textContaining('8/20', findRichText: true), findsOneWidget);
   });
 
@@ -315,6 +350,7 @@ void main() {
     await t.pumpWidget(
       wrap(
         DiaryFeedTile(
+          fields: CardFields.all,
           diary: diary(videos: const ['video-1.mp4'], images: const ['1.jpg']),
         ),
       ),

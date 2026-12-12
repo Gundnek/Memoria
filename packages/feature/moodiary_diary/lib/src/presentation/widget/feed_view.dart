@@ -6,12 +6,12 @@ import 'package:moodiary_data/moodiary_data.dart';
 import 'package:moodiary_diary/src/presentation/controllers/diary_controller.dart';
 import 'package:moodiary_diary/src/presentation/controllers/diary_filter.dart';
 import 'package:moodiary_diary/src/presentation/controllers/diary_selection.dart';
+import 'package:moodiary_diary/src/presentation/widget/diary_card_parts.dart';
 import 'package:moodiary_diary/src/presentation/widget/diary_nav.dart';
 import 'package:moodiary_diary/src/presentation/widget/diary_page_scroll.dart';
 import 'package:moodiary_diary/src/presentation/widget/diary_tile_frame.dart';
 import 'package:moodiary_diary/src/presentation/widget/feed_tile.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
-import 'package:moodiary_storage/moodiary_storage.dart';
 
 class DiaryFeedView extends ConsumerStatefulWidget {
   final DiaryFilter filter;
@@ -35,15 +35,8 @@ class _DiaryFeedViewState extends ConsumerState<DiaryFeedView>
     with DiaryPageScroll<DiaryFeedView> {
   @override
   Widget build(BuildContext context) {
-    // 卡片字段开关是直接读 KV 的（卡片不是 ConsumerWidget），这里替它们 watch：
-    // 不 watch 的话，在视图模式面板点完「确定」卡片不会立刻变。
-    ref.watch(kvValueProvider(MoodiaryKVs.homeCardMood));
-    ref.watch(kvValueProvider(MoodiaryKVs.homeCardWeather));
-    ref.watch(kvValueProvider(MoodiaryKVs.homeCardPlace));
-    ref.watch(kvValueProvider(MoodiaryKVs.homeCardCategory));
-    ref.watch(kvValueProvider(MoodiaryKVs.homeCardTag));
-    ref.watch(kvValueProvider(MoodiaryKVs.homeCardSyncBadge));
-    ref.watch(kvValueProvider(MoodiaryKVs.homeCardImage));
+    // 卡片字段开关的唯一 watch 点：开关一变整列表重建，卡片自己不读 KV
+    final fields = watchCardFields(ref);
     final filter = widget.filter;
     final provider = diaryControllerProvider(
       categoryId: filter.categoryId,
@@ -105,6 +98,7 @@ class _DiaryFeedViewState extends ConsumerState<DiaryFeedView>
                     return DiaryFeedTile(
                       key: ValueKey(diary.id),
                       diary: diary,
+                      fields: fields,
                       sort: page.sort,
                       place: place,
                       category: category,

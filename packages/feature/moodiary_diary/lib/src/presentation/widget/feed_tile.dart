@@ -5,7 +5,6 @@ import 'package:moodiary_diary/src/application/diary_stamp.dart';
 import 'package:moodiary_diary/src/presentation/widget/diary_card_parts.dart';
 import 'package:moodiary_diary/src/presentation/widget/diary_tile_frame.dart';
 import 'package:moodiary_models/moodiary_models.dart';
-import 'package:moodiary_storage/moodiary_storage.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
 
 const double _kSingleThumbSize = 76.0;
@@ -21,6 +20,7 @@ class DiaryFeedTile extends StatelessWidget {
   final Place? place;
   final Category? category;
   final DiaryCardSyncState syncState;
+  final CardFields fields;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final bool selecting;
@@ -29,6 +29,7 @@ class DiaryFeedTile extends StatelessWidget {
   const DiaryFeedTile({
     super.key,
     required this.diary,
+    required this.fields,
     this.sort = .timeDesc,
     this.place,
     this.category,
@@ -42,8 +43,7 @@ class DiaryFeedTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // 图片开关关掉时整块媒体区不渲染，预览行数随之按纯文本算
-    final showImage = MoodiaryKVs.homeCardImage.get() ?? true;
-    final media = showImage ? diary.visualMedia : const <DiaryVisualMedia>[];
+    final media = fields.image ? diary.visualMedia : const <DiaryVisualMedia>[];
     final hasMedia = media.isNotEmpty;
     final hasText = diary.heading.isNotEmpty || diary.contentPreview.isNotEmpty;
     final singleWithText = media.length == 1 && hasText;
@@ -92,7 +92,7 @@ class DiaryFeedTile extends StatelessWidget {
         place: place,
         category: category,
         syncState: syncState,
-        showMood: true,
+        fields: fields,
       ),
     ];
     if (selecting && !markOnMedia) {

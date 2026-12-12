@@ -1,10 +1,55 @@
 import 'package:fast_image/fast_image.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_diary/src/presentation/widget/diary_tile_frame.dart';
 import 'package:moodiary_files/moodiary_files.dart';
 import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_storage/moodiary_storage.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
+
+/// 首页卡片的字段开关。视图层通过 [watchCardFields] 读一次后传下来，
+/// 卡片自己不再读 KV——加字段只改 [watchCardFields] 一处，不会再漏 watch。
+class CardFields {
+  const CardFields({
+    required this.mood,
+    required this.weather,
+    required this.place,
+    required this.category,
+    required this.tag,
+    required this.syncBadge,
+    required this.image,
+  });
+
+  static const CardFields all = CardFields(
+    mood: true,
+    weather: true,
+    place: true,
+    category: true,
+    tag: true,
+    syncBadge: true,
+    image: true,
+  );
+
+  final bool mood;
+  final bool weather;
+  final bool place;
+  final bool category;
+  final bool tag;
+  final bool syncBadge;
+  final bool image;
+}
+
+/// 卡片字段开关的唯一 watch 点：视图的 `build` 里调用一次，
+/// 开关一变整列表重建（卡片不是 ConsumerWidget）。
+CardFields watchCardFields(WidgetRef ref) => CardFields(
+  mood: ref.watch(kvValueProvider(MoodiaryKVs.homeCardMood)),
+  weather: ref.watch(kvValueProvider(MoodiaryKVs.homeCardWeather)),
+  place: ref.watch(kvValueProvider(MoodiaryKVs.homeCardPlace)),
+  category: ref.watch(kvValueProvider(MoodiaryKVs.homeCardCategory)),
+  tag: ref.watch(kvValueProvider(MoodiaryKVs.homeCardTag)),
+  syncBadge: ref.watch(kvValueProvider(MoodiaryKVs.homeCardSyncBadge)),
+  image: ref.watch(kvValueProvider(MoodiaryKVs.homeCardImage)),
+);
 
 class DiaryMediaCell extends StatelessWidget {
   final DiaryVisualMedia media;
@@ -87,7 +132,7 @@ class DiaryCardMeta extends StatelessWidget {
   final String stamp;
   final Place? place;
   final DiaryCardSyncState syncState;
-  final bool showMood;
+  final CardFields fields;
   final Category? category;
 
   const DiaryCardMeta({
@@ -96,7 +141,7 @@ class DiaryCardMeta extends StatelessWidget {
     required this.stamp,
     required this.place,
     required this.syncState,
-    this.showMood = false,
+    required this.fields,
     this.category,
   });
 
@@ -109,15 +154,9 @@ class DiaryCardMeta extends StatelessWidget {
     final temp = diary.weatherTemp?.trim() ?? '';
     final placeName = place?.name.trim() ?? '';
     const separator = ' · ';
-    final mood = MoodiaryKVs.homeCardMood.get() ?? true;
-    final weather = MoodiaryKVs.homeCardWeather.get() ?? true;
-    final showPlace = MoodiaryKVs.homeCardPlace.get() ?? true;
-    final showCategory = MoodiaryKVs.homeCardCategory.get() ?? true;
-    final showTag = MoodiaryKVs.homeCardTag.get() ?? true;
-    final showSync = MoodiaryKVs.homeCardSyncBadge.get() ?? true;
-    final showIcon = weather && icon != null;
+    final showIcon = fields.weather && icon != null;
     final showTemp = showIcon && temp.isNotEmpty;
-    final tail = showPlace && placeName.isNotEmpty
+    final tail = fields.place && placeName.isNotEmpty
         ? '$separator$placeName'
         : '';
     final categoryName = category?.categoryName.trim() ?? '';
@@ -137,7 +176,7 @@ class DiaryCardMeta extends StatelessWidget {
 
     return Row(
       children: [
-        if (showMood && mood) ...[
+        if (fields.mood) ...[
           MoodGlyph(mood: diary.mood, size: 16),
           const SizedBox(width: 6),
         ],
@@ -172,7 +211,7 @@ class DiaryCardMeta extends StatelessWidget {
                   overflow: .ellipsis,
                 ),
         ),
-        if (showCategory && categoryName.isNotEmpty) ...[
+        if (fields.category && categoryName.isNotEmpty) ...[
           const SizedBox(width: 5),
           Container(
             width: 8,
@@ -192,7 +231,7 @@ class DiaryCardMeta extends StatelessWidget {
           ),
         ],
         // 标签只显示第一个（计划约定），与分类一样限宽，超长省略
-        if (showTag && tagName.isNotEmpty) ...[
+        if (fields.tag && tagName.isNotEmpty) ...[
           const SizedBox(width: 5),
           Icon(LucideIcons.hash, size: 12, color: color),
           const SizedBox(width: 2),
@@ -204,7 +243,7 @@ class DiaryCardMeta extends StatelessWidget {
         if (diary.audioCount > 0) attachment(LucideIcons.mic, diary.audioCount),
         if (diary.fileCount > 0)
           attachment(LucideIcons.paperclip, diary.fileCount),
-        if (showSync && syncState != .none) ...[
+        if (fields.syncBadge && syncState != .none) ...[
           const SizedBox(width: 5),
           DiarySyncBadge(state: syncState),
         ],

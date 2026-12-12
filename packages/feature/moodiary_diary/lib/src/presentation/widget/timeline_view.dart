@@ -13,7 +13,6 @@ import 'package:moodiary_diary/src/presentation/widget/diary_tile_frame.dart';
 import 'package:moodiary_diary/src/presentation/widget/timeline_tile.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_models/moodiary_models.dart';
-import 'package:moodiary_storage/moodiary_storage.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
 
 class DiaryTimelineView extends ConsumerStatefulWidget {
@@ -43,15 +42,8 @@ class _DiaryTimelineViewState extends ConsumerState<DiaryTimelineView>
 
   @override
   Widget build(BuildContext context) {
-    // 卡片字段开关是直接读 KV 的（卡片不是 ConsumerWidget），这里替它们 watch：
-    // 不 watch 的话，在视图模式面板点完「确定」卡片不会立刻变。
-    ref.watch(kvValueProvider(MoodiaryKVs.homeCardMood));
-    ref.watch(kvValueProvider(MoodiaryKVs.homeCardWeather));
-    ref.watch(kvValueProvider(MoodiaryKVs.homeCardPlace));
-    ref.watch(kvValueProvider(MoodiaryKVs.homeCardCategory));
-    ref.watch(kvValueProvider(MoodiaryKVs.homeCardTag));
-    ref.watch(kvValueProvider(MoodiaryKVs.homeCardSyncBadge));
-    ref.watch(kvValueProvider(MoodiaryKVs.homeCardImage));
+    // 卡片字段开关的唯一 watch 点：开关一变整列表重建，卡片自己不读 KV
+    final fields = watchCardFields(ref);
     final filter = widget.filter;
     final provider = diaryControllerProvider(
       categoryId: filter.categoryId,
@@ -149,6 +141,7 @@ class _DiaryTimelineViewState extends ConsumerState<DiaryTimelineView>
                     return DiaryTimelineTile(
                       key: ValueKey(diary.id),
                       diary: diary,
+                      fields: fields,
                       stamp: entry.stamp,
                       dayStart: entry.dayStart,
                       breakBefore: entry.breakBefore,

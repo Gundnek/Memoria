@@ -65,6 +65,7 @@ DiaryTimelineTile tile({
   final value = d ?? diary();
   return DiaryTimelineTile(
     diary: diarySummaryFromDiary(value),
+    fields: CardFields.all,
     stamp: value.time,
     dayStart: dayStart,
     breakBefore: breakBefore,
