@@ -88,6 +88,7 @@ class _Translations$app$en extends Translations$app$zh {
 	@override String get placeManager => 'Places';
 	@override String get mapTitle => 'Footprints';
 	@override String get sectionAppearance => 'Interface';
+	@override String get themeColorTitle => 'Theme & colors';
 	@override String get themeMode => 'Theme';
 	@override String get fontStyle => 'Font';
 	@override String get sectionPrivacy => 'Privacy & security';

@@ -5,6 +5,7 @@ import 'package:moodiary_mobile/app/settings/presentation/font_page.dart';
 import 'package:moodiary_mobile/app/settings/presentation/privacy_page.dart';
 import 'package:moodiary_mobile/app/settings/presentation/semantic_search_page.dart';
 import 'package:moodiary_mobile/app/settings/presentation/setting_page.dart';
+import 'package:moodiary_mobile/app/settings/presentation/theme_color_page.dart';
 import 'package:moodiary_mobile/app/settings/presentation/weather_location_page.dart';
 import 'package:moodiary_mobile/app/settings/storage/storage_page.dart';
 import 'package:moodiary_router/moodiary_router.dart';
@@ -50,6 +51,12 @@ class PrivacyRoute extends MoodiaryRouteBase {
   const PrivacyRoute() : super(path);
 }
 
+class ThemeColorRoute extends MoodiaryRouteBase {
+  static const String path = '/setting/theme_color';
+
+  const ThemeColorRoute() : super(path);
+}
+
 class SemanticSearchRoute extends MoodiaryRouteBase {
   static const String path = '/setting/semantic_search';
 
@@ -68,6 +75,10 @@ List<RouteBase> settingRoutes() => [
     builder: (_, _) => const WeatherLocationPage(),
   ),
   GoRoute(path: PrivacyRoute.path, builder: (_, _) => const PrivacyPage()),
+  GoRoute(
+    path: ThemeColorRoute.path,
+    builder: (_, _) => const ThemeColorPage(),
+  ),
   GoRoute(
     path: SemanticSearchRoute.path,
     builder: (_, _) => const SemanticSearchPage(),

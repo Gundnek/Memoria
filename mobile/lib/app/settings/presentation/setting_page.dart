@@ -3,21 +3,12 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:moodiary_components/moodiary_components.dart';
-import 'package:moodiary_diary/moodiary_diary.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
-import 'package:moodiary_mcp/moodiary_mcp.dart';
-import 'package:moodiary_ml/moodiary_ml.dart';
-import 'package:moodiary_mobile/app/settings/presentation/widget/accent_sheet.dart';
 import 'package:moodiary_mobile/app/settings/presentation/widget/language_dialog.dart';
-import 'package:moodiary_mobile/app/settings/presentation/widget/mood_palette_sheet.dart';
-import 'package:moodiary_mobile/app/settings/presentation/widget/theme_mode_dialog.dart';
 import 'package:moodiary_mobile/app/settings/setting_routes.dart';
-import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_preferences/moodiary_preferences.dart';
-import 'package:moodiary_reminder/moodiary_reminder.dart';
 import 'package:moodiary_router/moodiary_router.dart';
 import 'package:moodiary_storage/moodiary_storage.dart';
-import 'package:moodiary_theme/moodiary_theme.dart';
 
 void _openSetting(BuildContext context, MoodiaryRouteBase route) {
   route.push(context);
@@ -58,12 +49,11 @@ class SettingPage extends StatelessWidget {
   }
 }
 
-class _DiarySection extends ConsumerWidget {
+class _DiarySection extends StatelessWidget {
   const _DiarySection();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final reminder = ref.watch(reminderStateProvider);
+  Widget build(BuildContext context) {
     return MSliverSettingGroup(
       title: context.l10n.app.sectionDiary,
       children: [
@@ -81,7 +71,6 @@ class _DiarySection extends ConsumerWidget {
         ),
         SettingListTile(
           title: context.l10n.reminder.title,
-          subtitle: reminderStatusLabel(context.l10n, reminder),
           leading: _lead(context, LucideIcons.bell),
           trailing: _chevron(context),
           onTap: () => _openSetting(context, const ReminderRoute()),
@@ -103,9 +92,6 @@ class _AiSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final enabled = ref.watch(kvValueProvider(MoodiaryKVs.assistantEnabled));
-    // 激活 / 停用模型后 active 才会变，watch 一下让入口副标题刷新
-    ref.watch(kvValueProvider(MoodiaryKVs.embeddingModelId));
-    final model = ref.read(embeddingModelManagerProvider).active;
     return MSliverSettingGroup(
       title: context.l10n.app.sectionAi,
       children: [
@@ -116,10 +102,15 @@ class _AiSection extends ConsumerWidget {
           trailing: _chevron(context),
           onTap: () => _openSetting(context, const AssistantSettingRoute()),
         ),
-        if (Platform.isAndroid) const _McpTile(),
+        if (Platform.isAndroid)
+          SettingListTile(
+            title: context.l10n.app.mcpPageTitle,
+            leading: _lead(context, LucideIcons.server),
+            trailing: _chevron(context),
+            onTap: () => _openSetting(context, const McpRoute()),
+          ),
         SettingListTile(
           title: context.l10n.app.semanticTitle,
-          subtitle: model?.displayName ?? context.l10n.app.semanticStateOff,
           leading: _lead(context, LucideIcons.sparkles),
           trailing: _chevron(context),
           onTap: () => _openSetting(context, const SemanticSearchRoute()),
@@ -129,57 +120,11 @@ class _AiSection extends ConsumerWidget {
   }
 }
 
-class _McpTile extends ConsumerWidget {
-  const _McpTile();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final enabled = ref.watch(kvValueProvider(MoodiaryKVs.mcpEnabled));
-    final state = ref.watch(mcpServerStateProvider);
-    return SettingListTile(
-      title: context.l10n.app.mcpPageTitle,
-      subtitle: _summary(context, state, enabled: enabled),
-      leading: _lead(context, LucideIcons.server),
-      trailing: _chevron(context),
-      onTap: () => _openSetting(context, const McpRoute()),
-    );
-  }
-
-  String _summary(
-    BuildContext context,
-    McpServerState state, {
-    required bool enabled,
-  }) {
-    final l10n = context.l10n.app;
-    if (!enabled) return l10n.mcpStatusStopped;
-    return switch (state.status) {
-      .running =>
-        state.endpoints.firstOrNull?.toString() ?? l10n.mcpStatusRunning,
-      .starting => l10n.mcpStatusStarting,
-      .failed => l10n.mcpStatusFailedTitle,
-      .stopped => l10n.mcpStatusStopped,
-    };
-  }
-}
-
 class _AppearanceSection extends ConsumerWidget {
   const _AppearanceSection();
 
-  static List<String> _themeModeLabels(Translations l10n) => [
-    l10n.app.themeModeSystem,
-    l10n.app.themeModeLight,
-    l10n.app.themeModeDark,
-  ];
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mode = ref.watch(appSettingsControllerProvider).themeMode.index;
-    final index = ref.watch(kvValueProvider(MoodiaryKVs.themeAccentMode));
-    final accent = index >= 0 && index < ThemeAccentMode.values.length
-        ? ThemeAccentMode.values[index]
-        : ThemeAccentMode.neutral;
-    final palette = ref.watch(kvValueProvider(MoodiaryKVs.moodPalette));
-    final viewMode = ref.watch(kvValueProvider(MoodiaryKVs.homeViewMode));
     final langCode = ref.watch(kvValueProvider(MoodiaryKVs.language));
     final lang = Language.values.firstWhere(
       (e) => e.languageCode == langCode,
@@ -191,49 +136,20 @@ class _AppearanceSection extends ConsumerWidget {
         SettingListTile(
           title: context.l10n.diary.pageViewModeButton,
           leading: _lead(context, LucideIcons.layoutList),
-          subtitle: switch (ViewModeType.getType(viewMode)) {
-            .timeline => context.l10n.diary.viewModeTimeline,
-            .feed => context.l10n.diary.viewModeFeed,
-          },
           trailing: _chevron(context),
-          onTap: () => ViewModeSheet.show(context),
+          onTap: () => _openSetting(context, const ViewModeRoute()),
         ),
         SettingListTile(
-          title: context.l10n.app.themeMode,
-          leading: _lead(context, LucideIcons.contrast),
-          trailing: _value(
-            context,
-            _themeModeLabels(context.l10n)[mode.clamp(0, 2)],
-          ),
-          onTap: () => showDialog(
-            context: context,
-            builder: (_) => const ThemeModeDialog(),
-          ),
-        ),
-        SettingListTile(
-          title: context.l10n.app.accentTitle,
+          title: context.l10n.app.themeColorTitle,
           leading: _lead(context, LucideIcons.palette),
-          trailing: _value(context, switch (accent) {
-            .neutral => context.l10n.app.accentNeutral,
-            .system => context.l10n.app.accentSystem,
-            .custom => context.l10n.common.custom,
-          }),
-          onTap: () => AccentSheet.show(context),
+          trailing: _chevron(context),
+          onTap: () => _openSetting(context, const ThemeColorRoute()),
         ),
         SettingListTile(
           title: context.l10n.app.fontStyle,
           leading: _lead(context, LucideIcons.type),
           trailing: _chevron(context),
           onTap: () => _openSetting(context, const FontRoute()),
-        ),
-        SettingListTile(
-          title: context.l10n.app.moodColors,
-          leading: _lead(context, LucideIcons.smile),
-          trailing: _value(
-            context,
-            MoodPalette.fromName(palette).label(context),
-          ),
-          onTap: () => MoodPaletteSheet.show(context),
         ),
         SettingListTile(
           title: context.l10n.app.language,

@@ -151,6 +151,9 @@ class Translations$app$zh {
 	/// zh: '界面'
 	String get sectionAppearance => '界面';
 
+	/// zh: '主题与配色'
+	String get themeColorTitle => '主题与配色';
+
 	/// zh: '主题模式'
 	String get themeMode => '主题模式';
 
@@ -3355,11 +3358,11 @@ class Translations$reminder$zh {
 
 	// Translations
 
-	/// zh: '写日记提醒'
-	String get title => '写日记提醒';
+	/// zh: '日记提醒'
+	String get title => '日记提醒';
 
-	/// zh: '写日记提醒'
-	String get channelName => '写日记提醒';
+	/// zh: '日记提醒'
+	String get channelName => '日记提醒';
 
 	late final Translations$reminder$copy$zh copy = Translations$reminder$copy$zh.internal(_root);
 

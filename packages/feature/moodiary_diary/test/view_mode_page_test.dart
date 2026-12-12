@@ -1,9 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moodiary_diary/src/presentation/widget/view_mode_sheet.dart';
+import 'package:moodiary_diary/moodiary_diary.dart';
 import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_storage/moodiary_storage.dart';
 import 'package:moodiary_storage/testing.dart';
-import 'package:mui/mui.dart';
 
 import 'support/pump.dart';
 
@@ -16,21 +15,8 @@ void main() {
     addTearDown(KVStore.resetForTesting);
   });
 
-  Widget host() {
-    return muiTestApp(
-      Builder(
-        builder: (context) => Center(
-          child: TextButton(
-            onPressed: () => ViewModeSheet.show(context),
-            child: const Text('open'),
-          ),
-        ),
-      ),
-    );
-  }
-
   Future<void> open(WidgetTester tester) async {
-    await tester.tap(find.text('open'));
+    await tester.pumpWidget(muiTestApp(const ViewModePage()));
     await tester.pumpAndSettle();
   }
 
@@ -43,47 +29,24 @@ void main() {
 
   int? storedSort() => kv.data[MoodiaryKVs.homeSortMode.name] as int?;
 
-  testWidgets('选中不落盘，按下确定才写', (tester) async {
-    await tester.pumpWidget(host());
+  testWidgets('选择即落盘，不再有确定按钮', (tester) async {
     await open(tester);
 
     await pick(tester, '信息流');
     await pick(tester, '最早在前');
-    expect(storedSort(), isNull, reason: '只是暂存，还没写 KV');
-    expect(kv.data[MoodiaryKVs.homeViewMode.name], isNull);
-
-    await tester.tap(find.text('确认'));
-    await tester.pumpAndSettle();
     expect(storedSort(), DiarySort.timeAsc.number);
     expect(kv.data[MoodiaryKVs.homeViewMode.name], ViewModeType.feed.number);
-  });
-
-  testWidgets('取消是真的取消', (tester) async {
-    await tester.pumpWidget(host());
-    await open(tester);
-
-    await pick(tester, '最早在前');
-    await tester.tap(find.text('取消'));
-    await tester.pumpAndSettle();
-
-    expect(storedSort(), isNull);
-    expect(find.text('最早在前'), findsNothing, reason: '弹窗已关');
   });
 
   testWidgets('打开时归一旧组合：时间线 + 最近修改在前 → 最新在前', (tester) async {
     kv.data[MoodiaryKVs.homeViewMode.name] = ViewModeType.timeline.number;
     kv.data[MoodiaryKVs.homeSortMode.name] = DiarySort.lastModifiedDesc.number;
 
-    await tester.pumpWidget(host());
     await open(tester);
-    await tester.tap(find.text('确认'));
-    await tester.pumpAndSettle();
-
     expect(storedSort(), DiarySort.timeDesc.number);
   });
 
   testWidgets('「最近修改在前」只在信息流下出现', (tester) async {
-    await tester.pumpWidget(host());
     await open(tester);
 
     expect(find.text('最近修改在前'), findsNothing, reason: '默认是时间线');
@@ -96,15 +59,11 @@ void main() {
   });
 
   testWidgets('切回时间线时把只属于信息流的排序退回默认', (tester) async {
-    await tester.pumpWidget(host());
     await open(tester);
 
     await pick(tester, '信息流');
     await pick(tester, '最近修改在前');
     await pick(tester, '时间线');
-    await tester.tap(find.text('确认'));
-    await tester.pumpAndSettle();
-
     expect(storedSort(), DiarySort.timeDesc.number);
   });
 }

@@ -222,6 +222,12 @@ class EditorToolbarSettingRoute extends MoodiaryRouteBase {
   const EditorToolbarSettingRoute() : super(path);
 }
 
+class ViewModeRoute extends MoodiaryRouteBase {
+  static const String path = '/setting/view_mode';
+
+  const ViewModeRoute() : super(path);
+}
+
 class BackupSyncRoute extends MoodiaryRouteBase {
   static const String path = '/setting/backup_sync';
 
