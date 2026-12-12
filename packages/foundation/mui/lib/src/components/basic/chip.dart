@@ -23,6 +23,9 @@ class MChip extends StatelessWidget {
     this.size = .small,
     this.variant = .tonal,
     this.semanticLabel,
+    this.padding,
+    this.gap = 6,
+    this.labelStyle,
   });
 
   final String label;
@@ -35,6 +38,15 @@ class MChip extends StatelessWidget {
   final MChipSize size;
   final MChipVariant variant;
   final String? semanticLabel;
+
+  /// 覆盖默认左右内边距；窄容器里排多个 chip 时用来给文字留空间。
+  final EdgeInsetsGeometry? padding;
+
+  /// 图标与文字的间距。
+  final double gap;
+
+  /// 覆盖默认的 labelLarge；颜色仍由 foreground 决定。
+  final TextStyle? labelStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -60,7 +72,9 @@ class MChip extends StatelessWidget {
       child: IconTheme.merge(
         data: IconThemeData(color: foreground),
         child: DefaultTextStyle(
-          style: context.theme.typography.labelLarge.withColor(foreground),
+          style: labelStyle == null
+              ? context.theme.typography.labelLarge.withColor(foreground)
+              : labelStyle!.copyWith(color: foreground),
           child: Row(
             mainAxisSize: .min,
             children: [
@@ -79,17 +93,19 @@ class MChip extends StatelessWidget {
                       child: ConstrainedBox(
                         constraints: BoxConstraints(minHeight: size.height),
                         child: Padding(
-                          padding: EdgeInsetsDirectional.only(
-                            start: leading == null ? 12 : 10,
-                            end: onRemove != null
-                                ? 0
-                                : trailing == null
-                                ? 12
-                                : 10,
-                          ),
+                          padding:
+                              padding ??
+                              EdgeInsetsDirectional.only(
+                                start: leading == null ? 12 : 10,
+                                end: onRemove != null
+                                    ? 0
+                                    : trailing == null
+                                    ? 12
+                                    : 10,
+                              ),
                           child: Row(
                             mainAxisSize: .min,
-                            spacing: 6,
+                            spacing: gap,
                             children: [
                               ?leading,
                               Flexible(

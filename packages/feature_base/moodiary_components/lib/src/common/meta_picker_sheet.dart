@@ -95,6 +95,39 @@ class _MetaPickerSheetState<T> extends State<MetaPickerSheet<T>> {
     ..._created.map(widget.createValue!),
   });
 
+  /// 名称归一化：多选用调用方的规则（如 Tag.normalize），没有就只去首尾空白。
+  String? _normalize(String value) {
+    final name = widget.normalizeName == null
+        ? value.trim()
+        : widget.normalizeName!(value);
+    return name == null || name.isEmpty ? null : name;
+  }
+
+  // 多选：搜索框只做检索，新建走独立弹窗（与标签管理页同一个）。
+  // 已存在的名字不再重复挂待新建项，直接选中。
+  Future<void> _createPending() async {
+    final input = await MAlert.prompt(
+      context,
+      title: l10n.diary.tagNew,
+      validator: (value) =>
+          _normalize(value) == null ? l10n.diary.tagNameEmpty : null,
+    );
+    if (!mounted || input == null) return;
+    final name = _normalize(input);
+    if (name == null) return;
+    final existing = widget.options.where(
+      (option) => option.label.toLowerCase() == name.toLowerCase(),
+    );
+    setState(() {
+      if (existing.isNotEmpty) {
+        _selected.add(existing.first.value);
+      } else {
+        _created.add(name);
+      }
+    });
+    _notify();
+  }
+
   Future<void> _createSingle(String query) async {
     setState(() => _creating = true);
     try {
@@ -153,10 +186,7 @@ class _MetaPickerSheetState<T> extends State<MetaPickerSheet<T>> {
   @override
   Widget build(BuildContext context) {
     final multi = widget.initial != null;
-    final raw = _search.text.trim();
-    final query = widget.normalizeName == null
-        ? raw
-        : widget.normalizeName!(raw) ?? '';
+    final query = _normalize(_search.text) ?? '';
     final needle = query.toLowerCase();
     final options = widget.options;
     final matches = options.where(
@@ -176,31 +206,20 @@ class _MetaPickerSheetState<T> extends State<MetaPickerSheet<T>> {
       for (final name in _created)
         _removable(name, () => _created.remove(name)),
     ];
-    final canCreateTag =
-        multi &&
-        query.isNotEmpty &&
-        !options.any((option) => option.label.toLowerCase() == needle) &&
-        !_created.any((name) => name.toLowerCase() == needle);
     return MSheetScaffold<List<T>>(
       title: widget.title,
       subtitle:
           widget.selectionSubtitle?.call(_selected.length + _created.length) ??
           widget.subtitle,
       icon: widget.icon,
-      // 多选：底部只有「新建」，选中集合通过 onChanged 实时交给调用方，关闭面板即保存。
+      // 多选：搜索框只负责检索，底部「新建」打开独立弹窗；选中集合通过 onChanged
+      // 实时交给调用方，关闭面板即保存。
       // 单选：点选项即返回；带 onCreate 时底部是「新建」。
       actions: [
         if (multi)
           MAction(
             label: context.l10n.common.create,
-            enabled: canCreateTag,
-            onPressed: () {
-              setState(() {
-                _created.add(query);
-                _search.clear();
-              });
-              _notify();
-            },
+            onPressed: () => unawaited(_createPending()),
           )
         else if (widget.onCreate != null)
           MAction(
@@ -232,7 +251,6 @@ class _MetaPickerSheetState<T> extends State<MetaPickerSheet<T>> {
               color: context.theme.colors.outline,
             ),
             Text(context.l10n.diary.tagEmpty, textAlign: .center),
-            Text(context.l10n.diary.tagEmptyBody, textAlign: .center),
           ] else ...[
             if (query.isNotEmpty || multi)
               Text(

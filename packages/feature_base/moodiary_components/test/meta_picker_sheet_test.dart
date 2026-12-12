@@ -75,30 +75,41 @@ Finder _remove(String label) => find.descendant(
   matching: find.byIcon(LucideIcons.x),
 );
 
-bool _createEnabled(WidgetTester tester) =>
-    tester
-        .widget<FilledButton>(
-          find.widgetWithText(FilledButton, l10n.common.create),
-        )
-        .onPressed !=
-    null;
+Future<void> _create(WidgetTester tester, String name) async {
+  await tester.tap(find.text(l10n.common.create));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(MField), name);
+  await tester.tap(find.text(tester.element(find.byType(MField)).muiL10n.ok));
+  await tester.pumpAndSettle();
+}
 
 void main() {
-  testWidgets(
-    'filters labels and suppresses creation for trimmed exact matches',
-    (tester) async {
-      await _open(tester, (_) {});
-      await tester.enterText(find.byType(EditableText), ' LP ');
-      await tester.pump();
-      expect(find.text('Matches 1'), findsOneWidget);
-      expect(_optionsMatching('Alpha'), findsOneWidget);
-      expect(find.text('Beta'), findsNothing);
-      expect(_createEnabled(tester), isTrue);
-      await tester.enterText(find.byType(EditableText), ' aLpHa ');
-      await tester.pump();
-      expect(_createEnabled(tester), isFalse);
-    },
-  );
+  testWidgets('search only filters and creating opens its own prompt', (
+    tester,
+  ) async {
+    Set<String?>? reported;
+    await _open(tester, (_) {}, onChanged: (values) => reported = values);
+    await tester.enterText(find.byType(EditableText), ' LP ');
+    await tester.pump();
+    expect(find.text('Matches 1'), findsOneWidget);
+    expect(_optionsMatching('Alpha'), findsOneWidget);
+    expect(find.text('Beta'), findsNothing);
+    expect(reported, isNull, reason: '检索不改变选中集合');
+
+    // 新建与搜索框无关：点「新建」弹独立输入框，搜索框内容原样保留
+    await tester.tap(find.text(l10n.common.create));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.diary.tagNew), findsOneWidget);
+    await tester.tap(
+      find.text(tester.element(find.byType(MField)).muiL10n.cancel),
+    );
+    await tester.pumpAndSettle();
+    expect(reported, isNull, reason: '取消不产生变化');
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+      ' LP ',
+    );
+  });
 
   testWidgets('every change is reported in toggle then creation order', (
     tester,
@@ -117,10 +128,7 @@ void main() {
       await tester.pumpAndSettle();
     }
     for (final name in ['Zed', 'Delta']) {
-      await tester.enterText(find.byType(EditableText), name);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(l10n.common.create));
-      await tester.pumpAndSettle();
+      await _create(tester, name);
       expect(_remove(name), findsOneWidget);
     }
     expect(reported, ['a', 'b', 'c', 'Zed', 'Delta']);
@@ -210,21 +218,47 @@ void main() {
       onChanged: (values) => reported = values,
     );
     expect(find.text(l10n.diary.tagEmpty), findsOneWidget);
-    expect(find.text(l10n.diary.tagEmptyBody), findsOneWidget);
     expect(find.text('Recent'), findsNothing);
-    await tester.enterText(find.byType(EditableText), ' New ');
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(l10n.common.create));
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<EditableText>(find.byType(EditableText)).controller.text,
-      isEmpty,
-    );
+    await _create(tester, ' New ');
     expect(reported, ['New']);
     await tester.tap(_remove('New'));
     await tester.pumpAndSettle();
     expect(_remove('New'), findsNothing);
     expect(reported, isEmpty);
+  });
+
+  testWidgets('creating an existing name selects it instead of duplicating', (
+    tester,
+  ) async {
+    Set<String?>? reported;
+    await _open(
+      tester,
+      (_) {},
+      initial: {},
+      onChanged: (values) => reported = values,
+    );
+    await _create(tester, 'alpha');
+    expect(reported, ['alpha']);
+    expect(_remove('Alpha'), findsOneWidget);
+    expect(_remove('alpha'), findsNothing, reason: '不重复挂待新建项');
+    expect(tester.widget<MChip>(_optionsMatching('Alpha')).selected, isTrue);
+  });
+
+  testWidgets('the create prompt rejects an empty name', (tester) async {
+    Set<String?>? reported;
+    await _open(
+      tester,
+      (_) {},
+      initial: {},
+      onChanged: (values) => reported = values,
+    );
+    await tester.tap(find.text(l10n.common.create));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(tester.element(find.byType(MField)).muiL10n.ok));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.diary.tagNameEmpty), findsOneWidget);
+    expect(find.text(l10n.diary.tagNew), findsOneWidget, reason: '弹窗不关');
+    expect(reported, isNull);
   });
 
   testWidgets(

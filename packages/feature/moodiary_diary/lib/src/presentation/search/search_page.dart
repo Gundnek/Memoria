@@ -117,6 +117,11 @@ class _DiarySearchPageState extends ConsumerState<DiarySearchPage> {
             Expanded(
               child: AnimatedSwitcher(
                 duration: Durations.short3,
+                // 默认 layoutBuilder 居中子项，历史记录内容少时会沉到屏幕中部。
+                layoutBuilder: (current, previous) => Stack(
+                  fit: StackFit.expand,
+                  children: [...previous, ?current],
+                ),
                 child: _buildBody(context, state),
               ),
             ),
@@ -146,10 +151,11 @@ class _DiarySearchPageState extends ConsumerState<DiarySearchPage> {
 
   Widget _buildFilterBar(BuildContext context, DiarySearchState state) {
     // 四个筛选卡片竖屏一行放下（2026-12-11）：去掉横向滚动，均分宽度。
+    // 文字要被完整显示，窄屏下只能压内边距和字号（2026-12-12）。
     return Padding(
-      padding: const .fromLTRB(12, 8, 12, 12),
+      padding: const .fromLTRB(10, 8, 10, 12),
       child: Row(
-        spacing: 6,
+        spacing: 4,
         children: [
           Expanded(child: _dateChip(context, state)),
           Expanded(child: _categoryChip(context, state)),
@@ -514,11 +520,29 @@ Widget _filterChip({
   required String label,
   required bool active,
   required VoidCallback onTap,
-}) => MChip(
-  size: .small,
-  leading: Icon(icon, size: 14),
-  label: label,
-  selected: active,
-  trailing: const Icon(LucideIcons.chevronDown, size: 14),
-  onTap: onTap,
+}) => Builder(
+  builder: (context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final style = context.theme.typography.labelMedium.onSurfaceVariant;
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      // 窄屏兜底：图标 + 文字放不下时去掉图标，把宽度让给文字。
+      // 固定占用 = 左右内边距 12 + 图标 12 + 间距 4。
+      final fitsIcon = painter.width + 28 <= constraints.maxWidth;
+      painter.dispose();
+      return MChip(
+        size: .small,
+        padding: const .symmetric(horizontal: 6),
+        gap: 4,
+        labelStyle: style,
+        leading: fitsIcon ? Icon(icon, size: 12) : null,
+        label: label,
+        selected: active,
+        onTap: onTap,
+      );
+    },
+  ),
 );
