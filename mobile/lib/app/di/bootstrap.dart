@@ -12,6 +12,7 @@ import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_logging/moodiary_logging.dart';
 import 'package:moodiary_mcp/moodiary_mcp.dart'
     show mcpKeepAliveProvider, mcpServiceProvider;
+import 'package:moodiary_media/moodiary_media.dart' show mediaItemsProvider;
 import 'package:moodiary_migration/moodiary_migration.dart'
     show
         EditorMigrationService,
@@ -82,6 +83,10 @@ void runStartupMaintenance(Ref ref) {
     unawaited(ref.read(embedIndexServiceProvider).drain());
     // 预热知识图谱缓存：首次进图谱页也直接显示
     ref.read(diaryGraphProvider.future).ignore();
+    // 预热附件库四个类型的列表：进页与切 tab 都直接显示
+    for (final type in MediaType.values) {
+      ref.read(mediaItemsProvider(type: type).future).ignore();
+    }
     if (!Platform.isAndroid) return;
     await ref.read(mcpKeepAliveProvider).restore();
     await ref.read(mcpServiceProvider).restore();

@@ -8,19 +8,28 @@ part of 'media_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// 附件库列表（按类型）。有意的 keepAlive 例外：跨打开缓存让进页直接显示
+/// （启动预热见 mobile 的 runStartupMaintenance），日记变更由下方监听增量更新；
+/// family 只有 4 种类型，常驻一份首页元数据代价很小。
 
 @ProviderFor(MediaItems)
 final mediaItemsProvider = MediaItemsFamily._();
 
+/// 附件库列表（按类型）。有意的 keepAlive 例外：跨打开缓存让进页直接显示
+/// （启动预热见 mobile 的 runStartupMaintenance），日记变更由下方监听增量更新；
+/// family 只有 4 种类型，常驻一份首页元数据代价很小。
 final class MediaItemsProvider
     extends $AsyncNotifierProvider<MediaItems, PagedList<MediaItem>> {
+  /// 附件库列表（按类型）。有意的 keepAlive 例外：跨打开缓存让进页直接显示
+  /// （启动预热见 mobile 的 runStartupMaintenance），日记变更由下方监听增量更新；
+  /// family 只有 4 种类型，常驻一份首页元数据代价很小。
   MediaItemsProvider._({
     required MediaItemsFamily super.from,
     required MediaType super.argument,
   }) : super(
          retry: null,
          name: r'mediaItemsProvider',
-         isAutoDispose: true,
+         isAutoDispose: false,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
@@ -50,7 +59,11 @@ final class MediaItemsProvider
   }
 }
 
-String _$mediaItemsHash() => r'f0bc260ef36dc5055d23f918dec87c8af1c939a1';
+String _$mediaItemsHash() => r'e0ae3abea73b8f41455c5d1687ff362176de5de6';
+
+/// 附件库列表（按类型）。有意的 keepAlive 例外：跨打开缓存让进页直接显示
+/// （启动预热见 mobile 的 runStartupMaintenance），日记变更由下方监听增量更新；
+/// family 只有 4 种类型，常驻一份首页元数据代价很小。
 
 final class MediaItemsFamily extends $Family
     with
@@ -67,8 +80,12 @@ final class MediaItemsFamily extends $Family
         name: r'mediaItemsProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
-        isAutoDispose: true,
+        isAutoDispose: false,
       );
+
+  /// 附件库列表（按类型）。有意的 keepAlive 例外：跨打开缓存让进页直接显示
+  /// （启动预热见 mobile 的 runStartupMaintenance），日记变更由下方监听增量更新；
+  /// family 只有 4 种类型，常驻一份首页元数据代价很小。
 
   MediaItemsProvider call({required MediaType type}) =>
       MediaItemsProvider._(argument: type, from: this);
@@ -76,6 +93,10 @@ final class MediaItemsFamily extends $Family
   @override
   String toString() => r'mediaItemsProvider';
 }
+
+/// 附件库列表（按类型）。有意的 keepAlive 例外：跨打开缓存让进页直接显示
+/// （启动预热见 mobile 的 runStartupMaintenance），日记变更由下方监听增量更新；
+/// family 只有 4 种类型，常驻一份首页元数据代价很小。
 
 abstract class _$MediaItems extends $AsyncNotifier<PagedList<MediaItem>> {
   late final _$args = ref.$arg as MediaType;

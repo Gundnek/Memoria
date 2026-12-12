@@ -9,7 +9,10 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'media_controller.g.dart';
 
-@riverpod
+/// 附件库列表（按类型）。有意的 keepAlive 例外：跨打开缓存让进页直接显示
+/// （启动预热见 mobile 的 runStartupMaintenance），日记变更由下方监听增量更新；
+/// family 只有 4 种类型，常驻一份首页元数据代价很小。
+@Riverpod(keepAlive: true)
 class MediaItems extends _$MediaItems
     with LoadMoreMixin<MediaItem, PagedList<MediaItem>> {
   @override
