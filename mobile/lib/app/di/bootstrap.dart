@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:moodiary_components/moodiary_components.dart'
     show LegacyMoodSceneLabel;
 import 'package:moodiary_data/moodiary_data.dart';
+import 'package:moodiary_diary/moodiary_diary.dart' show diaryGraphProvider;
 import 'package:moodiary_files/moodiary_files.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_logging/moodiary_logging.dart';
@@ -79,6 +80,8 @@ void runStartupMaintenance(Ref ref) {
     unawaited(purgeExpiredTombstones(ref.read(tombstoneRepositoryProvider)));
     unawaited(ref.read(syncOperationGuardProvider).tryRun(purgeSyncMediaTemp));
     unawaited(ref.read(embedIndexServiceProvider).drain());
+    // 预热知识图谱缓存：首次进图谱页也直接显示
+    ref.read(diaryGraphProvider.future).ignore();
     if (!Platform.isAndroid) return;
     await ref.read(mcpKeepAliveProvider).restore();
     await ref.read(mcpServiceProvider).restore();

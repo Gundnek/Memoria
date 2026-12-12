@@ -17,7 +17,10 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'diary_graph_page.g.dart';
 
-@riverpod
+/// 知识图谱数据。有意的 keepAlive 例外：跨打开缓存让进页直接显示、不转圈
+/// （启动后台预热见 mobile 的 runStartupMaintenance），常驻代价只是节点预览文本；
+/// 日记变更仍按下方监听失效重算，刷新期间 UI 显示旧图。
+@Riverpod(keepAlive: true)
 Future<DiaryGraphData> diaryGraph(Ref ref) async {
   final repo = ref.watch(diaryRepositoryProvider);
   Timer? debounce;
