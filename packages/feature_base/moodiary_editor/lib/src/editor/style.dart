@@ -1,11 +1,5 @@
 part of '../moodiary_editor.dart';
 
-Color _parseColor(String? value, Color fallback) {
-  final hex = value?.replaceFirst('#', '');
-  final number = hex == null ? null : int.tryParse(hex, radix: 16);
-  return number == null ? fallback : Color(0xff000000 | number);
-}
-
 TextStyle _textStyle({
   required Color color,
   required double size,
