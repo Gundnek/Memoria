@@ -111,8 +111,18 @@ class EditController extends _$EditController {
   void changeTime(TimeOfDay time) {
     state = state.whenData((current) {
       final t = current.time.toLocal();
+      // 只换时分：秒与毫秒必须原样保留，否则改一次时间就把日记时刻截到整分。
       return current.copyWith(
-        time: DateTime(t.year, t.month, t.day, time.hour, time.minute),
+        time: DateTime(
+          t.year,
+          t.month,
+          t.day,
+          time.hour,
+          time.minute,
+          t.second,
+          t.millisecond,
+          t.microsecond,
+        ),
       );
     });
   }

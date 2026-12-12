@@ -1,9 +1,10 @@
 import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 
-/// 日期时间滚轮选择器：同一个面板里同时调节年 / 月 / 日与时 / 分。
+/// 日期时间滚轮选择器：年 / 月 / 日 / 时 / 分五列排成一排，同时调节。
 ///
-/// 取值范围与原先的 `showDatePicker` 保持一致（1949-10-01 至当前时刻）。
+/// 日期取值范围与原先的 `showDatePicker` 保持一致（1949-10-01 至今天）；
+/// 时分没有上界，与原先的 `showTimePicker` 一致——今天稍晚的时刻也能存。
 class DateTimeWheelSheet extends StatefulWidget {
   const DateTimeWheelSheet({super.key, required this.initial});
 
@@ -52,14 +53,28 @@ class _DateTimeWheelSheetState extends State<DateTimeWheelSheet> {
   });
 
   void _apply() {
-    final picked = DateTime(_year, _month, _day, _hour, _minute);
-    Navigator.of(context).pop(
-      picked.isBefore(_first)
-          ? _first
-          : picked.isAfter(_last)
-          ? _last
-          : picked,
-    );
+    Navigator.of(context)
+        .pop(_clamp(DateTime(_year, _month, _day, _hour, _minute)));
+  }
+
+  /// 只约束日期分量，不约束时分。
+  ///
+  /// 旧实现按完整时刻夹取：打开面板是 10:00、用户把时间拨到 18:00，
+  /// 结果被静默改回 10:00。日期晚于今天时只把日期收回今天，时分原样保留。
+  DateTime _clamp(DateTime picked) {
+    final day = DateTime(picked.year, picked.month, picked.day);
+    if (day.isBefore(_first)) return _first;
+    final today = DateTime(_last.year, _last.month, _last.day);
+    if (day.isAfter(today)) {
+      return DateTime(
+        today.year,
+        today.month,
+        today.day,
+        picked.hour,
+        picked.minute,
+      );
+    }
+    return picked;
   }
 
   @override
@@ -72,44 +87,47 @@ class _DateTimeWheelSheetState extends State<DateTimeWheelSheet> {
         MAction(label: l10n.common.cancel),
         MAction(label: l10n.common.ok, isPrimary: true, onPressed: _apply),
       ],
-      child: Column(
-        mainAxisSize: .min,
-        crossAxisAlignment: .stretch,
+      child: _WheelBand(
         children: [
-          _WheelBand(
-            children: [
-              _WheelColumn(
-                count: _last.year - _first.year + 1,
-                initial: _year - _first.year,
-                labelOf: (index) => '${_first.year + index}',
-                onChanged: (index) => _setDate(year: _first.year + index),
-              ),
-              const _WheelSeparator('/'),
-              _WheelColumn(
-                count: 12,
-                initial: _month - 1,
-                labelOf: (index) => '${index + 1}'.padLeft(2, '0'),
-                onChanged: (index) => _setDate(month: index + 1),
-              ),
-              const _WheelSeparator('/'),
-              // 天数随年月变，key 跟着变以重建控制器，避免越界索引
-              _WheelColumn(
-                key: ValueKey(_dayCount),
-                count: _dayCount,
-                initial: _day - 1,
-                labelOf: (index) => '${index + 1}'.padLeft(2, '0'),
-                onChanged: (index) => setState(() => _day = index + 1),
-              ),
-            ],
+          // 年份是四位数字，给两倍宽度，其余各列等分
+          _WheelColumn(
+            count: _last.year - _first.year + 1,
+            initial: _year - _first.year,
+            labelOf: (index) => '${_first.year + index}',
+            onChanged: (index) => _setDate(year: _first.year + index),
+            flex: 2,
           ),
-          const SizedBox(height: 8),
-          MTimeWheel(
-            hour: _hour,
-            minute: _minute,
-            onChanged: (hour, minute) => setState(() {
-              _hour = hour;
-              _minute = minute;
-            }),
+          const _WheelSeparator('/'),
+          _WheelColumn(
+            count: 12,
+            initial: _month - 1,
+            labelOf: (index) => '${index + 1}'.padLeft(2, '0'),
+            onChanged: (index) => _setDate(month: index + 1),
+          ),
+          const _WheelSeparator('/'),
+          // 天数随年月变，key 跟着变以重建控制器，避免越界索引
+          _WheelColumn(
+            key: ValueKey(_dayCount),
+            count: _dayCount,
+            initial: _day - 1,
+            labelOf: (index) => '${index + 1}'.padLeft(2, '0'),
+            onChanged: (index) => setState(() => _day = index + 1),
+          ),
+          const SizedBox(width: 16),
+          _WheelColumn(
+            count: 24,
+            initial: _hour,
+            labelOf: (index) => '$index'.padLeft(2, '0'),
+            onChanged: (hour) => setState(() => _hour = hour),
+            loop: true,
+          ),
+          const _WheelSeparator(':'),
+          _WheelColumn(
+            count: 60,
+            initial: _minute,
+            labelOf: (index) => '$index'.padLeft(2, '0'),
+            onChanged: (minute) => setState(() => _minute = minute),
+            loop: true,
           ),
         ],
       ),
@@ -117,7 +135,7 @@ class _DateTimeWheelSheetState extends State<DateTimeWheelSheet> {
   }
 }
 
-/// 选中行的底色与上下淡出，与 `MTimeWheel` 保持一致。
+/// 选中行的底色与上下淡出，与 mui 的 `MTimeWheel` 保持一致。
 class _WheelBand extends StatelessWidget {
   const _WheelBand({required this.children});
 
@@ -180,12 +198,18 @@ class _WheelColumn extends StatefulWidget {
     required this.initial,
     required this.labelOf,
     required this.onChanged,
+    this.flex = 1,
+    this.loop = false,
   });
 
   final int count;
   final int initial;
   final String Function(int index) labelOf;
   final ValueChanged<int> onChanged;
+  final int flex;
+
+  /// 循环列表：时 / 分用，和 `MTimeWheel` 一样可以一直往下滚。
+  final bool loop;
 
   @override
   State<_WheelColumn> createState() => _WheelColumnState();
@@ -201,24 +225,34 @@ class _WheelColumnState extends State<_WheelColumn> {
     super.dispose();
   }
 
+  Widget _item(int index) => Center(
+    child: Text(
+      widget.labelOf(index),
+      style: context.theme.typography.headlineMedium.onSurface.tabular,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => Expanded(
+    flex: widget.flex,
     child: ListWheelScrollView.useDelegate(
       controller: _controller,
       itemExtent: 44,
       physics: const FixedExtentScrollPhysics(),
       diameterRatio: 1.6,
       overAndUnderCenterOpacity: 0.28,
-      onSelectedItemChanged: widget.onChanged,
-      childDelegate: ListWheelChildBuilderDelegate(
-        childCount: widget.count,
-        builder: (context, index) => Center(
-          child: Text(
-            widget.labelOf(index),
-            style: context.theme.typography.headlineMedium.onSurface.tabular,
-          ),
-        ),
-      ),
+      onSelectedItemChanged: (index) =>
+          widget.onChanged(widget.loop ? index % widget.count : index),
+      childDelegate: widget.loop
+          ? ListWheelChildLoopingListDelegate(
+              children: [
+                for (var index = 0; index < widget.count; index++) _item(index),
+              ],
+            )
+          : ListWheelChildBuilderDelegate(
+              childCount: widget.count,
+              builder: (context, index) => _item(index),
+            ),
     ),
   );
 }

@@ -382,7 +382,7 @@ class _DiaryPageState extends ConsumerState<DiaryPage>
       () => DateTimeWheelSheet.show(context, initial: current.time.toLocal()),
     );
     if (picked == null || !mounted) return;
-    // changeDate 只换日期分量、changeTime 只换时分，依次调用合成一次修改。
+    // changeDate 只换日期分量、changeTime 只换时分（秒与毫秒保留），依次调用合成一次修改。
     ref.read(_provider.notifier).changeDate(picked);
     ref.read(_provider.notifier).changeTime(.fromDateTime(picked));
     _markDirty();
