@@ -214,6 +214,8 @@ class ArchiveApplier {
     final fromSync = trackingId != null;
 
     int skipped = 0;
+    // 未变更的日记不再逐条打日志（几千条会把日志页拖死），只在 syncEnd 汇总。
+    int diarySkipped = 0;
     int diaryChanged = 0;
     int categoryChanged = 0;
     int tagChanged = 0;
@@ -274,11 +276,7 @@ class ArchiveApplier {
               (restoring ? null : tombstones[key]?.timeMs);
           if (localMs != null && remoteMs <= localMs) {
             skipped++;
-            _logger.info(
-              .diarySkip,
-              reason: .upToDate,
-              payload: {'diaryId': id},
-            );
+            diarySkipped++;
             final local = localDiaries[id];
             if (local != null) await _pullDiaryMedia(local);
             return;
@@ -644,6 +642,7 @@ class ArchiveApplier {
         'failed': failed,
         'mediaFailed': _mediaFailed,
         'cancelled': stopped,
+        'skippedDiary': diarySkipped,
         'elapsedMs': sw.elapsedMilliseconds,
       },
     );

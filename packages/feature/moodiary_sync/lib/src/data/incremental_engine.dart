@@ -316,6 +316,8 @@ class IncrementalSyncEngine {
     // 「轻量扫描」开关：默认开。关掉即回到「全量读完整正文」的旧行为。
     final lightweight = MoodiaryKVs.syncLightweightScan.get() ?? true;
     final pushedDiaryIds = <String>[];
+    // 未变更的日记不再逐条打日志（几千条会把日志页拖死），只在 syncEnd 汇总。
+    var diarySkipped = 0;
     final List<Diary> diaries;
     final int skippedOpen;
     if (lightweight) {
@@ -333,11 +335,7 @@ class IncrementalSyncEngine {
         if (remoteMs != null && stamp.lastModifiedMs <= remoteMs) {
           // 与旧路径 pushOneDiary 里的跳过条件完全一致：
           // 跳过也要记入 pushedDiaryIds，否则脏标记清不掉。
-          _logger.info(
-            .diarySkip,
-            reason: .upToDate,
-            payload: {'diaryId': stamp.id},
-          );
+          diarySkipped++;
           pushedDiaryIds.add(stamp.id);
         } else {
           changed.add(stamp.id);
@@ -386,11 +384,7 @@ class IncrementalSyncEngine {
       final remoteMs = remoteEntry?.timeMs;
       if (remoteMs != null &&
           diary.lastModified.millisecondsSinceEpoch <= remoteMs) {
-        _logger.info(
-          .diarySkip,
-          reason: .upToDate,
-          payload: {'diaryId': diary.id},
-        );
+        diarySkipped++;
         pushedDiaryIds.add(diary.id);
         return;
       }
@@ -652,6 +646,7 @@ class IncrementalSyncEngine {
         'failed': failed,
         'cancelled': stopped,
         'skippedOpen': skippedOpen,
+        'skippedDiary': diarySkipped,
         'elapsedMs': sw.elapsedMilliseconds,
       },
     );

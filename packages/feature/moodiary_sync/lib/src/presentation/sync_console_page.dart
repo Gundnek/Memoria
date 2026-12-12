@@ -31,8 +31,12 @@ class SyncConsolePage extends ConsumerStatefulWidget {
 }
 
 class _SyncConsolePageState extends ConsumerState<SyncConsolePage> {
+  static const _flushInterval = Duration(milliseconds: 400);
+
   List<SyncEvent> _events = const [];
   StreamSubscription<SyncEvent>? _sub;
+  Timer? _flushTimer;
+  final List<SyncEvent> _incoming = [];
   bool _loading = true;
   List<SyncEvent> _pending = [];
   bool _problemsOnly = false;
@@ -51,14 +55,29 @@ class _SyncConsolePageState extends ConsumerState<SyncConsolePage> {
       if (!mounted || !_viewingToday) return;
       if (_loading) {
         _pending.add(event);
-      } else {
-        setState(() => _events = [..._events, event]);
+        return;
       }
+      // 一次同步会喷出上万条事件，逐条 setState 会把界面卡死，改为攒批刷新。
+      _incoming.add(event);
+      _flushTimer ??= Timer(_flushInterval, _flush);
     });
     _loadDay(.now());
   }
 
+  void _flush() {
+    _flushTimer = null;
+    if (!mounted || _incoming.isEmpty) return;
+    setState(() {
+      _events = [..._events, ..._incoming];
+      _incoming.clear();
+    });
+  }
+
   Future<void> _loadDay(DateTime day) async {
+    // 攒批缓冲里是今天的事件；换到别的日期时丢弃，回到今天会从文件重新读到。
+    _flushTimer?.cancel();
+    _flushTimer = null;
+    _incoming.clear();
     final pending = _pending = [];
     setState(() {
       _selectedDay = day;
@@ -81,6 +100,7 @@ class _SyncConsolePageState extends ConsumerState<SyncConsolePage> {
 
   @override
   void dispose() {
+    _flushTimer?.cancel();
     _sub?.cancel();
     super.dispose();
   }
@@ -128,6 +148,10 @@ class _SyncConsolePageState extends ConsumerState<SyncConsolePage> {
     if (!mounted || !confirmed) return;
     await ref.read(syncLoggerProvider).clearAll();
     if (!mounted) return;
+    // 已清空的日志不该再被攒批缓冲补回来。
+    _flushTimer?.cancel();
+    _flushTimer = null;
+    _incoming.clear();
     setState(() => _events = const []);
   }
 
