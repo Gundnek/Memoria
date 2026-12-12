@@ -349,6 +349,16 @@ void main() {
     await h.exec(EditorCommand.exitCode, null);
     expect(h.editor.state.doc.childCount, 2);
   });
+  test('a new image starts at 75% width, video at full width', () async {
+    final h = host(text: '');
+    await h.exec(EditorCommand.insertImage, {'name': 'image-test.png'});
+    await h.exec(EditorCommand.insertVideo, {'name': 'video-test.mp4'});
+    final doc = h.editor.state.doc;
+    expect(doc.child(0).type, 'image');
+    expect(doc.child(0).attrs['widthPercent'], 75);
+    expect(doc.child(1).type, 'video');
+    expect(doc.child(1).attrs['widthPercent'], isNull);
+  });
   test(
     'search, wraparound, CJK replacement and undo use the shared API',
     () async {
