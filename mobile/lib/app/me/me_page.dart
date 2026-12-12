@@ -324,11 +324,8 @@ class _StatRow extends StatelessWidget {
           children: [
             _Metric(label: l10n.app.dashJournalDays, value: stats?.journalDays),
             _Metric(label: l10n.app.dashWordCount, value: stats?.wordCount),
-            _Metric(
-              label: l10n.app.dashCategoryCount,
-              value: stats?.categoryCount,
-            ),
-            _Metric(label: l10n.app.dashTagCount, value: stats?.tagCount),
+            // 分类数与标签数在下面的管理行里已经各有一个计数，这里改统计总篇数
+            _Metric(label: l10n.app.dashDiaryCount, value: stats?.diaryCount),
           ],
         ),
       ),

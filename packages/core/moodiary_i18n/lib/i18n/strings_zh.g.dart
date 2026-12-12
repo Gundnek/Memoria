@@ -439,11 +439,8 @@ class Translations$app$zh {
 	/// zh: '总字数'
 	String get dashWordCount => '总字数';
 
-	/// zh: '分类数'
-	String get dashCategoryCount => '分类数';
-
-	/// zh: '标签数'
-	String get dashTagCount => '标签数';
+	/// zh: '总篇数'
+	String get dashDiaryCount => '总篇数';
 
 	/// zh: '我的'
 	String get homeNavigatorMe => '我的';

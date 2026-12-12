@@ -184,8 +184,7 @@ class _Translations$app$en extends Translations$app$zh {
 	@override String get semanticDescQwen3 => 'Multilingual, recalls subtle phrasing';
 	@override String get dashJournalDays => 'Days journaling';
 	@override String get dashWordCount => 'Words';
-	@override String get dashCategoryCount => 'Categories';
-	@override String get dashTagCount => 'Tags';
+	@override String get dashDiaryCount => 'Entries';
 	@override String get homeNavigatorMe => 'Me';
 	@override String get meTitle => 'Me';
 	@override String get meYearLabel => 'Past year';
