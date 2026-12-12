@@ -35,4 +35,4 @@ App namespaces: one file per feature, `common` plus `app` / `diary` / `assistant
 
 **Sync events carry no strings**: `SyncEvent` has only kind / level / reason / payload, and the log page picks l10n by kind / reason — add a `SyncEventReason` or payload field instead of a sentence. `SyncException` uses `l10n.sync.err*`. `_kindLabel` / `_kindIcon` are exhaustive switches, so a new kind without a string is a compile error.
 
-**Chinese literals that stay**: font family names, the historical stress-test diary title marker, the ICP filing number and Tianditu attribution (legal identifiers), and `logger.e` / `assert` messages. Preserve their source values; these are not user-facing translation keys.
+**Chinese literals that stay**: font family names, the historical stress-test diary title marker, Tianditu attribution (a legal identifier), and `logger.e` / `assert` messages. Preserve their source values; these are not user-facing translation keys.

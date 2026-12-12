@@ -229,29 +229,8 @@ class Translations$app$zh {
 	/// zh: '删除失败，请重试'
 	String get homeDeleteFailed => '删除失败，请重试';
 
-	/// zh: '检查更新'
-	String get aboutCheckUpdate => '检查更新';
-
-	/// zh: '当前已是最新版本'
-	String get aboutUpToDate => '当前已是最新版本';
-
-	/// zh: '发现新版本 {version}'
-	String aboutUpdateAvailable({required Object version}) => '发现新版本 ${version}';
-
-	/// zh: '前往下载'
-	String get aboutUpdateDownload => '前往下载';
-
-	/// zh: '检查更新失败，请稍后重试'
-	String get aboutUpdateFailed => '检查更新失败，请稍后重试';
-
-	/// zh: '源码仓库'
-	String get aboutSource => '源码仓库';
-
 	/// zh: '开源许可'
 	String get aboutLicenses => '开源许可';
-
-	/// zh: '隐私政策'
-	String get aboutPrivacy => '隐私政策';
 
 	/// zh: '字体'
 	String get fontTitle => '字体';
@@ -2498,9 +2477,6 @@ class Translations$editor$zh {
 	/// zh: '4. 覆盖安装 2.10.0。'
 	String get legacyRecoverFour => '4. 覆盖安装 2.10.0。';
 
-	/// zh: '打开版本下载页'
-	String get legacyOpenReleases => '打开版本下载页';
-
 	/// zh: '完成，退出应用'
 	String get legacyFinishExit => '完成，退出应用';
 
@@ -2518,9 +2494,6 @@ class Translations$editor$zh {
 
 	/// zh: '未能分享备份，请重试。'
 	String get legacyShareFailed => '未能分享备份，请重试。';
-
-	/// zh: '无法打开版本下载页。'
-	String get legacyOpenFailed => '无法打开版本下载页。';
 
 	/// zh: '未能完成本机数据检查'
 	String get legacyProbeFailed => '未能完成本机数据检查';

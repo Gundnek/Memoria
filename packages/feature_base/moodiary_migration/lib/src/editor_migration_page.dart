@@ -11,7 +11,6 @@ import 'package:moodiary_router/moodiary_router.dart';
 import 'package:mui/mui.dart';
 import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'editor_migration_service.dart';
 import 'legacy_data_exporter.dart';
@@ -668,26 +667,6 @@ class _LegacyDataGateState extends ConsumerState<_LegacyDataGate> {
     }
   }
 
-  Future<void> _openReleases() async {
-    try {
-      if (await launchUrl(
-        Uri.parse('https://github.com/ZhuJHua/moodiary/releases'),
-        mode: LaunchMode.externalApplication,
-      )) {
-        return;
-      }
-    } catch (error, stackTrace) {
-      logger.e(
-        'Opening release downloads failed',
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-    if (mounted) {
-      toast.error(message: context.l10n.editor.legacyOpenFailed);
-    }
-  }
-
   String _bytes(int bytes) {
     final units = AppFiles.bytesToUnits(bytes);
     return '${units['size']} ${units['unit']}';
@@ -814,10 +793,6 @@ class _LegacyDataGateState extends ConsumerState<_LegacyDataGate> {
             ])
               _StepRow(icon: LucideIcons.fileText, title: step),
           ],
-        ),
-        OutlinedButton(
-          onPressed: _openReleases,
-          child: Text(l10n.editor.legacyOpenReleases),
         ),
         FilledButton(
           onPressed: _busy ? null : SystemNavigator.pop,

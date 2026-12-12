@@ -3,7 +3,6 @@ name: "\U0001F4A1 新功能请求"
 about: 为项目提出一个想法
 title: "[Feature]"
 labels: enhancement
-assignees: ZhuJHua
 
 ---
 

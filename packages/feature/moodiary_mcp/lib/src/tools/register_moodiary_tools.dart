@@ -25,7 +25,6 @@ McpServer buildMoodiaryServer({
     Implementation(
       name: mcpServerName,
       title: 'Moodiary',
-      websiteUrl: 'https://github.com/ZhuJHua/moodiary',
       version: appVersion,
       icons: [
         McpIcon(
