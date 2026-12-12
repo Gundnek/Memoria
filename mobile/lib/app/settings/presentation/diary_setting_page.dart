@@ -2,21 +2,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:moodiary_diary/moodiary_diary.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
-import 'package:moodiary_mobile/app/settings/setting_routes.dart';
+import 'package:moodiary_mobile/app/settings/presentation/widget/location_service_tiles.dart';
 import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_router/moodiary_router.dart';
 import 'package:moodiary_storage/moodiary_storage.dart';
 import 'package:mui/mui.dart';
 
-class DiarySettingPage extends StatelessWidget {
+class DiarySettingPage extends ConsumerWidget {
   const DiarySettingPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.app.diarySettings)),
       body: Padding(
-        padding: const .symmetric(horizontal: 8.0),
+        padding: const .symmetric(horizontal: 12.0),
         child: CustomScrollView(
           slivers: [
             MSliverSettingGroup(
@@ -29,16 +29,23 @@ class DiarySettingPage extends StatelessWidget {
                 _KvSwitchTile(
                   kv: .firstLineIndent,
                   title: context.l10n.app.firstLineIndent,
+                  icon: LucideIcons.indent,
                 ),
                 _KvSwitchTile(
                   kv: .showWritingTime,
                   title: context.l10n.app.showWritingTime,
+                  icon: LucideIcons.clock,
                 ),
                 _KvSwitchTile(
                   kv: .showWordCount,
                   title: context.l10n.app.showWordCount,
+                  icon: LucideIcons.hash,
                 ),
                 SettingListTile(
+                  leading: Icon(
+                    LucideIcons.panelBottom,
+                    color: context.theme.colors.onSurfaceVariant,
+                  ),
                   title: context.l10n.editor.toolbar.settingsTitle,
                   trailing: Icon(
                     LucideIcons.chevronRight,
@@ -55,18 +62,26 @@ class DiarySettingPage extends StatelessWidget {
                   kv: .autoWeather,
                   title: context.l10n.app.autoWeather,
                   subtitle: context.l10n.app.autoWeatherSubtitle,
+                  icon: LucideIcons.cloud,
                 ),
                 _GatedKvSwitchTile(
                   kv: .autoPosition,
                   title: context.l10n.app.autoPosition,
                   subtitle: context.l10n.app.autoPositionSubtitle,
+                  icon: LucideIcons.mapPin,
                 ),
                 _KvSwitchTile(
                   kv: .autoNearestPlace,
                   title: context.l10n.app.autoNearestPlace,
                   subtitle: context.l10n.app.autoNearestPlaceSubtitle,
+                  icon: LucideIcons.mapPinned,
                 ),
+                ...buildQweatherTiles(context, ref),
               ],
+            ),
+            MSliverSettingGroup(
+              title: context.l10n.app.servicesMap,
+              children: buildMapTiles(context, ref),
             ),
             SliverGap(context.safeBottom),
           ],
@@ -88,6 +103,10 @@ class _HomeViewTile extends ConsumerWidget {
       .feed => context.l10n.diary.viewModeFeed,
     };
     return SettingListTile(
+      leading: Icon(
+        LucideIcons.layoutList,
+        color: context.theme.colors.onSurfaceVariant,
+      ),
       title: context.l10n.diary.pageViewModeButton,
       subtitle: label,
       trailing: Icon(
@@ -103,8 +122,14 @@ class _KvSwitchTile extends ConsumerWidget {
   final MoodiaryKVs<bool> kv;
   final String title;
   final String? subtitle;
+  final IconData icon;
 
-  const _KvSwitchTile({required this.kv, required this.title, this.subtitle});
+  const _KvSwitchTile({
+    required this.kv,
+    required this.title,
+    required this.icon,
+    this.subtitle,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -112,21 +137,25 @@ class _KvSwitchTile extends ConsumerWidget {
     return SettingSwitchListTile(
       title: title,
       subtitle: subtitle,
+      secondary: Icon(icon, color: context.theme.colors.onSurfaceVariant),
       value: value,
       onChanged: (v) => kv.set(v),
     );
   }
 }
 
+/// 依赖和风天气凭据的开关：没配好时显示为禁用，凭据就在同一组的下面两条。
 class _GatedKvSwitchTile extends ConsumerWidget {
   final MoodiaryKVs<bool> kv;
   final String title;
   final String subtitle;
+  final IconData icon;
 
   const _GatedKvSwitchTile({
     required this.kv,
     required this.title,
     required this.subtitle,
+    required this.icon,
   });
 
   @override
@@ -137,13 +166,18 @@ class _GatedKvSwitchTile extends ConsumerWidget {
     final host = ref.watch(kvValueOrProvider(MoodiaryKVs.qweatherApiHost, ''));
     final ready = host.isNotEmpty && (key?.isNotEmpty ?? false);
     if (ready) {
-      return _KvSwitchTile(kv: kv, title: title, subtitle: subtitle);
+      return _KvSwitchTile(
+        kv: kv,
+        title: title,
+        subtitle: subtitle,
+        icon: icon,
+      );
     }
     return SettingListTile(
+      leading: Icon(icon, color: context.theme.colors.onSurfaceVariant),
       title: title,
       subtitle: context.l10n.app.qweatherRequired,
       trailing: const Switch(value: false, onChanged: null),
-      onTap: () => const ServicesRoute().push(context),
     );
   }
 }

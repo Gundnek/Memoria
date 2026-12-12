@@ -148,8 +148,8 @@ class Translations$app$zh {
 	/// zh: '足迹'
 	String get mapTitle => '足迹';
 
-	/// zh: '显示'
-	String get sectionDisplay => '显示';
+	/// zh: '外观'
+	String get sectionAppearance => '外观';
 
 	/// zh: '日记设置'
 	String get diarySettings => '日记设置';
@@ -160,8 +160,8 @@ class Translations$app$zh {
 	/// zh: '字体样式'
 	String get fontStyle => '字体样式';
 
-	/// zh: '隐私'
-	String get sectionPrivacy => '隐私';
+	/// zh: '隐私与安全'
+	String get sectionPrivacy => '隐私与安全';
 
 	/// zh: '后台隐私保护'
 	String get backgroundPrivacy => '后台隐私保护';
@@ -169,14 +169,11 @@ class Translations$app$zh {
 	/// zh: '退到后台时遮罩内容'
 	String get backgroundPrivacySubtitle => '退到后台时遮罩内容';
 
-	/// zh: '更多'
-	String get sectionMore => '更多';
+	/// zh: '通用'
+	String get sectionGeneral => '通用';
 
 	/// zh: '关于'
 	String get about => '关于';
-
-	/// zh: '第三方服务'
-	String get services => '第三方服务';
 
 	/// zh: '跟随系统'
 	String get themeModeSystem => '跟随系统';
@@ -265,8 +262,8 @@ class Translations$app$zh {
 	/// zh: '黄水塘里游着白鸭， 高粱梗油青的刚高过头， 这跳动的心怎样安插， 田里一窄条路，八月里这忧愁？ 天是昨夜雨洗过的，山岗 照着太阳又留一片影； 羊跟着放羊的转进村庄， 一大棵树荫下罩着井，又像是心！ 从没有人说过八月什么话， 夏天过去了，也不到秋天。 但我望着田垄，土墙上的瓜， 仍不明白生活同梦怎样的连牵。'
 	String get fontPreviewText => '黄水塘里游着白鸭，\n高粱梗油青的刚高过头，\n这跳动的心怎样安插，\n田里一窄条路，八月里这忧愁？\n天是昨夜雨洗过的，山岗\n照着太阳又留一片影；\n羊跟着放羊的转进村庄，\n一大棵树荫下罩着井，又像是心！\n从没有人说过八月什么话，\n夏天过去了，也不到秋天。\n但我望着田垄，土墙上的瓜，\n仍不明白生活同梦怎样的连牵。';
 
-	/// zh: '首页'
-	String get diaryPrefsHome => '首页';
+	/// zh: '首页与列表'
+	String get diaryPrefsHome => '首页与列表';
 
 	/// zh: '编辑器'
 	String get diaryPrefsEditor => '编辑器';
@@ -304,12 +301,6 @@ class Translations$app$zh {
 	/// zh: '需先配置和风天气'
 	String get qweatherRequired => '需先配置和风天气';
 
-	/// zh: '在此填入您自有的第三方服务凭证，启用 AI 助手、天气与地图等能力。所有凭证仅保存在本机。'
-	String get servicesIntro => '在此填入您自有的第三方服务凭证，启用 AI 助手、天气与地图等能力。所有凭证仅保存在本机。';
-
-	/// zh: 'AI 助手'
-	String get servicesAssistant => 'AI 助手';
-
 	/// zh: '模型下载'
 	String get servicesModelDownload => '模型下载';
 
@@ -331,8 +322,11 @@ class Translations$app$zh {
 	/// zh: '下载失败，可在「模型下载」中更换下载源'
 	String get servicesModelDownloadFailed => '下载失败，可在「模型下载」中更换下载源';
 
-	/// zh: '和风天气'
-	String get servicesQweather => '和风天气';
+	/// zh: '和风天气 Key'
+	String get qweatherKeyTitle => '和风天气 Key';
+
+	/// zh: '和风天气 API Host'
+	String get qweatherHostTitle => '和风天气 API Host';
 
 	/// zh: 'devapi.qweather.com 或自定义'
 	String get servicesQweatherHostHint => 'devapi.qweather.com 或自定义';
@@ -348,9 +342,6 @@ class Translations$app$zh {
 
 	/// zh: '语义检索'
 	String get semanticTitle => '语义检索';
-
-	/// zh: '嵌入模型'
-	String get semanticModelTitle => '嵌入模型';
 
 	/// zh: '未启用'
 	String get semanticStateOff => '未启用';
@@ -463,8 +454,11 @@ class Translations$app$zh {
 	/// zh: '日历'
 	String get meCalendar => '日历';
 
-	/// zh: '功能'
-	String get sectionFeature => '功能';
+	/// zh: '日记'
+	String get sectionDiary => '日记';
+
+	/// zh: 'AI'
+	String get sectionAi => 'AI';
 
 	/// zh: '智能助手'
 	String get assistantEntry => '智能助手';
@@ -1317,21 +1311,6 @@ class Translations$assistant$zh {
 
 	/// zh: '目录中已无此模型'
 	String get modelNotInCatalog => '目录中已无此模型';
-
-	/// zh: '加载中…'
-	String get summaryLoading => '加载中…';
-
-	/// zh: '未配置模型供应商'
-	String get summaryNoProvider => '未配置模型供应商';
-
-	/// zh: 'Key 已配置'
-	String get summaryKeySet => 'Key 已配置';
-
-	/// zh: 'Key 未配置'
-	String get summaryKeyUnset => 'Key 未配置';
-
-	/// zh: 'AI 助手配置'
-	String get summaryTitle => 'AI 助手配置';
 
 	/// zh: ' （出错：{error}）'
 	String streamError({required Object error}) => '\n（出错：${error}）';

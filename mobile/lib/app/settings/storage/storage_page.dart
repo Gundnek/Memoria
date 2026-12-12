@@ -348,7 +348,8 @@ class _Category extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final route = switch (index) {
-      0 => const ServicesRoute(),
+      // 模型下载源已并入设置首页的「AI」组
+      0 => const SettingRoute(),
       1 => const MediaRoute(),
       5 => const FontRoute(),
       6 => const MediaRoute(type: 'file'),

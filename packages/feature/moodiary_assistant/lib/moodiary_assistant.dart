@@ -14,7 +14,6 @@ export 'src/assistant_providers.dart';
 export 'src/data/assistant.dart';
 export 'src/data/impl/rig_assistant.dart';
 export 'src/presentation/assistant_page.dart';
-export 'src/presentation/assistant_summary_tile.dart';
 
 List<RouteBase> assistantRoutes() => [
   GoRoute(

@@ -26,12 +26,16 @@ class SettingTitleTile extends StatelessWidget {
     );
     final theme = context.theme;
     return Padding(
-      padding: const .fromLTRB(_kHorizontalPadding, 16, _kHorizontalPadding, 8),
+      // 组间留 24：上一个组的卡片到下一个组的标题之间有明确呼吸
+      padding: const .fromLTRB(_kHorizontalPadding, 24, _kHorizontalPadding, 8),
       child: Column(
         crossAxisAlignment: .start,
         mainAxisSize: .min,
         children: [
-          _asText(title, theme.typography.titleLarge.primary)!,
+          _asText(
+            title,
+            theme.typography.labelMedium.emphasized.onSurfaceVariant,
+          )!,
           if (subtitle != null)
             _asText(subtitle, theme.typography.bodyMedium.onSurfaceVariant)!,
         ],
