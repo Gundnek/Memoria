@@ -86,18 +86,16 @@ class _DiarySection extends StatelessWidget {
   }
 }
 
-class _AiSection extends ConsumerWidget {
+class _AiSection extends StatelessWidget {
   const _AiSection();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final enabled = ref.watch(kvValueProvider(MoodiaryKVs.assistantEnabled));
+  Widget build(BuildContext context) {
     return MSliverSettingGroup(
       title: context.l10n.app.sectionAi,
       children: [
         SettingListTile(
           title: context.l10n.app.assistantEntry,
-          subtitle: enabled ? null : context.l10n.app.assistantStatusOff,
           leading: _lead(context, LucideIcons.bot),
           trailing: _chevron(context),
           onTap: () => _openSetting(context, const AssistantSettingRoute()),

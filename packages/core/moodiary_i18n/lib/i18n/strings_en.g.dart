@@ -192,7 +192,6 @@ class _Translations$app$en extends Translations$app$zh {
 	@override String get sectionDiary => 'Features';
 	@override String get sectionAi => 'AI';
 	@override String get assistantEntry => 'AI assistant';
-	@override String get assistantStatusOff => 'Off';
 	@override String get stressTitle => 'Stress-test data (debug)';
 	@override String get stressSubtitle => 'Generate or remove randomly linked entries for graph performance tests';
 	@override String get stressDialogTitle => 'Stress-test data';

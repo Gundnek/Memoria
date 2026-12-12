@@ -133,7 +133,6 @@
   "sectionDiary": "Features",
   "sectionAi": "AI",
   "assistantEntry": "AI assistant",
-  "assistantStatusOff": "Off",
   "stressTitle": "Stress-test data (debug)",
   "stressSubtitle": "Generate or remove randomly linked entries for graph performance tests",
   "stressDialogTitle": "Stress-test data",

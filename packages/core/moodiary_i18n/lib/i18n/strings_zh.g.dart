@@ -463,9 +463,6 @@ class Translations$app$zh {
 	/// zh: '智能助手'
 	String get assistantEntry => '智能助手';
 
-	/// zh: '已关闭'
-	String get assistantStatusOff => '已关闭';
-
 	/// zh: '压测数据（调试）'
 	String get stressTitle => '压测数据（调试）';
 
