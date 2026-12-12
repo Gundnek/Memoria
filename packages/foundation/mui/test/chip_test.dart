@@ -17,6 +17,7 @@ void main() {
     tester,
   ) async {
     for (final (size, height) in [
+      (MChipSize.xSmall, 28),
       (MChipSize.small, 32),
       (MChipSize.medium, 36),
     ]) {

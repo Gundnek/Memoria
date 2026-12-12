@@ -242,7 +242,7 @@ void main() {
     );
   });
 
-  testWidgets('tag search selects and retains a tag outside the top eight', (
+  testWidgets('tag search selects a tag and keeps the selection on reopen', (
     t,
   ) async {
     await t.binding.setSurfaceSize(const Size(600, 1100));
@@ -271,16 +271,16 @@ void main() {
     key.currentState!.openDrawer();
     await t.pumpAndSettle();
     expect(find.text('标签'), findsOneWidget);
-    expect(find.text('更多 2'), findsOneWidget);
     final tags = find.byWidgetPredicate(
       (widget) => widget is MChip && widget.variant == .tonal,
     );
-    expect(tags, findsNWidgets(8));
+    // 标签不折叠：用过的全部平铺，只有从未用过的 Tag 10 被隐藏
+    expect(tags, findsNWidgets(10));
     final top = find
         .ancestor(of: find.text('#Tag 0'), matching: find.byType(Row))
         .first;
     expect(find.descendant(of: top, matching: find.text('10')), findsOneWidget);
-    expect(find.text('#Tag 8'), findsNothing);
+    expect(find.text('#Tag 8'), findsOneWidget);
     await t.enterText(find.byType(SearchBar), 'tAG');
     await t.pumpAndSettle();
     expect(tags, findsNWidgets(10));
@@ -305,11 +305,10 @@ void main() {
     );
     key.currentState!.openDrawer();
     await t.pumpAndSettle();
-    expect(find.text('#Tag 8'), findsNothing);
-    expect(find.text('更多 1'), findsOneWidget);
+    expect(find.text('#Tag 8'), findsOneWidget);
     final chip = find.widgetWithText(MChip, '#Tag 9');
     expect(t.widget<MChip>(chip).selected, isTrue);
-    expect(t.getSize(chip).height, 32);
+    expect(t.getSize(chip).height, 28);
     await t.enterText(find.byType(SearchBar), 'tag 0');
     await t.pumpAndSettle();
     expect(find.text('#Tag 0'), findsOneWidget);

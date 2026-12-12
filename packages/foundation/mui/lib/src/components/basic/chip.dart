@@ -1,6 +1,7 @@
 import 'package:mui/mui.dart';
 
 enum MChipSize {
+  xSmall(28),
   small(32),
   medium(36);
 

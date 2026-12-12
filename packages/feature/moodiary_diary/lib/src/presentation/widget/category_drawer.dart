@@ -156,11 +156,23 @@ class _CategoryDrawerState extends ConsumerState<CategoryDrawer> {
                     Padding(
                       padding: const .symmetric(horizontal: 16),
                       child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+                        spacing: 6,
+                        runSpacing: 6,
                         children: [
                           for (final tag in visibleTags)
+                            // 标签密集平铺：小号气泡 + 小字号 + 收窄间距，一屏多显示几行
                             MChip(
+                              size: .xSmall,
+                              padding: const EdgeInsetsDirectional.only(
+                                start: 10,
+                                end: 8,
+                              ),
+                              gap: 4,
+                              labelStyle: context
+                                  .theme
+                                  .typography
+                                  .labelMedium
+                                  .onSurfaceVariant,
                               label: '#${tag.name}',
                               semanticLabel: '#${tag.name}, ${tag.count}',
                               trailing: Text('${tag.count}'),
