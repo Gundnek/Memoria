@@ -6,8 +6,8 @@ import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_lock/moodiary_lock.dart';
 import 'package:moodiary_mcp/moodiary_mcp.dart';
+import 'package:moodiary_ml/moodiary_ml.dart';
 import 'package:moodiary_mobile/app/settings/presentation/widget/accent_sheet.dart';
-import 'package:moodiary_mobile/app/settings/presentation/widget/ai_model_tiles.dart';
 import 'package:moodiary_mobile/app/settings/presentation/widget/language_dialog.dart';
 import 'package:moodiary_mobile/app/settings/presentation/widget/mood_palette_sheet.dart';
 import 'package:moodiary_mobile/app/settings/presentation/widget/theme_mode_dialog.dart';
@@ -91,6 +91,9 @@ class _AiSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final enabled = ref.watch(kvValueProvider(MoodiaryKVs.assistantEnabled));
+    // 激活 / 停用模型后 active 才会变，watch 一下让入口副标题刷新
+    ref.watch(kvValueProvider(MoodiaryKVs.embeddingModelId));
+    final model = ref.read(embeddingModelManagerProvider).active;
     return MSliverSettingGroup(
       title: context.l10n.app.sectionAi,
       children: [
@@ -102,8 +105,13 @@ class _AiSection extends ConsumerWidget {
           onTap: () => _openSetting(context, const AssistantSettingRoute()),
         ),
         if (Platform.isAndroid) const _McpTile(),
-        ...buildSemanticTiles(context, ref),
-        const ModelDownloadTile(),
+        SettingListTile(
+          title: context.l10n.app.semanticTitle,
+          subtitle: model?.displayName ?? context.l10n.app.semanticStateOff,
+          leading: _lead(context, LucideIcons.sparkles),
+          trailing: _chevron(context),
+          onTap: () => _openSetting(context, const SemanticSearchRoute()),
+        ),
       ],
     );
   }

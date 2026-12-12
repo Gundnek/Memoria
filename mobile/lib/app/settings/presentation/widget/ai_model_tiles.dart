@@ -9,7 +9,7 @@ import 'package:moodiary_semantic/moodiary_semantic.dart';
 import 'package:moodiary_storage/moodiary_storage.dart';
 import 'package:mui/mui.dart';
 
-/// 语义检索的两条设置项：嵌入模型选择 + 重建索引（启用后才有第二条）。
+/// 语义检索页的两条设置项：嵌入模型选择 + 重建索引（启用后才有第二条）。
 List<Widget> buildSemanticTiles(BuildContext context, WidgetRef ref) {
   // 激活 / 停用模型后 active 才会变，watch 一下让所在的分组重建
   ref.watch(kvValueProvider(MoodiaryKVs.embeddingModelId));
@@ -21,7 +21,7 @@ List<Widget> buildSemanticTiles(BuildContext context, WidgetRef ref) {
         LucideIcons.sparkles,
         color: context.theme.colors.onSurfaceVariant,
       ),
-      title: context.l10n.app.semanticTitle,
+      title: context.l10n.app.semanticModelTitle,
       subtitle: active?.displayName ?? context.l10n.app.semanticStateOff,
       trailing: Icon(
         LucideIcons.chevronRight,

@@ -154,6 +154,7 @@ class _Translations$app$en extends Translations$app$zh {
 	@override String get servicesSaveFailed => 'Could not save, please try again';
 	@override String get semanticTitle => 'Semantic search';
 	@override String get semanticStateOff => 'Not enabled';
+	@override String get semanticModelTitle => 'Embedding model';
 	@override String semanticDownloading({required Object percent}) => 'Downloading ${percent}%';
 	@override String get semanticVerifying => 'Verifying model…';
 	@override String get semanticEnableTitle => 'Enable semantic search';

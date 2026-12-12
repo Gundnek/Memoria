@@ -354,8 +354,8 @@ class _Category extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final route = switch (index) {
-      // 模型下载源已并入设置首页的「AI」组
-      0 => const SettingRoute(),
+      // 模型下载源在「设置 → AI → 语义检索」页里
+      0 => const SemanticSearchRoute(),
       1 => const MediaRoute(),
       5 => const FontRoute(),
       6 => const MediaRoute(type: 'file'),

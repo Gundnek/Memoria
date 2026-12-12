@@ -349,6 +349,9 @@ class Translations$app$zh {
 	/// zh: '未启用'
 	String get semanticStateOff => '未启用';
 
+	/// zh: '嵌入模型'
+	String get semanticModelTitle => '嵌入模型';
+
 	/// zh: '下载中 {percent}%'
 	String semanticDownloading({required Object percent}) => '下载中 ${percent}%';
 

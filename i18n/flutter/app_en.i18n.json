@@ -95,6 +95,7 @@
   "servicesSaveFailed": "Could not save, please try again",
   "semanticTitle": "Semantic search",
   "semanticStateOff": "Not enabled",
+  "semanticModelTitle": "Embedding model",
   "semanticDownloading": "Downloading {percent}%",
   "semanticVerifying": "Verifying model…",
   "semanticEnableTitle": "Enable semantic search",
