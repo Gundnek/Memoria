@@ -71,11 +71,9 @@ class DiarySettingPage extends ConsumerWidget {
                   icon: LucideIcons.mapPinned,
                 ),
                 ...buildQweatherTiles(context, ref),
+                // 地图源与天地图 Key 原是独立「地图」组，并入本组放在 API Host 之后
+                ...buildMapTiles(context, ref),
               ],
-            ),
-            MSliverSettingGroup(
-              title: context.l10n.app.servicesMap,
-              children: buildMapTiles(context, ref),
             ),
             SliverGap(context.safeBottom),
           ],

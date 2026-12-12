@@ -331,9 +331,6 @@ class Translations$app$zh {
 	/// zh: 'devapi.qweather.com 或自定义'
 	String get servicesQweatherHostHint => 'devapi.qweather.com 或自定义';
 
-	/// zh: '地图'
-	String get servicesMap => '地图';
-
 	/// zh: '已保存'
 	String get servicesSaved => '已保存';
 

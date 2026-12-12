@@ -148,7 +148,6 @@ class _Translations$app$en extends Translations$app$zh {
 	@override String get qweatherKeyTitle => 'QWeather key';
 	@override String get qweatherHostTitle => 'QWeather API host';
 	@override String get servicesQweatherHostHint => 'devapi.qweather.com, or your own';
-	@override String get servicesMap => 'Map';
 	@override String get servicesSaved => 'Saved';
 	@override String get servicesSaveFailed => 'Could not save, please try again';
 	@override String get semanticTitle => 'Semantic search';

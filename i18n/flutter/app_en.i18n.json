@@ -89,7 +89,6 @@
   "qweatherKeyTitle": "QWeather key",
   "qweatherHostTitle": "QWeather API host",
   "servicesQweatherHostHint": "devapi.qweather.com, or your own",
-  "servicesMap": "Map",
   "servicesSaved": "Saved",
   "servicesSaveFailed": "Could not save, please try again",
   "semanticTitle": "Semantic search",

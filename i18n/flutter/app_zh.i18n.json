@@ -89,7 +89,6 @@
   "qweatherKeyTitle": "和风天气 Key",
   "qweatherHostTitle": "和风天气 API Host",
   "servicesQweatherHostHint": "devapi.qweather.com 或自定义",
-  "servicesMap": "地图",
   "servicesSaved": "已保存",
   "servicesSaveFailed": "保存失败，请重试",
   "semanticTitle": "语义检索",
