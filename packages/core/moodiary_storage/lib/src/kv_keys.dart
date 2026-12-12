@@ -129,7 +129,9 @@ enum MoodiaryKVs<T extends Object> {
 
   embeddingIndexStale<bool>(defaultValue: false),
 
-  modelDownloadEndpoint<String>(defaultValue: ''),
+  /// 模型下载源基址；空串是旧版「官方」的存法，仍按官方处理。
+  /// 默认国内镜像，与 moodiary_ml 的 `HfHub.mirrorEndpoint` 一致（本层不能引用它）。
+  modelDownloadEndpoint<String>(defaultValue: 'https://hf-mirror.com'),
 
   getWeather<bool>(defaultValue: false),
 

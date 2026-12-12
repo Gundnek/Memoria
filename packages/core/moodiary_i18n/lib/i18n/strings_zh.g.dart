@@ -310,6 +310,9 @@ class Translations$app$zh {
 	/// zh: '官方'
 	String get servicesHfOfficial => '官方';
 
+	/// zh: '国内镜像'
+	String get servicesHfMirror => '国内镜像';
+
 	/// zh: '自定义地址'
 	String get servicesHfCustomAddress => '自定义地址';
 

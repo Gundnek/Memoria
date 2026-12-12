@@ -263,7 +263,7 @@ class _ModelPickerSheetState extends ConsumerState<_ModelPickerSheet> {
   }
 }
 
-/// 模型下载源：Hugging Face 官方或自定义镜像。
+/// 模型下载源：国内镜像（默认）/ Hugging Face 官方 / 自定义地址。
 class ModelDownloadTile extends ConsumerWidget {
   const ModelDownloadTile({super.key});
 
@@ -272,16 +272,18 @@ class ModelDownloadTile extends ConsumerWidget {
     final value = ref.watch(kvValueProvider(MoodiaryKVs.modelDownloadEndpoint));
     final endpoint = value.trim();
     final host = Uri.parse(HfHub.normalize(endpoint)).authority;
-    final subtitle = endpoint.isEmpty
-        ? '${context.l10n.app.servicesHfOfficial} · $host'
-        : '${context.l10n.common.custom} · $host';
+    final label = switch (_hfSourceOf(endpoint)) {
+      _HfSource.mirror => context.l10n.app.servicesHfMirror,
+      _HfSource.official => context.l10n.app.servicesHfOfficial,
+      _HfSource.custom => context.l10n.common.custom,
+    };
     return SettingListTile(
       leading: Icon(
         LucideIcons.download,
         color: context.theme.colors.onSurfaceVariant,
       ),
       title: context.l10n.app.servicesModelDownload,
-      subtitle: subtitle,
+      subtitle: '$label · $host',
       trailing: Icon(
         LucideIcons.chevronRight,
         color: context.theme.colors.onSurfaceVariant,
@@ -291,31 +293,36 @@ class ModelDownloadTile extends ConsumerWidget {
   }
 
   Future<void> _pickEndpoint(BuildContext context, String endpoint) async {
-    final custom = await MSheet.picker<bool>(
+    final current = _hfSourceOf(endpoint);
+    final picked = await MSheet.picker<_HfSource>(
       context,
       title: context.l10n.app.servicesHfEndpoint,
-      selected: endpoint.isNotEmpty,
+      selected: current,
       options: [
         MSheetOption(
-          value: false,
+          value: _HfSource.mirror,
+          label: context.l10n.app.servicesHfMirror,
+          subtitle: Uri.parse(HfHub.mirrorEndpoint).host,
+          icon: LucideIcons.cloud,
+        ),
+        MSheetOption(
+          value: _HfSource.official,
           label: context.l10n.app.servicesHfOfficial,
           subtitle: Uri.parse(HfHub.officialEndpoint).host,
           icon: LucideIcons.globe,
         ),
         MSheetOption(
-          value: true,
+          value: _HfSource.custom,
           label: context.l10n.app.servicesHfCustomAddress,
-          subtitle: endpoint.isEmpty
-              ? context.l10n.app.servicesHfCustomHint
-              : endpoint,
+          subtitle: current == _HfSource.custom
+              ? endpoint
+              : context.l10n.app.servicesHfCustomHint,
           icon: LucideIcons.server,
         ),
       ],
     );
-    if (custom == null || !context.mounted) return;
-    if (!custom) {
-      MoodiaryKVs.modelDownloadEndpoint.set('');
-    } else {
+    if (picked == null || !context.mounted) return;
+    if (picked == _HfSource.custom) {
       final result = await MAlert.prompt(
         context,
         title: l10n.app.servicesHfCustomAddress,
@@ -327,7 +334,23 @@ class ModelDownloadTile extends ConsumerWidget {
       final value = result?.trim() ?? '';
       if (value.isEmpty) return;
       MoodiaryKVs.modelDownloadEndpoint.set(value);
+    } else {
+      MoodiaryKVs.modelDownloadEndpoint.set(
+        picked == _HfSource.mirror
+            ? HfHub.mirrorEndpoint
+            : HfHub.officialEndpoint,
+      );
     }
     toast.success(message: l10n.app.servicesSaved);
   }
+}
+
+enum _HfSource { mirror, official, custom }
+
+/// 按归一化后的基址归类；旧版存的空串仍视为官方。
+_HfSource _hfSourceOf(String endpoint) {
+  final normalized = HfHub.normalize(endpoint);
+  if (normalized == HfHub.mirrorEndpoint) return _HfSource.mirror;
+  if (normalized == HfHub.officialEndpoint) return _HfSource.official;
+  return _HfSource.custom;
 }
