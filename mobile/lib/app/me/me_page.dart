@@ -501,7 +501,7 @@ class _ManageRows extends StatelessWidget {
             title: l10n.diary.tagManagerTitle,
             leading: lead(LucideIcons.tags),
             trailing: countChevron(tagCount),
-            onTap: () => const TagManagerRoute(manageOnly: true).push(context),
+            onTap: () => const TagManagerRoute().push(context),
           ),
           SettingListTile(
             isLast: true,

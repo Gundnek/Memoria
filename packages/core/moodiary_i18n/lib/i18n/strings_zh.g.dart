@@ -1972,9 +1972,6 @@ class Translations$diary$zh {
 	/// zh: '管理标签'
 	String get tagManageEntry => '管理标签';
 
-	/// zh: '更多 {count}'
-	String drawerMoreTags({required Object count}) => '更多 ${count}';
-
 	/// zh: '排序'
 	String get sortTitle => '排序';
 

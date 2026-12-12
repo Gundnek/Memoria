@@ -9,7 +9,7 @@ import 'package:mui/mui.dart';
 
 const int _kSearchThreshold = 8;
 
-const int _kTopTags = 8;
+const int _kTagSearchThreshold = 8;
 
 class CategoryDrawer extends ConsumerStatefulWidget {
   const CategoryDrawer({super.key});
@@ -55,15 +55,13 @@ class _CategoryDrawerState extends ConsumerState<CategoryDrawer> {
     final catalog = tagState.value;
     final usage = catalog?.usage ?? const <TagUsage>[];
     final usedCount = usage.where((tag) => tag.count > 0).length;
+    // 标签不折叠，全部平铺（只隐藏从未用过的；搜索词仍做筛选）
     final visibleTags = [
-      for (final (index, tag) in usage.indexed)
+      for (final tag in usage)
         if ((tag.count > 0 || tag.name == filter.tagName) &&
-            (query.isEmpty
-                ? index < _kTopTags || tag.name == filter.tagName
-                : tag.name.toLowerCase().contains(query)))
+            (query.isEmpty || tag.name.toLowerCase().contains(query)))
           tag,
     ];
-    final more = usedCount - visibleTags.where((tag) => tag.count > 0).length;
     final visibleCategories = query.isEmpty
         ? categories
         : categories
@@ -82,7 +80,7 @@ class _CategoryDrawerState extends ConsumerState<CategoryDrawer> {
           children: [
             if (_query.isNotEmpty ||
                 categories.length >= _kSearchThreshold ||
-                usedCount > _kTopTags)
+                usedCount > _kTagSearchThreshold)
               Padding(
                 padding: const .fromLTRB(12, 0, 12, 8),
                 child: SearchBar(
@@ -168,18 +166,6 @@ class _CategoryDrawerState extends ConsumerState<CategoryDrawer> {
                               trailing: Text('${tag.count}'),
                               selected: filter.tagName == tag.name,
                               onTap: () => _pick(.tag(tag.name)),
-                            ),
-                          if (query.isEmpty && more > 0)
-                            MChip(
-                              label: context.l10n.diary.drawerMoreTags(
-                                count: more,
-                              ),
-                              variant: .ghost,
-                              trailing: const Icon(
-                                LucideIcons.chevronRight,
-                                size: 16,
-                              ),
-                              onTap: () => _open(const TagManagerRoute()),
                             ),
                         ],
                       ),

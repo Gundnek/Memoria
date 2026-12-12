@@ -51,7 +51,6 @@ void main() {
     for (final (entry, route) in [
       (find.byTooltip('管理分类'), const CategoryManagerRoute()),
       (find.byTooltip('管理标签'), const TagManagerRoute()),
-      (find.text('更多 1'), const TagManagerRoute()),
     ]) {
       key.currentState!.openDrawer();
       await tester.pumpAndSettle();

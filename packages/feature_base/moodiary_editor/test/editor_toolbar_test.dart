@@ -67,7 +67,10 @@ void main() {
     test('丢弃不认识的 id', () {
       final tools = resolveToolbar(
         ['bold', 'gone', 'image'],
-        {'insert', 'format', 'task', 'link', 'diaryLink'},
+        {
+          for (final t in ToolbarTool.defaults)
+            if (t != ToolbarTool.bold) t.name,
+        },
       );
       expect(tools, [ToolbarTool.bold, ToolbarTool.image]);
     });
@@ -82,14 +85,19 @@ void main() {
     });
 
     test('自选的非默认项保留，未移除的默认项按邻居补回', () {
-      final tools = resolveToolbar(['insert', 'bold', 'format'], {'task'});
+      // quote 是自选的非默认项；italic 是移除过的默认项，不补回；
+      // 其余默认项按 mergeOrder 的邻居规则插回。
+      final tools = resolveToolbar(['bold', 'quote'], {'italic'});
       expect(tools, [
         ToolbarTool.insert,
-        ToolbarTool.bold,
         ToolbarTool.format,
-        ToolbarTool.image,
-        ToolbarTool.link,
-        ToolbarTool.diaryLink,
+        ToolbarTool.bulletList,
+        ToolbarTool.orderedList,
+        ToolbarTool.strike,
+        ToolbarTool.underline,
+        ToolbarTool.bold,
+        ToolbarTool.highlight,
+        ToolbarTool.quote,
       ]);
     });
   });

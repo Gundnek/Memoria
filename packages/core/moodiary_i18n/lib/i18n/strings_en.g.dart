@@ -720,7 +720,6 @@ class _Translations$diary$en extends Translations$diary$zh {
 	@override String get categorySyncingPlaceholder => 'Syncing category…';
 	@override String get categoryManageEntry => 'Manage categories';
 	@override String get tagManageEntry => 'Manage tags';
-	@override String drawerMoreTags({required Object count}) => '${count} more';
 	@override String get sortTitle => 'Sort';
 	@override String get sortNewestFirst => 'Newest first';
 	@override String get sortOldestFirst => 'Oldest first';

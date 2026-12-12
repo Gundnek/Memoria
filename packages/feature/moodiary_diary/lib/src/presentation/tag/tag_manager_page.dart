@@ -4,20 +4,15 @@ import 'package:moodiary_data/moodiary_data.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_logging/moodiary_logging.dart';
 import 'package:moodiary_models/moodiary_models.dart';
-import 'package:moodiary_router/moodiary_router.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
 
 import '../controllers/diary_filter.dart';
 import '../controllers/diary_selection.dart';
+import '../controllers/home_tab.dart';
 import '../widget/manager_search_field.dart';
 
 class TagManagerPage extends ConsumerStatefulWidget {
-  const TagManagerPage({super.key, this.manageOnly = false});
-
-  factory TagManagerPage.fromRoute(GoRouterState state) =>
-      TagManagerPage(manageOnly: state.params['manage_only'] as bool? ?? false);
-
-  final bool manageOnly;
+  const TagManagerPage({super.key});
 
   @override
   ConsumerState<TagManagerPage> createState() => _TagManagerPageState();
@@ -123,13 +118,13 @@ class _TagManagerPageState extends ConsumerState<TagManagerPage> {
               count: tag.count,
               date: TimeFormat.monthDay(tag.lastUsed!, locale: locale),
             ),
-      onTap: widget.manageOnly
-          ? null
-          : () {
-              ref.read(homeDiaryFilterProvider.notifier).select(.tag(tag.name));
-              ref.read(diarySelectionProvider.notifier).clear();
-              Navigator.of(context).pop();
-            },
+      onTap: () {
+        // 点标签：首页按该标签筛选并回到日记 tab（与分类管理一致）
+        ref.read(homeDiaryFilterProvider.notifier).select(.tag(tag.name));
+        ref.read(diarySelectionProvider.notifier).clear();
+        ref.read(homeTabProvider.notifier).select(0);
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      },
       entries: [
         MMenuEntry(
           value: 'rename',

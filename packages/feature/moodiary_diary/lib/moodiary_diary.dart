@@ -61,7 +61,7 @@ List<RouteBase> diaryRoutes() => [
   ),
   GoRoute(
     path: TagManagerRoute.path,
-    builder: (_, state) => TagManagerPage.fromRoute(state),
+    builder: (_, _) => const TagManagerPage(),
   ),
   GoRoute(
     path: PlaceManagerRoute.path,

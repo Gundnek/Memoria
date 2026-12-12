@@ -3,12 +3,12 @@ import 'package:moodiary_storage/moodiary_storage.dart';
 import 'package:mui/mui.dart';
 
 enum ToolbarTool {
-  insert(LucideIcons.plus, shownByDefault: true),
-  format(LucideIcons.type, shownByDefault: true),
-  task(LucideIcons.listTodo, shownByDefault: true),
-  image(LucideIcons.image, shownByDefault: true),
-  link(LucideIcons.link, shownByDefault: true),
-  diaryLink(LucideIcons.bookOpen, shownByDefault: true),
+  insert(LucideIcons.plus),
+  format(LucideIcons.type),
+  task(LucideIcons.listTodo),
+  image(LucideIcons.image),
+  link(LucideIcons.link),
+  diaryLink(LucideIcons.bookOpen),
   bold(LucideIcons.bold),
   italic(LucideIcons.italic),
   underline(LucideIcons.underline),
@@ -29,9 +29,8 @@ enum ToolbarTool {
   clearFormat(LucideIcons.removeFormatting);
 
   final IconData icon;
-  final bool shownByDefault;
 
-  const ToolbarTool(this.icon, {this.shownByDefault = false});
+  const ToolbarTool(this.icon);
 
   String label(BuildContext context) {
     final t = context.l10n.editor.toolbar;
@@ -73,9 +72,18 @@ enum ToolbarTool {
     format,
   ];
 
-  static final defaults = [
-    for (final tool in values)
-      if (tool.shownByDefault) tool,
+  /// 默认工具栏，顺序即出箱即用的排列：插入 / 格式 / 无序 / 有序 / 删除线 /
+  /// 下划线 / 粗体 / 斜体 / 高亮。
+  static const defaults = [
+    insert,
+    format,
+    bulletList,
+    orderedList,
+    strike,
+    underline,
+    bold,
+    italic,
+    highlight,
   ];
 }
 
