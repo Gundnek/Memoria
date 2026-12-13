@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:moodiary_logging/moodiary_logging.dart';
 import 'package:moodiary_platform/moodiary_platform.dart' show DeviceInfoPlugin;
 import 'package:moodiary_utils/moodiary_utils.dart'
     show VideoHeader, readVideoHeader;
@@ -28,14 +29,14 @@ class VideoPlayerPluginPort implements VideoPlaybackPort {
 
   bool _closed = false;
 
-  /// 插件这次没报出尺寸，要用文件头补。
-  bool get _usesHeader =>
-      _controller.value.size.width <= 0 || _controller.value.size.height <= 0;
-
   Widget buildSurface() {
     final player = VideoPlayer(_controller);
-    // 插件丢掉的旋转角在这里补上；插件自己报出尺寸时它已经转过了
-    final quarterTurns = _usesHeader ? (_header?.rotation ?? 0) ~/ 90 : 0;
+    // 画面总共要转的角是文件头里的旋转；VideoPlayer 内部已按 rotationCorrection
+    // 转过的要扣掉，两边都不转或各转一半都会是错的
+    final header = _header;
+    final quarterTurns = header == null
+        ? 0
+        : (header.rotation - _controller.value.rotationCorrection) ~/ 90;
     return quarterTurns == 0
         ? player
         : RotatedBox(quarterTurns: quarterTurns, child: player);
@@ -51,7 +52,12 @@ class VideoPlayerPluginPort implements VideoPlaybackPort {
 
   @override
   VideoPortSnapshot get snapshot {
-    final v = _controller.value, header = _usesHeader ? _header : null;
+    final v = _controller.value;
+    // 尺寸和旋转一律以文件头为准（_effectiveHeader 已按平台换算过），插件的值只在
+    // 读不出文件头时兜底：插件只在初始化事件里报一次尺寸，报空时宽高和旋转都缺，
+    // 就绪够快时报出的旋转角也可能为 0（videoFormat 尚未就绪）；SurfaceTexture
+    // 分支的纹理已被平台转正，插件报的却是编码宽高，拿它算宽高比会把竖屏排成横屏
+    final header = _header;
     return VideoPortSnapshot(
       isInitialized: v.isInitialized,
       isPlaying: v.isPlaying,
@@ -96,6 +102,12 @@ class VideoPlayerPluginPort implements VideoPlaybackPort {
     }
     if (_closed) return;
     await _controller.initialize();
+    // 视频比例/旋转出问题时先看这行：文件头读没读到、插件报没报出尺寸、旋转角是多少
+    final v = _controller.value;
+    logger.d(
+      'video port: source=$source header=$_header '
+      'pluginSize=${v.size} rotationCorrection=${v.rotationCorrection}',
+    );
   }
 
   /// 文件头里的编码尺寸和旋转角，已按平台换算；读不出来时为 null。

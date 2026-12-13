@@ -215,6 +215,15 @@ extension _HostMedia on MoodiaryEditorHost {
   }
 
   Future<double?> _probeAspect(ft.Node node) async {
+    final aspect = await _probeMediaAspect(node);
+    // 文件头和封面都读不出宽高比：卡片只能退回 16:9。留条日志，复现时能定位断在哪
+    if (aspect == null && node.type == 'video') {
+      _log('video aspect unknown: ${node.attrs['src']}');
+    }
+    return aspect;
+  }
+
+  Future<double?> _probeMediaAspect(ft.Node node) async {
     final name = node.attrs['src'] as String? ?? '', generation = _generation;
     final video = node.type == 'video';
     try {

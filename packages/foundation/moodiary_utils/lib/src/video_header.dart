@@ -9,8 +9,9 @@ typedef VideoHeader = ({int width, int height, int rotation});
 
 /// 读视频文件头，返回视频轨道的编码宽高和旋转角。
 ///
-/// 只读盒子头，不解码也不扫整个文件。不是这种容器、找不到视频轨道、文件读不了或
-/// 数据损坏时返回 null。
+/// 只读盒子头，不解码也不扫整个文件。宽高优先取采样表（`stsd`）里的编码尺寸；
+/// 有些封装把它写成 0×0，这时退回轨道头（`tkhd`）的显示尺寸换回编码朝向。不是这种
+/// 容器、找不到视频轨道、两处都读不出尺寸、文件读不了或数据损坏时返回 null。
 Future<VideoHeader?> readVideoHeader(String path) async {
   RandomAccessFile? file;
   try {
@@ -96,10 +97,13 @@ class _VideoHeaderReader {
   Future<VideoHeader?> _track(int start, int end) async {
     var rotation = 0, video = false;
     (int, int)? coded;
+    (int, int) display = (0, 0);
     await _walk(start, end, (type, body, boxEnd) async {
       switch (type) {
         case 'tkhd':
-          rotation = await _rotation(body, boxEnd);
+          final tkhd = await _tkhd(body, boxEnd);
+          rotation = tkhd.rotation;
+          display = (tkhd.width, tkhd.height);
         case 'mdia':
           await _walk(body, boxEnd, (type, body, boxEnd) async {
             if (type == 'hdlr') {
@@ -120,28 +124,50 @@ class _VideoHeaderReader {
       }
       return false;
     });
+    if (!video) return null;
     final size = coded;
-    return video && size != null && size.$1 > 0 && size.$2 > 0
-        ? (width: size.$1, height: size.$2, rotation: rotation)
-        : null;
+    // 优先采样表里的编码宽高；有些封装把它写成 0×0，退回 tkhd 的显示尺寸换回编码朝向
+    if (size != null && size.$1 > 0 && size.$2 > 0) {
+      return (width: size.$1, height: size.$2, rotation: rotation);
+    }
+    if (display.$1 <= 0 || display.$2 <= 0) return null;
+    final turned = rotation % 180 == 90;
+    return (
+      width: turned ? display.$2 : display.$1,
+      height: turned ? display.$1 : display.$2,
+      rotation: rotation,
+    );
   }
 
   // tkhd：version + flags 4 字节；v0 的时间戳 / 轨道号 / 时长共 20 字节，v1 是 32 字节；
-  // 随后保留 8 字节加 layer / alternate_group / volume 8 字节，然后是 3×3 矩阵。
-  Future<int> _rotation(int body, int end) async {
+  // 随后保留 8 字节加 layer / alternate_group / volume 8 字节，然后是 3×3 矩阵，
+  // 最后是 16.16 定点的显示宽高（已含矩阵，音频轨道为 0）。
+  Future<({int rotation, int width, int height})> _tkhd(
+    int body,
+    int end,
+  ) async {
     await _file.setPosition(body);
-    // 多读矩阵后面的显示宽高 8 字节，顺便校验这个盒子够长；不越出盒子，免得读到后面的数据
+    // 不越出盒子，免得把后面的盒子内容当成矩阵 / 宽高
     final data = ByteData.sublistView(
-      await _file.read(math.min(60, end - body)),
+      await _file.read(math.min(96, end - body)),
     );
-    if (data.lengthInBytes < 1) return 0;
+    const none = (rotation: 0, width: 0, height: 0);
+    if (data.lengthInBytes < 1) return none;
     final matrix = 4 + (data.getUint8(0) == 1 ? 32 : 20) + 16;
-    if (data.lengthInBytes < matrix + 8) return 0;
+    if (data.lengthInBytes < matrix + 8) return none;
     // 矩阵左上角四个定点数里，前两个足以判定直角旋转
     final a = data.getInt32(matrix, Endian.big);
     final b = data.getInt32(matrix + 4, Endian.big);
     final degrees = math.atan2(b.toDouble(), a.toDouble()) * 180 / math.pi;
-    return ((degrees / 90).round() % 4 + 4) % 4 * 90;
+    final rotation = ((degrees / 90).round() % 4 + 4) % 4 * 90;
+    if (data.lengthInBytes < matrix + 44) {
+      return (rotation: rotation, width: 0, height: 0);
+    }
+    return (
+      rotation: rotation,
+      width: data.getUint32(matrix + 36, Endian.big) >> 16,
+      height: data.getUint32(matrix + 40, Endian.big) >> 16,
+    );
   }
 
   // hdlr：version + flags 4 字节，pre_defined 4 字节，然后是 handler_type。

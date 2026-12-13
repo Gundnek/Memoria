@@ -37,7 +37,12 @@ List<int> _matrix(int a, int b) => [
   ..._u32(0x40000000), // w = 1
 ];
 
-List<int> _tkhd({int version = 0, required List<int> matrix}) => [
+List<int> _tkhd({
+  int version = 0,
+  required List<int> matrix,
+  int width = 720,
+  int height = 1280,
+}) => [
   version,
   0,
   0,
@@ -45,8 +50,8 @@ List<int> _tkhd({int version = 0, required List<int> matrix}) => [
   ...List.filled(version == 1 ? 32 : 20, 0), // 时间戳 / 轨道号 / 时长
   ...List.filled(16, 0), // 保留 + layer / alternate_group / volume
   ...matrix,
-  ..._u32(720 << 16), // width（显示尺寸，已换算）
-  ..._u32(1280 << 16), // height
+  ..._u32(width << 16), // width（显示尺寸，已换算）
+  ..._u32(height << 16), // height
 ];
 
 List<int> _stsd(int width, int height) => _box('stsd', [
@@ -263,18 +268,98 @@ void main() {
       ));
     });
 
-    test('没有视频轨道、或视频轨道没有 stsd 时返回 null', () async {
+    test('没有视频轨道时返回 null', () async {
       final sound = await _write(dir, 'sound.mp4', [
         ..._ftyp(),
         ..._moov([_trak(video: false, stsd: _stsd(1280, 720))]),
       ]);
-      final noStsd = await _write(dir, 'nostsd.mp4', [
+      expect(await readVideoHeader(sound), isNull);
+      expect(await readVideoDisplayAspect(sound), isNull);
+    });
+  });
+
+  group('竖拍编码（无旋转元数据）', () {
+    test('编码尺寸就是竖的，宽高比不再换算', () async {
+      final path = await _write(dir, 'coded-portrait.mp4', [
+        ..._ftyp(),
+        ..._moov([
+          _trak(
+            video: true,
+            tkhd: _tkhd(matrix: _matrix(1, 0), width: 1080, height: 1920),
+            stsd: _stsd(1080, 1920),
+          ),
+        ]),
+      ]);
+      expect(await readVideoHeader(path), (
+        width: 1080,
+        height: 1920,
+        rotation: 0,
+      ));
+      expect(await readVideoDisplayAspect(path), closeTo(1080 / 1920, 1e-9));
+    });
+
+    test('stsd 写 0×0 时退回 tkhd 的显示尺寸', () async {
+      final path = await _write(dir, 'zero-stsd.mp4', [
+        ..._ftyp(),
+        ..._moov([
+          _trak(
+            video: true,
+            tkhd: _tkhd(matrix: _matrix(1, 0)),
+            stsd: _stsd(0, 0),
+          ),
+        ]),
+      ]);
+      // _tkhd 的显示尺寸是 720×1280（竖），编码尺寸就是它本身
+      expect(await readVideoHeader(path), (
+        width: 720,
+        height: 1280,
+        rotation: 0,
+      ));
+    });
+
+    test('stsd 写 0×0 且带旋转时，显示尺寸换回编码朝向', () async {
+      final path = await _write(dir, 'zero-stsd-rot.mp4', [
+        ..._ftyp(),
+        ..._moov([
+          _trak(
+            video: true,
+            tkhd: _tkhd(matrix: _matrix(0, 1)),
+            stsd: _stsd(0, 0),
+          ),
+        ]),
+      ]);
+      // 显示 720×1280 + 旋转 90° → 编码 1280×720
+      expect(await readVideoHeader(path), (
+        width: 1280,
+        height: 720,
+        rotation: 90,
+      ));
+    });
+
+    test('没有 stsd 时也退回 tkhd 的显示尺寸', () async {
+      final path = await _write(dir, 'nostsd.mp4', [
         ..._ftyp(),
         ..._moov([_trak(video: true, tkhd: _tkhd(matrix: _matrix(0, 1)))]),
       ]);
-      expect(await readVideoHeader(sound), isNull);
-      expect(await readVideoHeader(noStsd), isNull);
-      expect(await readVideoDisplayAspect(sound), isNull);
+      expect(await readVideoHeader(path), (
+        width: 1280,
+        height: 720,
+        rotation: 90,
+      ));
+    });
+
+    test('tkhd 也是 0×0 时返回 null', () async {
+      final path = await _write(dir, 'zero-both.mp4', [
+        ..._ftyp(),
+        ..._moov([
+          _trak(
+            video: true,
+            tkhd: _tkhd(matrix: _matrix(1, 0), width: 0, height: 0),
+            stsd: _stsd(0, 0),
+          ),
+        ]),
+      ]);
+      expect(await readVideoHeader(path), isNull);
     });
   });
 
