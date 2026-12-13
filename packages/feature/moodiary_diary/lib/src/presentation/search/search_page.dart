@@ -156,7 +156,7 @@ class _DiarySearchPageState extends ConsumerState<DiarySearchPage> {
       scrollDirection: .horizontal,
       padding: const .fromLTRB(12, 8, 12, 12),
       child: Row(
-        spacing: 8,
+        spacing: 6,
         children: [
           _dateChip(context, state),
           _categoryChip(context, state),
@@ -360,31 +360,44 @@ class _DiarySearchPageState extends ConsumerState<DiarySearchPage> {
                 children: [
                   Text(
                     context.l10n.diary.searchHistory,
-                    style: context.theme.typography.labelLarge.onSurfaceVariant,
+                    style:
+                        context.theme.typography.labelMedium.onSurfaceVariant,
                   ),
                   const Spacer(),
                   TextButton.icon(
                     onPressed: _controller.clearHistory,
-                    icon: const Icon(LucideIcons.eraser, size: 18),
+                    style: TextButton.styleFrom(
+                      textStyle:
+                          context.theme.typography.labelMedium.onSurfaceVariant,
+                    ),
+                    icon: const Icon(LucideIcons.eraser, size: 16),
                     label: Text(context.l10n.diary.searchHistoryClear),
                   ),
                 ],
               ),
               const SizedBox(height: 4),
               Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: 6,
+                runSpacing: 6,
                 children: [
                   for (final q in history)
-                    InputChip(
-                      avatar: const Icon(LucideIcons.history, size: 18),
-                      label: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 200),
-                        child: Text(q, maxLines: 1, overflow: .ellipsis),
+                    // 历史 chip 与侧边栏标签同尺寸的小号气泡
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 240),
+                      child: MChip(
+                        size: .xSmall,
+                        padding: const EdgeInsetsDirectional.only(start: 8),
+                        gap: 4,
+                        labelStyle: context
+                            .theme
+                            .typography
+                            .labelMedium
+                            .onSurfaceVariant,
+                        leading: const Icon(LucideIcons.history, size: 16),
+                        label: q,
+                        onTap: () => _useHistory(q),
+                        onRemove: () => _controller.removeHistory(q),
                       ),
-                      onPressed: () => _useHistory(q),
-                      onDeleted: () => _controller.removeHistory(q),
-                      deleteIcon: const Icon(LucideIcons.x, size: 18),
                     ),
                 ],
               ),
@@ -519,11 +532,17 @@ Widget _filterChip({
   required String label,
   required bool active,
   required VoidCallback onTap,
-}) => MChip(
-  size: .medium,
-  leading: Icon(icon, size: 18),
-  label: label,
-  selected: active,
-  trailing: const Icon(LucideIcons.chevronDown, size: 18),
-  onTap: onTap,
+}) => Builder(
+  // 与侧边栏标签同一套紧凑尺寸：小号气泡 + 小字号 + 收窄间距
+  builder: (context) => MChip(
+    size: .small,
+    padding: const .symmetric(horizontal: 8),
+    gap: 4,
+    labelStyle: context.theme.typography.labelMedium.onSurfaceVariant,
+    leading: Icon(icon, size: 16),
+    label: label,
+    selected: active,
+    trailing: const Icon(LucideIcons.chevronDown, size: 16),
+    onTap: onTap,
+  ),
 );
