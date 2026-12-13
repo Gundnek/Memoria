@@ -132,10 +132,7 @@ void main() {
     await t.pumpWidget(
       wrap(
         tile(
-          d: diary(
-            audio: const ['a.m4a'],
-            video: const ['video-1.mp4'],
-          ).copyWith(aspect: 0.75),
+          d: diary(audio: const ['a.m4a'], video: const ['video-1.mp4']),
           place: place(),
         ),
       ),
@@ -181,6 +178,20 @@ void main() {
       expect(t.getRect(cells.at(1)).left - first.right, closeTo(4, 0.01));
       expect(find.text('+2'), count == 5 ? findsOneWidget : findsNothing);
     }
+  });
+
+  testWidgets('a single image uses the same compact cell as multi-image rows', (
+    t,
+  ) async {
+    Future<Size> firstCellSize(List<String> images) async {
+      await t.pumpWidget(wrap(tile(d: diary().copyWith(imageName: images))));
+      return t.getRect(find.byType(DiaryMediaCell).first).size;
+    }
+
+    final single = await firstCellSize(const ['0.jpg']);
+    final pair = await firstCellSize(const ['0.jpg', '1.jpg']);
+    expect(single, pair);
+    expect(single.height, lessThanOrEqualTo(84));
   });
 
   testWidgets('empty entries omit the preview and keep the timestamp', (

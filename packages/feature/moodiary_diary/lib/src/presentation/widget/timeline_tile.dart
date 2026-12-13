@@ -16,7 +16,6 @@ const double _kTopPad = 4.0;
 const double _kBottomPad = 10.0;
 // 选中底色要包住文字：内容上下各留一点，日期列和圆点一起下移
 const double _kFramePadV = 5.0;
-const double _kSingleMediaMaxHeight = 148.0;
 const double _kGridCellMaxHeight = 84.0;
 
 class DiaryTimelineTile extends StatelessWidget {
@@ -85,7 +84,6 @@ class DiaryTimelineTile extends StatelessWidget {
         _TimelineMedia(
           media: media,
           moreCount: diary.moreVisualCount,
-          aspect: diary.aspect,
           pending: syncState == .syncing,
         ),
       DiaryCardMeta(
@@ -193,12 +191,10 @@ class _TimelineMedia extends StatelessWidget {
   final List<DiaryVisualMedia> media;
   final int moreCount;
   final bool pending;
-  final double? aspect;
 
   const _TimelineMedia({
     required this.media,
     required this.moreCount,
-    required this.aspect,
     required this.pending,
   });
 
@@ -207,29 +203,7 @@ class _TimelineMedia extends StatelessWidget {
     builder: (context, constraints) {
       final width = constraints.maxWidth;
       if (width <= 0) return const SizedBox.shrink();
-      if (media.length == 1) {
-        final ratio = media.first.isVideo ? 1.8 : aspect ?? 1.8;
-        final portrait = ratio < 1;
-        if (portrait) {
-          final cellRatio = ratio.clamp(0.8, 1.0);
-          final cellWidth = math.min(width * 0.44, 120.0);
-          return SizedBox(
-            width: cellWidth,
-            height: cellWidth / cellRatio,
-            child: DiaryMediaCell(
-              media.first,
-              width: cellWidth,
-              pending: pending,
-            ),
-          );
-        }
-        final cellRatio = ratio.clamp(1.8, 2.2);
-        return SizedBox(
-          width: width,
-          height: math.min(width / cellRatio, _kSingleMediaMaxHeight),
-          child: DiaryMediaCell(media.first, width: width, pending: pending),
-        );
-      }
+      // 单张与多张统一：同一尺寸的紧凑格子，不再整块铺满
       const gap = 4.0;
       final colWidth = (width - gap * 2) / 3;
       if (colWidth <= 0) return const SizedBox.shrink();
