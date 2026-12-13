@@ -45,6 +45,7 @@ List<Widget> buildMapTiles(BuildContext context, WidgetRef ref) {
       _SecretKvTile(
         kv: .tiandituKey,
         title: context.l10n.diary.mapTiandituKey,
+        subtitleWhenEmpty: context.l10n.diary.mapTiandituKeyHint,
         leading: Icon(
           LucideIcons.key,
           color: context.theme.colors.onSurfaceVariant,
@@ -88,8 +89,14 @@ class _SecretKvTile extends ConsumerWidget {
   final MoodiarySecureKVs kv;
   final String title;
   final Widget? leading;
+  final String? subtitleWhenEmpty;
 
-  const _SecretKvTile({required this.kv, required this.title, this.leading});
+  const _SecretKvTile({
+    required this.kv,
+    required this.title,
+    this.leading,
+    this.subtitleWhenEmpty,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -99,7 +106,7 @@ class _SecretKvTile extends ConsumerWidget {
       leading: leading,
       value: value,
       subtitle: value.isEmpty
-          ? context.l10n.common.notConfigured
+          ? (subtitleWhenEmpty ?? context.l10n.common.notConfigured)
           : context.l10n.common.configured,
       onValue: (v) async {
         try {

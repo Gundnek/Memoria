@@ -3,12 +3,14 @@ import 'package:moodiary_storage/moodiary_storage.dart';
 import 'package:mui/mui.dart';
 
 enum MapTileSource {
+  esri,
   osm,
   tianditu;
 
   static MapTileSource? of(String name) => values.asNameMap()[name];
 
   String get label => switch (this) {
+    esri => 'Esri',
     osm => 'OpenStreetMap',
     tianditu => l10n.diary.mapSourceTianditu,
   };

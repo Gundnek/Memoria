@@ -154,6 +154,7 @@
   "mapChooseSource": "Choose a map source",
   "mapSourceTianditu": "Tianditu",
   "mapTiandituKey": "Tianditu key",
+  "mapTiandituKeyHint": "Get a server key at cloudcenter.tianditu.gov.cn",
   "mapTiandituNoKey": "Tianditu needs a key",
   "mapLoadFailed": "Map failed to load",
   "weatherFailed": "Could not fetch the weather — try again later",

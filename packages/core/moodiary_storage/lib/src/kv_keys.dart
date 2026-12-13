@@ -143,7 +143,7 @@ enum MoodiaryKVs<T extends Object> {
 
   placeOrder<List<String>>(),
 
-  mapTileSource<String>(defaultValue: ''),
+  mapTileSource<String>(defaultValue: 'esri'),
 
   weather<List<String>>(),
 

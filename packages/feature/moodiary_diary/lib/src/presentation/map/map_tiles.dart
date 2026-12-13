@@ -6,6 +6,12 @@ import 'map_tile_source.dart';
 
 const _tiandituAttribution = '天地图 GS (2026) 4921号';
 const _osmAttribution = '© OpenStreetMap contributors';
+const _esriAttribution = 'Powered by Esri';
+
+// Esri 免 key、国内直连、WGS-84 无偏移；注意 ArcGIS 瓦片是 {z}/{y}/{x} 顺序。
+// World_Street_Map 是 legacy 光栅底图（2029-12 退役），退役后可换 World_Imagery。
+const _esriStreet =
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
 
 const _tiandituVec =
     'https://t{s}.tianditu.gov.cn/vec_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=vec&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk={tk}';
@@ -21,6 +27,19 @@ List<Widget> mapTileLayers(
   required bool retina,
   ErrorTileCallBack? onError,
 }) => switch (source) {
+  .esri => [
+    _OwnedTileLayer(
+      key: const ValueKey(MapTileSource.esri),
+      builder: (provider) => TileLayer(
+        urlTemplate: _esriStreet,
+        tileProvider: provider,
+        userAgentPackageName: _userAgentPackageName,
+        maxNativeZoom: 19,
+        retinaMode: retina,
+        errorTileCallback: onError,
+      ),
+    ),
+  ],
   .osm => [
     _OwnedTileLayer(
       key: const ValueKey(MapTileSource.osm),
@@ -76,6 +95,10 @@ class MapAttribution extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, url) = switch (source) {
+      .esri => (
+        _esriAttribution,
+        'https://services.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer',
+      ),
       .osm => (_osmAttribution, 'https://www.openstreetmap.org/copyright'),
       .tianditu => (_tiandituAttribution, 'https://www.tianditu.gov.cn/'),
     };

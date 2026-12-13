@@ -778,6 +778,7 @@ class _Translations$diary$en extends Translations$diary$zh {
 	@override String get mapChooseSource => 'Choose a map source';
 	@override String get mapSourceTianditu => 'Tianditu';
 	@override String get mapTiandituKey => 'Tianditu key';
+	@override String get mapTiandituKeyHint => 'Get a server key at cloudcenter.tianditu.gov.cn';
 	@override String get mapTiandituNoKey => 'Tianditu needs a key';
 	@override String get mapLoadFailed => 'Map failed to load';
 	@override String get weatherFailed => 'Could not fetch the weather — try again later';

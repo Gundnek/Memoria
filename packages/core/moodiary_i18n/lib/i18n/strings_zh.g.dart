@@ -2132,6 +2132,9 @@ class Translations$diary$zh {
 	/// zh: '天地图 Key'
 	String get mapTiandituKey => '天地图 Key';
 
+	/// zh: 'cloudcenter.tianditu.gov.cn 申请「服务端」Key'
+	String get mapTiandituKeyHint => 'cloudcenter.tianditu.gov.cn 申请「服务端」Key';
+
 	/// zh: '天地图需要 Key'
 	String get mapTiandituNoKey => '天地图需要 Key';
 
