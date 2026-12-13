@@ -217,7 +217,7 @@ class _MediaNodeState extends State<_MediaNode> {
         child = path == null ? _missing(LucideIcons.image) : _image(path);
       } else if (type == 'video') {
         final video = _video, port = video?.port;
-        // 播放器报不出有效尺寸时（部分 Android 机型）用封面量出的宽高比
+        // 播放器报不出有效尺寸时（部分 Android 机型）用文件头量出的宽高比
         final aspect =
             video?.geometry.value.naturalAspect ??
             widget.host._cachedRatio(_name) ??

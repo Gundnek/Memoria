@@ -12,3 +12,4 @@ export 'src/password_generator.dart';
 export 'src/time_format.dart';
 export 'src/upload_speed_calculator.dart';
 export 'src/uuid.dart';
+export 'src/video_header.dart';

@@ -1,5 +1,9 @@
 part of '../moodiary_editor.dart';
 
+// 有本地文件可读的媒体；网络地址和内联 data 没有文件头。
+bool _hasFileHeader(String path) =>
+    !isNetworkMedia(path) && !path.startsWith('data:');
+
 class _MediaPlayback extends ChangeNotifier {
   _MediaPlayback(this.host, this.type, this.name, this.source, this.aspect) {
     unawaited(_initialize());
@@ -9,7 +13,7 @@ class _MediaPlayback extends ChangeNotifier {
   final String type, name;
   final Future<({String path, String mime})?> source;
 
-  /// 封面量出的宽高比；播放器报不出有效尺寸时靠它排版。
+  /// 文件头或封面量出的宽高比；播放器报不出有效尺寸时靠它排版。
   final Future<double?> aspect;
   MVideoPlaybackController? video;
   components.AudioPlaybackController? audio;
@@ -43,7 +47,7 @@ class _MediaPlayback extends ChangeNotifier {
       controller.geometry.addListener(_measured);
       controller.progress.addListener(_updated);
       notifyListeners();
-      // 播放器初始化事件里的尺寸可能无效且之后不再更新，封面量出的宽高比先顶上。
+      // 播放器初始化事件里的尺寸可能无效且之后不再更新，文件头量出的宽高比先顶上。
       unawaited(
         aspect.then((value) {
           if (!disposed && value != null) controller.seedAspect(value);
@@ -189,7 +193,7 @@ extension _HostMedia on MoodiaryEditorHost {
     }
   }
 
-  /// 媒体的真实宽高比：图片读自身文件头，视频读封面文件头。
+  /// 媒体的真实宽高比：图片读自身文件头，视频读视频文件头，读不出来再读封面文件头。
   ///
   /// 文档预探测和播放器初始化会同时要同一个值，按媒体名合并请求。
   Future<double?> _mediaAspect(ft.Node node) {
@@ -212,18 +216,28 @@ extension _HostMedia on MoodiaryEditorHost {
 
   Future<double?> _probeAspect(ft.Node node) async {
     final name = node.attrs['src'] as String? ?? '', generation = _generation;
+    final video = node.type == 'video';
     try {
-      final source = await _resolveMedia(node, poster: node.type == 'video');
-      if (source == null ||
-          isNetworkMedia(source.path) ||
-          source.path.startsWith('data:')) {
-        return null;
+      // 视频文件头带着旋转角；封面可能是没转正的画面，只做兜底。
+      if (video) {
+        final source = await _resolveMedia(node);
+        if (source != null && _hasFileHeader(source.path)) {
+          final aspect = await _videoAspect(source.path);
+          if (aspect != null) {
+            if (!_disposed && generation == _generation) {
+              _recordVideoAspect(name, aspect);
+            }
+            return aspect;
+          }
+        }
       }
+      final source = await _resolveMedia(node, poster: video);
+      if (source == null || !_hasFileHeader(source.path)) return null;
       final probe = await _imageProbe(filePath: source.path);
       if (probe.width <= 0 || probe.height <= 0) return null;
       final ratio = probe.width / probe.height;
       if (!_disposed && generation == _generation) {
-        if (node.type == 'video') {
+        if (video) {
           _recordVideoCover(name, ratio);
         } else {
           _recordImageHeader(name, ratio);

@@ -25,10 +25,12 @@ class MoodiaryEditorHost extends ChangeNotifier {
     audioControllerFactory,
     this._videoPortFactory,
     Future<FastImageProbe> Function({required String filePath})? imageProbe,
+    Future<double?> Function(String filePath)? videoAspect,
   }) : _configuration = configuration,
        _audioControllerFactory =
            audioControllerFactory ?? components.AudioPlaybackController.new,
-       _imageProbe = imageProbe ?? FastImageCodec.probe {
+       _imageProbe = imageProbe ?? FastImageCodec.probe,
+       _videoAspect = videoAspect ?? readVideoDisplayAspect {
     final content = configuration.initialContent;
     _largeDocument = content.length >= _asyncLoadThreshold;
     _loading = _largeDocument;
@@ -100,6 +102,7 @@ class MoodiaryEditorHost extends ChangeNotifier {
   _audioControllerFactory;
   final VideoPlaybackPortFactory? _videoPortFactory;
   final Future<FastImageProbe> Function({required String filePath}) _imageProbe;
+  final Future<double?> Function(String filePath) _videoAspect;
   final Map<int, _MediaPlayback> _media = {};
   final _mediaSources = LRUCache<(String, bool), ({String path, String mime})>(
     maxSize: 512,
@@ -113,7 +116,7 @@ class MoodiaryEditorHost extends ChangeNotifier {
     maxSize: 512,
   );
 
-  /// 播放器已经量出过宽高比的视频；之后迟到的封面探测值不再改写。
+  /// 已经按文件头或播放器量出过宽高比的视频；之后迟到的封面探测值不再改写。
   final _measuredVideos = <String>{};
   Iterator<ft.Node>? _pendingImageProbes;
   ft.Node? _indexedImageDoc;
@@ -144,6 +147,7 @@ class MoodiaryEditorHost extends ChangeNotifier {
     if (!_measuredVideos.contains(name)) _recordImageHeader(name, ratio);
   }
 
+  // 文件头和播放器量出的宽高比同样可信。
   void _recordVideoAspect(String name, double ratio) {
     if (_disposed) return;
     _measuredVideos.add(name);

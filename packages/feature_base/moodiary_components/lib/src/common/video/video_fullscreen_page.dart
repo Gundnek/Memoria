@@ -121,7 +121,10 @@ class MVideoPlayerPage extends ConsumerStatefulWidget {
       } else {
         videoPath = AppFiles.getRealPath('video', name);
         coverPath = _coverPathOf(name);
-        aspect = await _coverAspect(coverPath);
+        // 视频文件头带着旋转角；封面可能是没转正的画面，只做兜底。
+        aspect =
+            await readVideoDisplayAspect(videoPath) ??
+            await _coverAspect(coverPath);
       }
     } finally {
       _opening = false;

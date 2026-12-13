@@ -114,7 +114,7 @@ Widget _editor(MoodiaryEditorHost host) => ProviderScope(
   ),
 );
 
-/// 竖屏视频立在 4:5 的卡片里：画面是封面的 9:16，高度撑满卡片。
+/// 竖屏视频立在 4:5 的卡片里：画面是 9:16，高度撑满卡片。
 void _expectPortrait(WidgetTester tester) {
   final surface = tester.getSize(find.byKey(_surface));
   expect(surface.height / surface.width, closeTo(16 / 9, 1e-6));
@@ -129,8 +129,9 @@ void _expectPortrait(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('打开文档时按封面预探测视频宽高比，高度估算不再写死 16:9', (tester) async {
-    final pending = Completer<FastImageProbe>();
+  testWidgets('打开文档时先读视频文件头，高度估算不再写死 16:9', (tester) async {
+    final pending = Completer<double?>();
+    var probes = 0;
     final node = _video();
     final host = MoodiaryEditorHost(
       MoodiaryEditor(
@@ -139,18 +140,23 @@ void main() {
         mediaResolver: (name, {poster = false}) async =>
             _resolve(name, poster: poster),
       ),
-      videoPortFactory: (_) => _Port(),
-      imageProbe: ({required filePath}) => pending.future,
+      videoAspect: (_) => pending.future,
+      imageProbe: ({required filePath}) async {
+        probes++;
+        return _header();
+      },
     );
     addTearDown(host.dispose);
-    // 封面还没读到：先按横屏估
+    // 文件头还没读到：先按横屏估
     expect(host.estimateNodeHeight(node, 300), closeTo(300 * 9 / 16, 1e-9));
-    pending.complete(_header());
+    pending.complete(9 / 16);
     await tester.pump();
     expect(host.estimateNodeHeight(node, 300), closeTo(375, 1e-9));
+    // 文件头读得出，就不用再去读封面
+    expect(probes, 0);
   });
 
-  testWidgets('编辑时插入竖屏视频：播放器报不出尺寸也按封面的 9:16 排版', (tester) async {
+  testWidgets('视频文件头读不出来时退回封面：播放器报不出尺寸也按封面的 9:16 排版', (tester) async {
     var probes = 0;
     final host = MoodiaryEditorHost(
       MoodiaryEditor(
@@ -159,6 +165,7 @@ void main() {
             _resolve(name, poster: poster),
       ),
       videoPortFactory: (_) => _Port(),
+      videoAspect: (_) async => null,
       imageProbe: ({required filePath}) async {
         probes++;
         return _header();
@@ -193,6 +200,7 @@ void main() {
       ),
       // 横屏视频，封面却量成了竖屏
       videoPortFactory: (_) => _Port(width: 1280, height: 720, rotation: 0),
+      videoAspect: (_) async => null,
       imageProbe: ({required filePath}) {
         probes++;
         return pending.future;
