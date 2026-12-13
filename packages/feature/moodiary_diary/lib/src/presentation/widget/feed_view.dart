@@ -70,7 +70,7 @@ class _DiaryFeedViewState extends ConsumerState<DiaryFeedView>
             ),
             sliver: SliverList.separated(
               itemCount: diaries.length + (showFooter ? 1 : 0),
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
+              separatorBuilder: (_, _) => const SizedBox(height: 16),
               itemBuilder: (context, index) {
                 if (index == diaries.length) {
                   return PaginationFooter(
@@ -116,7 +116,7 @@ class _DiaryFeedViewState extends ConsumerState<DiaryFeedView>
         }
         return Column(
           children: [
-            if (filter.isAll) const SyncPendingBanner(horizontal: 16),
+            if (filter.isAll) const SyncPendingBanner(horizontal: 13),
             Expanded(
               child: MRefresh(
                 paginationKey: (filter, page.sort),
