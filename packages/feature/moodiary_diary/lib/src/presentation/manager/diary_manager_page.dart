@@ -57,6 +57,8 @@ class _DiaryManagerPageState extends ConsumerState<DiaryManagerPage> {
                   return Center(child: Text(context.l10n.diary.managerEmpty));
                 }
                 return ListView.separated(
+                  // 列表贴着屏幕底边，靠 inset 自己留不出空（手势导航 inset=0）
+                  padding: EdgeInsets.only(bottom: context.safeBottom),
                   itemBuilder: (context, index) {
                     final d = diaries[index];
                     final preview = diarySnippet(

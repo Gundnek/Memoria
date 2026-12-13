@@ -237,7 +237,8 @@ class _EditorMigrationPageState extends ConsumerState<EditorMigrationPage> {
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const .symmetric(horizontal: 24),
+          // 底部按钮不能贴死屏幕底边（手势导航 inset=0，SafeArea 留不出空）
+          padding: EdgeInsets.fromLTRB(24, 0, 24, context.safeBottom),
           child: switch (_phase) {
             .landing => _buildLanding(context),
             .running => _buildRunning(context),
