@@ -104,6 +104,11 @@ extension _HostCommands on MoodiaryEditorHost {
           EditorCommand.insertAttachment:
         final name = a['name'];
         if (name is! String || name.isEmpty) return;
+        // 先把宽高比备好，视频节点一出现就是最终高度，不会先横后竖跳一下
+        if (command == EditorCommand.insertVideo) {
+          await prepareVideoAspect(name);
+        }
+        if (_disposed) return;
         editor.exec('insertAtomBlock', {
           'type': switch (command) {
             EditorCommand.insertImage => 'image',

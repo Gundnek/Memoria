@@ -249,6 +249,26 @@ extension _HostMedia on MoodiaryEditorHost {
     }
   }
 
+  /// 插入之前先把视频的宽高比备好，节点一出现就是最终高度，不会先横后竖跳一下。
+  ///
+  /// 只读文件头；读不出来就留给节点自己探测（会退回封面）。
+  Future<void> prepareVideoAspect(String name) async {
+    if (_disposed ||
+        _imageRatios.get(name) != null ||
+        isNetworkMedia(name) ||
+        !_isSafeMediaName(name)) {
+      return;
+    }
+    try {
+      final source = await _configuration.mediaResolver?.call(name);
+      if (_disposed || source == null || !_hasFileHeader(source.path)) return;
+      final aspect = await _videoAspect(source.path);
+      if (aspect != null) _recordVideoAspect(name, aspect);
+    } catch (_) {
+      // 备不好也不影响插入
+    }
+  }
+
   _MediaPlayback? _borrowMedia(ft.TiptapNodeView view) {
     if (_disposed ||
         !identical(editor.state.doc.nodeAt(view.position), view.node)) {

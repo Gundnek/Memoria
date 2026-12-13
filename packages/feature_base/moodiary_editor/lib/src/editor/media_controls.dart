@@ -142,7 +142,8 @@ extension on _MediaNodeState {
     );
   }
 
-  Widget _videoControls(MVideoPlaybackController? video) {
+  // [width] 是卡片自己的宽度：宽版面上卡片比正文窄，控件按它取舍，免得挤出边界。
+  Widget _videoControls(MVideoPlaybackController? video, double width) {
     final progress = video?.progress.value;
     final playing = video?.state.value.isPlayIntent == true;
     return Container(
@@ -179,7 +180,7 @@ extension on _MediaNodeState {
                       unawaited(video.togglePlay());
                       _keepControls();
                     },
-              size: math.min(44, math.max(16, (widget.view.width - 16) / 2)),
+              size: math.min(44, math.max(16, (width - 16) / 2)),
             ),
             const SizedBox(width: 4),
             Expanded(
@@ -214,7 +215,7 @@ extension on _MediaNodeState {
                 video: true,
               ),
             ),
-            if (widget.view.width >= 240) ...[
+            if (width >= 240) ...[
               const SizedBox(width: 8),
               Row(
                 mainAxisSize: MainAxisSize.min,
@@ -251,7 +252,7 @@ extension on _MediaNodeState {
               const SizedBox(width: 8),
             ] else
               const SizedBox(width: 4),
-            if (widget.view.width >= 240) ...[
+            if (width >= 240) ...[
               _mediaButton(
                 context.l10n.editor.content.mute,
                 Icon(
@@ -279,7 +280,7 @@ extension on _MediaNodeState {
                 color: context.theme.onMedia,
               ),
               _fullscreen,
-              size: math.min(44, math.max(16, (widget.view.width - 16) / 2)),
+              size: math.min(44, math.max(16, (width - 16) / 2)),
             ),
           ],
         ),

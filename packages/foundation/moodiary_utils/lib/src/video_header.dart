@@ -16,12 +16,15 @@ Future<VideoHeader?> readVideoHeader(String path) async {
   try {
     file = await File(path).open();
     return await _VideoHeaderReader(file).read();
-  } on FileSystemException {
-    return null;
-  } on RangeError {
+  } catch (_) {
+    // 打不开、读到一半读不了、数据损坏：一律当作读不出
     return null;
   } finally {
-    await file?.close();
+    try {
+      await file?.close();
+    } catch (_) {
+      // 关句柄失败不影响结果
+    }
   }
 }
 
@@ -96,7 +99,7 @@ class _VideoHeaderReader {
     await _walk(start, end, (type, body, boxEnd) async {
       switch (type) {
         case 'tkhd':
-          rotation = await _rotation(body);
+          rotation = await _rotation(body, boxEnd);
         case 'mdia':
           await _walk(body, boxEnd, (type, body, boxEnd) async {
             if (type == 'hdlr') {
@@ -125,9 +128,12 @@ class _VideoHeaderReader {
 
   // tkhd：version + flags 4 字节；v0 的时间戳 / 轨道号 / 时长共 20 字节，v1 是 32 字节；
   // 随后保留 8 字节加 layer / alternate_group / volume 8 字节，然后是 3×3 矩阵。
-  Future<int> _rotation(int body) async {
+  Future<int> _rotation(int body, int end) async {
     await _file.setPosition(body);
-    final data = ByteData.sublistView(await _file.read(60));
+    // 多读矩阵后面的显示宽高 8 字节，顺便校验这个盒子够长；不越出盒子，免得读到后面的数据
+    final data = ByteData.sublistView(
+      await _file.read(math.min(60, end - body)),
+    );
     if (data.lengthInBytes < 1) return 0;
     final matrix = 4 + (data.getUint8(0) == 1 ? 32 : 20) + 16;
     if (data.lengthInBytes < matrix + 8) return 0;

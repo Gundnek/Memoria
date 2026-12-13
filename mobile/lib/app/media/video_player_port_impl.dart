@@ -102,13 +102,14 @@ class VideoPlayerPluginPort implements VideoPlaybackPort {
   static Future<VideoHeader?> _effectiveHeader(String path) async {
     try {
       final header = await readVideoHeader(path);
-      // 平台已经把画面转正：只换算显示宽高，不再要求旋转
-      if (header != null &&
-          header.rotation % 180 != 0 &&
-          !await _textureStaysCoded()) {
-        return (width: header.height, height: header.width, rotation: 0);
-      }
-      return header;
+      if (header == null || await _textureStaysCoded()) return header;
+      // 平台已经把画面转正：不再要求旋转，只把宽高换成显示宽高
+      final turned = header.rotation % 180 == 90;
+      return (
+        width: turned ? header.height : header.width,
+        height: turned ? header.width : header.height,
+        rotation: 0,
+      );
     } catch (_) {
       // 读不出文件头不影响播放，退回插件自己报的尺寸
       return null;

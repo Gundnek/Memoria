@@ -7,11 +7,12 @@ String _formatFileSize(Object? size) {
   return '${(size / (1024 * 1024)).toStringAsFixed(1)} MB';
 }
 
-// 视频卡片按视频自己的比例。竖屏铺满一行，高度跟着比例走；其余最高 480，免得在宽屏上
-// 占满整屏。比 1:3 还长的比例只可能是文件头读坏了，按 1:3 算。
+// 视频卡片按视频自己的比例。手机上（正文宽 500 以内）铺满一行，高度跟着比例走；更宽的
+// 版面（平板、折叠屏）最高 480 并居中，免得一个视频占满整屏。超出 1:3 到 4:1 的比例
+// 只可能是文件头读坏了，按边界算。
 (double, double) _videoCardSize(double available, double aspect) {
-  final ratio = aspect.clamp(1 / 3, 16 / 9);
-  final width = ratio < 1 ? available : math.min(available, 480 * ratio);
+  final ratio = aspect.clamp(1 / 3, 4.0);
+  final width = available > 500 ? math.min(available, 480 * ratio) : available;
   return (width, width / ratio);
 }
 
@@ -265,7 +266,7 @@ class _MediaNodeState extends State<_MediaNode> {
                   left: 0,
                   right: 0,
                   bottom: 0,
-                  child: _videoControls(video),
+                  child: _videoControls(video, cardWidth),
                 ),
             ],
           ),

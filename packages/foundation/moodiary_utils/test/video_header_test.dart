@@ -60,21 +60,23 @@ List<int> _stsd(int width, int height) => _box('stsd', [
   ...List.filled(50, 0),
 ]);
 
+List<int> _mdia({required bool video, List<int>? stsd}) => _box('mdia', [
+  ..._box('mdhd', List.filled(24, 0)),
+  ..._box('hdlr', [
+    ..._u32(0),
+    ..._u32(0),
+    ...(video ? 'vide' : 'soun').codeUnits,
+    ...List.filled(12, 0),
+  ]),
+  ..._box('minf', [
+    ..._box('stbl', [...?stsd, ..._box('stts', List.filled(8, 0))]),
+  ]),
+]);
+
 List<int> _trak({required bool video, List<int>? tkhd, List<int>? stsd}) =>
     _box('trak', [
       if (tkhd != null) ..._box('tkhd', tkhd),
-      ..._box('mdia', [
-        ..._box('mdhd', List.filled(24, 0)),
-        ..._box('hdlr', [
-          ..._u32(0),
-          ..._u32(0),
-          ...(video ? 'vide' : 'soun').codeUnits,
-          ...List.filled(12, 0),
-        ]),
-        ..._box('minf', [
-          ..._box('stbl', [...?stsd, ..._box('stts', List.filled(8, 0))]),
-        ]),
-      ]),
+      ..._mdia(video: video, stsd: stsd),
     ]);
 
 List<int> _moov(List<List<int>> tracks) => _box('moov', [
@@ -209,6 +211,25 @@ void main() {
       final path = await _write(dir, 'notkhd.mp4', [
         ..._ftyp(),
         ..._moov([_trak(video: true, stsd: _stsd(1280, 720))]),
+      ]);
+      expect(await readVideoHeader(path), (
+        width: 1280,
+        height: 720,
+        rotation: 0,
+      ));
+    });
+
+    test('tkhd 比矩阵还短时按不旋转处理，不会读到后面的盒子', () async {
+      final path = await _write(dir, 'shorttkhd.mp4', [
+        ..._ftyp(),
+        ..._moov([
+          _box('trak', [
+            ..._box('tkhd', List.filled(20, 0)),
+            // 紧跟的盒子内容全是 1：越界读的话会被当成矩阵，算出 45° 再凑成 90°
+            ..._box('free', List.filled(64, 1)),
+            ..._mdia(video: true, stsd: _stsd(1280, 720)),
+          ]),
+        ]),
       ]);
       expect(await readVideoHeader(path), (
         width: 1280,
