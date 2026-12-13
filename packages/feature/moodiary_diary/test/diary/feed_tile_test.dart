@@ -81,7 +81,7 @@ void main() {
     expect(find.textContaining('正文在这', findRichText: true), findsOneWidget);
   });
 
-  testWidgets('media reduces the preview from five lines to four', (t) async {
+  testWidgets('preview keeps five lines with or without media', (t) async {
     for (final images in [
       <String>[],
       ['cover.jpg'],
@@ -95,7 +95,7 @@ void main() {
         ),
       );
       final preview = t.widget<DiaryPreviewText>(find.byType(DiaryPreviewText));
-      expect(preview.maxLines, images.isEmpty ? 5 : 4);
+      expect(preview.maxLines, 5);
     }
   });
 
@@ -218,7 +218,7 @@ void main() {
     expect(single.width, closeTo(triple.width, 0.01));
     expect(pair.width, closeTo(triple.width, 0.01));
     expect(single.size, pair.size);
-    expect(single.height, lessThanOrEqualTo(88));
+    expect(single.height, lessThanOrEqualTo(76));
   });
 
   testWidgets('photo-only feed cards use the same grid instead of filling', (
@@ -242,11 +242,11 @@ void main() {
       final cells = find.byType(DiaryMediaCell);
       expect(cells, findsNWidgets(count));
       final first = t.getRect(cells.first);
-      expect(first.width, closeTo((expectedInnerWidth - 8) / 3, 0.01));
-      expect(first.height, lessThanOrEqualTo(88));
+      expect(first.width, closeTo((expectedInnerWidth - 12) / 3, 0.01));
+      expect(first.height, lessThanOrEqualTo(76));
       if (count > 1) {
         final second = t.getRect(cells.at(1));
-        expect(second.left - first.right, closeTo(4, 0.01));
+        expect(second.left - first.right, closeTo(6, 0.01));
         expect(first.size, second.size);
         expect(first.top, second.top);
       }

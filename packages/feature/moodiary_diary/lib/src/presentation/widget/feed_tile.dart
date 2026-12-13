@@ -7,7 +7,7 @@ import 'package:moodiary_diary/src/presentation/widget/diary_tile_frame.dart';
 import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
 
-const double _kGridCellMaxHeight = 88.0;
+const double _kGridCellMaxHeight = 76.0;
 
 class DiaryFeedTile extends StatelessWidget {
   final DiarySummary diary;
@@ -47,7 +47,7 @@ class DiaryFeedTile extends StatelessWidget {
         ? DiaryPreviewText(
             heading: diary.heading,
             body: diary.contentPreview,
-            maxLines: hasMedia ? 4 : 5,
+            maxLines: 5,
           )
         : null;
     // 有文字时选中标记压在首行文字上，纯图卡才压在媒体区上
@@ -106,7 +106,7 @@ class _FeedMedia extends StatelessWidget {
       final width = constraints.maxWidth;
       if (width <= 0) return const SizedBox.shrink();
       // 单张、两张、纯图卡与三张一致：固定三列紧凑格子，不再铺满或挂右侧
-      const gap = 4.0;
+      const gap = 6.0;
       final colWidth = (width - gap * 2) / 3;
       if (colWidth <= 0) return const SizedBox.shrink();
       final cellHeight = math.min(colWidth, _kGridCellMaxHeight);
