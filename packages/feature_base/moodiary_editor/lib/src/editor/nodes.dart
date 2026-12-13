@@ -7,10 +7,11 @@ String _formatFileSize(Object? size) {
   return '${(size / (1024 * 1024)).toStringAsFixed(1)} MB';
 }
 
-// 视频卡片的尺寸：竖屏放进 4:5 的卡片（两侧露出封面），横屏最宽 16:9。
+// 视频卡片按视频自己的比例。竖屏铺满一行，高度跟着比例走；其余最高 480，免得在宽屏上
+// 占满整屏。比 1:3 还长的比例只可能是文件头读坏了，按 1:3 算。
 (double, double) _videoCardSize(double available, double aspect) {
-  final ratio = aspect.clamp(4 / 5, 16 / 9);
-  final width = math.min(available, 480 * ratio);
+  final ratio = aspect.clamp(1 / 3, 16 / 9);
+  final width = ratio < 1 ? available : math.min(available, 480 * ratio);
   return (width, width / ratio);
 }
 

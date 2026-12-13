@@ -114,7 +114,7 @@ Widget _editor(MoodiaryEditorHost host) => ProviderScope(
   ),
 );
 
-/// 竖屏视频立在 4:5 的卡片里：画面是 9:16，高度撑满卡片。
+/// 竖屏视频按自己的比例铺满卡片：卡片和画面都是 9:16，宽度撑满一行。
 void _expectPortrait(WidgetTester tester) {
   final surface = tester.getSize(find.byKey(_surface));
   expect(surface.height / surface.width, closeTo(16 / 9, 1e-6));
@@ -124,7 +124,8 @@ void _expectPortrait(WidgetTester tester) {
         .ancestor(of: find.byKey(_surface), matching: find.byType(ClipRRect))
         .at(0),
   );
-  expect(card.height / card.width, closeTo(5 / 4, 1e-6));
+  expect(card.height / card.width, closeTo(16 / 9, 1e-6));
+  expect(card.width, moreOrLessEquals(surface.width));
   expect(card.height, moreOrLessEquals(surface.height));
 }
 
@@ -151,7 +152,7 @@ void main() {
     expect(host.estimateNodeHeight(node, 300), closeTo(300 * 9 / 16, 1e-9));
     pending.complete(9 / 16);
     await tester.pump();
-    expect(host.estimateNodeHeight(node, 300), closeTo(375, 1e-9));
+    expect(host.estimateNodeHeight(node, 300), closeTo(300 * 16 / 9, 1e-9));
     // 文件头读得出，就不用再去读封面
     expect(probes, 0);
   });
@@ -182,7 +183,7 @@ void main() {
     _expectPortrait(tester);
     final node = host.editor.state.doc.child(0);
     expect(node.type, 'video');
-    expect(host.estimateNodeHeight(node, 300), closeTo(375, 1e-9));
+    expect(host.estimateNodeHeight(node, 300), closeTo(300 * 16 / 9, 1e-9));
     // 文档预探测和播放器初始化要的是同一个值，封面只读一次
     expect(probes, 1);
   });
