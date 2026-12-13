@@ -191,59 +191,37 @@ void main() {
     );
   });
 
-  testWidgets(
-    'feed uses right square thumb for single media and 3-column grid for multi',
-    (t) async {
+  testWidgets('feed media all use the 3-column grid below the preview', (
+    t,
+  ) async {
+    Future<Rect> firstCell(List<String> images) async {
       await t.pumpWidget(
         wrap(
           DiaryFeedTile(
             fields: CardFields.all,
-            diary: diary(images: const ['0.jpg']).copyWith(aspect: 2),
+            diary: diary(images: images),
           ),
         ),
       );
-      final singleCell = find.byType(DiaryMediaCell);
-      final singleRect = t.getRect(singleCell);
-      final previewRect = t.getRect(find.byType(DiaryPreviewText));
-      expect(singleRect.width, closeTo(76, 0.01));
-      expect(singleRect.height, closeTo(76, 0.01));
-      expect(singleRect.left, greaterThan(previewRect.right));
+      final rect = t.getRect(find.byType(DiaryMediaCell).first);
+      expect(
+        rect.top,
+        greaterThan(t.getRect(find.byType(DiaryPreviewText)).bottom),
+      );
+      return rect;
+    }
 
-      for (final count in [2, 3]) {
-        await t.pumpWidget(
-          wrap(
-            DiaryFeedTile(
-              fields: CardFields.all,
-              diary: diary(
-                images: List.generate(count, (index) => '$index.jpg'),
-              ).copyWith(aspect: 2),
-            ),
-          ),
-        );
-        final cells = find.byType(DiaryMediaCell);
-        final first = t.getRect(cells.at(0));
-        final second = t.getRect(cells.at(1));
-        expect(cells, findsNWidgets(count));
-        for (var index = 0; index < count; index++) {
-          final cell = cells.at(index);
-          expect(
-            t.widget<DiaryMediaCell>(cell).width,
-            closeTo(t.getSize(cell).width, 0.01),
-          );
-        }
-        expect(second.left - first.right, closeTo(4, 0.01));
-        expect(first.top, second.top);
-        expect(first.size, second.size);
-        expect(first.height, lessThanOrEqualTo(count == 2 ? 96 : 88));
-        expect(
-          first.top,
-          greaterThan(t.getRect(find.byType(DiaryPreviewText)).bottom),
-        );
-      }
-    },
-  );
+    // 单张不再挂右侧，两张不再半宽铺满：格子与三张等大
+    final single = await firstCell(const ['0.jpg']);
+    final pair = await firstCell(const ['0.jpg', '1.jpg']);
+    final triple = await firstCell(const ['0.jpg', '1.jpg', '2.jpg']);
+    expect(single.width, closeTo(triple.width, 0.01));
+    expect(pair.width, closeTo(triple.width, 0.01));
+    expect(single.size, pair.size);
+    expect(single.height, lessThanOrEqualTo(88));
+  });
 
-  testWidgets('photo-only feed cards fill card width for 1, 2 and 3+ media', (
+  testWidgets('photo-only feed cards use the same grid instead of filling', (
     t,
   ) async {
     for (final count in [1, 2, 3]) {
@@ -254,7 +232,7 @@ void main() {
             diary: diary(
               text: '',
               images: List.generate(count, (index) => '$index.jpg'),
-            ).copyWith(aspect: 0.75),
+            ),
           ),
         ),
       );
@@ -264,20 +242,13 @@ void main() {
       final cells = find.byType(DiaryMediaCell);
       expect(cells, findsNWidgets(count));
       final first = t.getRect(cells.first);
-      if (count == 1) {
-        expect(first.width, closeTo(expectedInnerWidth, 0.01));
-        expect(first.height, lessThanOrEqualTo(176));
-      } else if (count == 2) {
+      expect(first.width, closeTo((expectedInnerWidth - 8) / 3, 0.01));
+      expect(first.height, lessThanOrEqualTo(88));
+      if (count > 1) {
         final second = t.getRect(cells.at(1));
-        expect(second.right - first.left, closeTo(expectedInnerWidth, 0.01));
+        expect(second.left - first.right, closeTo(4, 0.01));
         expect(first.size, second.size);
-        expect(first.height, lessThanOrEqualTo(144));
-      } else {
-        final second = t.getRect(cells.at(1));
-        final third = t.getRect(cells.at(2));
-        expect(second.right - first.left, closeTo(expectedInnerWidth, 0.01));
-        expect(first.bottom, closeTo(third.bottom, 0.01));
-        expect(first.height, lessThanOrEqualTo(156));
+        expect(first.top, second.top);
       }
     }
   });
