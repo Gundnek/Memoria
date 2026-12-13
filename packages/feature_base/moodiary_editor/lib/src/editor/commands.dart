@@ -119,8 +119,10 @@ extension _HostCommands on MoodiaryEditorHost {
           'attrs': {
             'src': name,
             'name': a['displayName'],
-            // 新插入的图片默认 75% 宽（宽度档位之一），不再撑满一行。
-            if (command == EditorCommand.insertImage) 'widthPercent': 75,
+            // 新插入的图片 / 视频默认 75% 宽（宽度档位之一），不再撑满一行。
+            if (command == EditorCommand.insertImage ||
+                command == EditorCommand.insertVideo)
+              'widthPercent': 75,
             if (command == EditorCommand.insertAttachment) ...{
               'mime': a['mime'],
               'size': a['size'],

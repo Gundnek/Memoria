@@ -114,7 +114,7 @@ Widget _editor(MoodiaryEditorHost host) => ProviderScope(
   ),
 );
 
-/// 竖屏视频按自己的比例铺满卡片：卡片和画面都是 9:16，宽度撑满一行。
+/// 竖屏视频按自己的比例铺满卡片：卡片和画面都是 9:16。
 void _expectPortrait(WidgetTester tester) {
   final surface = tester.getSize(find.byKey(_surface));
   expect(surface.height / surface.width, closeTo(16 / 9, 1e-6));
