@@ -62,7 +62,8 @@ class _DiarySection extends StatelessWidget {
       children: [
         SettingListTile(
           title: context.l10n.app.diaryPrefsEditor,
-          leading: _lead(context, LucideIcons.filePenLine),
+          // 沿用最初「日记设置」的图标（d5b7d8b）
+          leading: _lead(context, LucideIcons.fileText),
           trailing: _chevron(context),
           onTap: () => _openSetting(context, const EditorSettingRoute()),
         ),
@@ -136,16 +137,16 @@ class _AppearanceSection extends ConsumerWidget {
       title: context.l10n.app.sectionAppearance,
       children: [
         SettingListTile(
-          title: context.l10n.diary.pageViewModeButton,
-          leading: _lead(context, LucideIcons.layoutList),
-          trailing: _chevron(context),
-          onTap: () => _openSetting(context, const ViewModeRoute()),
-        ),
-        SettingListTile(
           title: context.l10n.app.themeColorTitle,
           leading: _lead(context, LucideIcons.palette),
           trailing: _chevron(context),
           onTap: () => _openSetting(context, const ThemeColorRoute()),
+        ),
+        SettingListTile(
+          title: context.l10n.diary.pageViewModeButton,
+          leading: _lead(context, LucideIcons.layoutList),
+          trailing: _chevron(context),
+          onTap: () => _openSetting(context, const ViewModeRoute()),
         ),
         SettingListTile(
           title: context.l10n.app.fontStyle,
