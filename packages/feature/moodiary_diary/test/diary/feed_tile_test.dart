@@ -81,7 +81,7 @@ void main() {
     expect(find.textContaining('正文在这', findRichText: true), findsOneWidget);
   });
 
-  testWidgets('media reduces the preview from six lines to four', (t) async {
+  testWidgets('media reduces the preview from five lines to four', (t) async {
     for (final images in [
       <String>[],
       ['cover.jpg'],
@@ -95,7 +95,7 @@ void main() {
         ),
       );
       final preview = t.widget<DiaryPreviewText>(find.byType(DiaryPreviewText));
-      expect(preview.maxLines, images.isEmpty ? 6 : 4);
+      expect(preview.maxLines, images.isEmpty ? 5 : 4);
     }
   });
 

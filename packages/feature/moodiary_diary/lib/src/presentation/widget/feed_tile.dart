@@ -53,7 +53,7 @@ class DiaryFeedTile extends StatelessWidget {
         ? DiaryPreviewText(
             heading: diary.heading,
             body: diary.contentPreview,
-            maxLines: hasMedia ? 4 : 6,
+            maxLines: hasMedia ? 4 : 5,
           )
         : null;
     final markOnMedia = hasMedia && (singleWithText || !hasText);
