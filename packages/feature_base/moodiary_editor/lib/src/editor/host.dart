@@ -210,6 +210,9 @@ class MoodiaryEditorHost extends ChangeNotifier {
       _largeDocument = false,
       _protected = false,
       _panelMode = false;
+
+  // 文档装入后光标还没有落点；首次聚焦时放到文末，方便接着往下写。
+  bool _caretUnplaced = true;
   Timer? _countTimer;
   TiptapMetadata? _metadata;
   ft.Node? _metadataDocument;
@@ -309,6 +312,10 @@ class MoodiaryEditorHost extends ChangeNotifier {
   }
 
   void _changed() {
+    if (editor.lastTransaction?.selectionSet ?? false) {
+      // 阅读态的点击落点只是点选复制的副产品，不算放好光标；划出选区算。
+      if (!readOnly || !editor.state.selection.empty) _caretUnplaced = false;
+    }
     final doc = editor.state.doc;
     if (!identical(doc, _lastDocument)) {
       _syncMedia();
@@ -374,7 +381,14 @@ class MoodiaryEditorHost extends ChangeNotifier {
 
   Future<void> focus() async {
     if (readOnly) return;
+    // 先记下再恢复：恢复的 setSelection 也会走 _changed，别把它当成用户落点。
+    final continueAtEnd = _caretUnplaced;
     _restore();
+    if (continueAtEnd) {
+      _caretUnplaced = false;
+      final doc = editor.state.doc;
+      editor.setSelection(ft.Selection.beside(doc, doc.content.size, bias: -1));
+    }
     bodyFocus.requestFocus();
     if (!_panelMode) {
       editorKey.currentState?.requestKeyboard();

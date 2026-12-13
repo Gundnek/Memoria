@@ -306,6 +306,7 @@ extension _HostLoading on MoodiaryEditorHost {
 
   void _installDocument(_LoadedDocument result, {String? contentText}) {
     _protected = result.error != null;
+    _caretUnplaced = true;
     editor.replaceDocument(result.doc);
     _lastDocument = editor.state.doc;
     _indexedImageDoc = editor.state.doc;

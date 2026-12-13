@@ -445,4 +445,89 @@ void main() {
       expect(find.text('Work'), findsOneWidget);
     },
   );
+
+  testWidgets('first focus continues at the end of the opened document', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const SizedBox());
+    final host = MoodiaryEditorHost(MoodiaryEditor(initialContent: _content()));
+    addTearDown(host.dispose);
+    await host.focus();
+    final doc = host.editor.state.doc;
+    expect(
+      host.editor.state.selection,
+      ft.Selection.beside(doc, doc.content.size, bias: -1),
+    );
+    expect(host.editor.state.selection.head, doc.content.size - 1);
+    // 用户点过之后就不再挪动
+    host.editor.setSelection(const ft.TextSelection(3));
+    await host.focus();
+    expect(host.editor.state.selection, const ft.TextSelection(3));
+  });
+
+  testWidgets('first focus lands on an appendable gap after a trailing image', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const SizedBox());
+    final host = MoodiaryEditorHost(
+      MoodiaryEditor(
+        initialContent: jsonEncode({
+          'type': 'doc',
+          'attrs': {'v': 3},
+          'content': [
+            {
+              'type': 'paragraph',
+              'content': [
+                {'type': 'text', 'text': 'text'},
+              ],
+            },
+            {
+              'type': 'image',
+              'attrs': {'src': 'image-test.png', 'name': 'Photo'},
+            },
+          ],
+        }),
+      ),
+    );
+    addTearDown(host.dispose);
+    await host.focus();
+    final selection = host.editor.state.selection;
+    expect(selection, isA<ft.GapSelection>());
+    expect(selection.head, host.editor.state.doc.content.size);
+  });
+
+  testWidgets('a read-mode tap keeps the end default for editing', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const SizedBox());
+    final content = _content();
+    final host = MoodiaryEditorHost(
+      MoodiaryEditor(initialContent: content, readOnly: true),
+    );
+    addTearDown(host.dispose);
+    // 阅读态点正文只是点选复制的副产品，不算放好光标
+    host.editor.setSelection(const ft.TextSelection(3));
+    host.update(MoodiaryEditor(initialContent: content));
+    await host.focus();
+    final doc = host.editor.state.doc;
+    expect(
+      host.editor.state.selection,
+      ft.Selection.beside(doc, doc.content.size, bias: -1),
+    );
+  });
+
+  testWidgets('a range picked in read mode is kept when entering edit', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const SizedBox());
+    final content = _content();
+    final host = MoodiaryEditorHost(
+      MoodiaryEditor(initialContent: content, readOnly: true),
+    );
+    addTearDown(host.dispose);
+    host.editor.setSelection(const ft.TextSelection(3, 6));
+    host.update(MoodiaryEditor(initialContent: content));
+    await host.focus();
+    expect(host.editor.state.selection, const ft.TextSelection(3, 6));
+  });
 }
