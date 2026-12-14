@@ -9,7 +9,8 @@ import 'src/presentation/detail/diary_page.dart';
 import 'src/presentation/graph/diary_ego_graph_page.dart';
 import 'src/presentation/graph/diary_graph_page.dart';
 import 'src/presentation/manager/diary_manager_page.dart';
-import 'src/presentation/map/map_page.dart';
+// 地图功能暂时下线：足迹地图页入口与路由已注释，地图源仍在 map_tile_source.dart。
+// import 'src/presentation/map/map_page.dart';
 import 'src/presentation/mood_insights/mood_insights_page.dart';
 import 'src/presentation/place/place_manager_page.dart';
 import 'src/presentation/recycle/recycle_page.dart';
@@ -69,7 +70,8 @@ List<RouteBase> diaryRoutes() => [
     path: PlaceManagerRoute.path,
     builder: (_, _) => const PlaceManagerPage(),
   ),
-  GoRoute(path: MapRoute.path, builder: (_, _) => const MapPage()),
+  // 地图功能暂时下线：不再注册 /map 路由（MapPage 见 src/presentation/map/map_page.dart）。
+  // GoRoute(path: MapRoute.path, builder: (_, _) => const MapPage()),
   GoRoute(path: CalendarRoute.path, builder: (_, _) => const CalendarPage()),
   GoRoute(
     path: DiaryManagerRoute.path,

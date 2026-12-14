@@ -380,9 +380,10 @@ class _RecallGrid extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: _RecallTile(
-                icon: LucideIcons.map,
-                label: l10n.app.mapTitle,
-                onTap: () => const MapRoute().push(context),
+                // 地图（足迹）入口暂时下线，原位置换成心情洞察。
+                icon: LucideIcons.smile,
+                label: l10n.app.meMood,
+                onTap: () => const MoodInsightsRoute().push(context),
               ),
             ),
           ],

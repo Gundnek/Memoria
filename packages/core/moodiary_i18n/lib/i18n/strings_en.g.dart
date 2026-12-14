@@ -189,6 +189,7 @@ class _Translations$app$en extends Translations$app$zh {
 	@override String get meSectionRecall => 'Revisit';
 	@override String get meSectionManage => 'Manage';
 	@override String get meCalendar => 'Calendar';
+	@override String get meMood => 'Mood';
 	@override String get sectionDiary => 'Features';
 	@override String get sectionAi => 'AI';
 	@override String get assistantEntry => 'AI assistant';

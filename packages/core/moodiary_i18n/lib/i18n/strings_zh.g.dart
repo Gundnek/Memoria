@@ -454,6 +454,9 @@ class Translations$app$zh {
 	/// zh: '日历'
 	String get meCalendar => '日历';
 
+	/// zh: '心情'
+	String get meMood => '心情';
+
 	/// zh: '功能'
 	String get sectionDiary => '功能';
 
