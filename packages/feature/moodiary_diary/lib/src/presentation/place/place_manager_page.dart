@@ -4,6 +4,7 @@ import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_data/moodiary_data.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_models/moodiary_models.dart';
+import 'package:moodiary_router/moodiary_router.dart';
 
 import '../widget/manager_search_field.dart';
 import 'place_diaries_sheet.dart';
@@ -41,6 +42,13 @@ class _PlaceManagerPageState extends ConsumerState<PlaceManagerPage> {
                 : l10n.diary.placeManagerTitle,
           ),
           actions: [
+            // 聚合入口：常用地点管理页直通足迹地图（原回顾网格的足迹入口移到这里）。
+            if (!_selecting)
+              IconButton(
+                tooltip: l10n.diary.mapTitle,
+                onPressed: () => const MapRoute().push(context),
+                icon: const Icon(LucideIcons.map),
+              ),
             if (_selecting) ...[
               TextButton(
                 onPressed: _selected.length >= 2 ? _onMerge : null,

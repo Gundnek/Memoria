@@ -6,7 +6,8 @@ import 'package:moodiary_router/moodiary_router.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
 import 'package:mui/mui.dart';
 
-import 'mood_insights_card.dart';
+// 心情洞察卡片暂时隐藏（纯 UI 调整，功能代码保留）：入口改由回顾网格「心情」格承担。
+// import 'mood_insights_card.dart';
 
 class MePage extends ConsumerStatefulWidget {
   const MePage({super.key});
@@ -43,16 +44,18 @@ class _MePageState extends ConsumerState<MePage> with RouteAware {
 
   void _refresh() {
     ref.read(dashboardControllerProvider.notifier).refreshIfStale();
-    ref.read(moodInsightsControllerProvider.notifier).refreshIfStale();
+    // 心情洞察卡片隐藏后无需在回到本页时刷新它（心情洞察页打开时自会加载）。
+    // ref.read(moodInsightsControllerProvider.notifier).refreshIfStale();
   }
 
   @override
   Widget build(BuildContext context) {
     final stats = ref.watch(dashboardControllerProvider).value;
     final catalog = ref.watch(tagCatalogProvider);
-    final moodState = ref.watch(moodInsightsControllerProvider);
-    final moods = moodState.value;
-    final moodLoading = moodState.isLoading;
+    // 心情洞察卡片暂时隐藏。
+    // final moodState = ref.watch(moodInsightsControllerProvider);
+    // final moods = moodState.value;
+    // final moodLoading = moodState.isLoading;
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.app.meTitle)),
       body: ListView(
@@ -70,28 +73,29 @@ class _MePageState extends ConsumerState<MePage> with RouteAware {
                 setState(() => _selectedDay = day == _selectedDay ? null : day),
           ),
           const SizedBox(height: 12),
-          if (moodLoading || moods != null) ...[
-            MDelayedLoading(
-              loading: moods == null,
-              builder: (context, showLoading) {
-                if (moods != null) return MoodInsightsCard(data: moods);
-                if (showLoading) {
-                  return MSkeleton(
-                    enabled: true,
-                    child: MoodInsightsCard.placeholder(),
-                  );
-                }
-                return Visibility(
-                  visible: false,
-                  maintainState: true,
-                  maintainAnimation: true,
-                  maintainSize: true,
-                  child: MoodInsightsCard.placeholder(),
-                );
-              },
-            ),
-            const SizedBox(height: 12),
-          ],
+          // 心情洞察卡片暂时隐藏（原 MoodInsightsCard：骨架屏 + 月均值卡片）。
+          // if (moodLoading || moods != null) ...[
+          //   MDelayedLoading(
+          //     loading: moods == null,
+          //     builder: (context, showLoading) {
+          //       if (moods != null) return MoodInsightsCard(data: moods);
+          //       if (showLoading) {
+          //         return MSkeleton(
+          //           enabled: true,
+          //           child: MoodInsightsCard.placeholder(),
+          //         );
+          //       }
+          //       return Visibility(
+          //         visible: false,
+          //         maintainState: true,
+          //         maintainAnimation: true,
+          //         maintainSize: true,
+          //         child: MoodInsightsCard.placeholder(),
+          //       );
+          //     },
+          //   ),
+          //   const SizedBox(height: 12),
+          // ],
           _StatRow(stats: stats),
           const SizedBox(height: 16),
           _SectionLabel(context.l10n.app.meSectionRecall),
@@ -380,9 +384,10 @@ class _RecallGrid extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: _RecallTile(
-                icon: LucideIcons.map,
-                label: l10n.app.mapTitle,
-                onTap: () => const MapRoute().push(context),
+                // 足迹入口移入「常用地点」聚合（地点管理页右上角地图按钮），此格让给心情洞察。
+                icon: LucideIcons.smile,
+                label: l10n.app.meMood,
+                onTap: () => const MoodInsightsRoute().push(context),
               ),
             ),
           ],
