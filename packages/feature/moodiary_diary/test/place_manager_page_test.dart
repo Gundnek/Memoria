@@ -47,6 +47,9 @@ void main() {
     addTearDown(KVStore.resetForTesting);
     SecureKVStore.installForTesting(MemorySecureKVStorage());
     addTearDown(SecureKVStore.resetForTesting);
+    // 页面聚合了地图卡：测试里切到天地图且不配 key，让地图退化为封面，
+    // 既不发网络请求也不会触发瓦片错误 toast。
+    MoodiaryKVs.mapTileSource.set('tianditu');
     stub = StubPlaceController(places);
   });
 

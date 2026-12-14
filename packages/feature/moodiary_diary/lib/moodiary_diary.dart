@@ -9,7 +9,6 @@ import 'src/presentation/detail/diary_page.dart';
 import 'src/presentation/graph/diary_ego_graph_page.dart';
 import 'src/presentation/graph/diary_graph_page.dart';
 import 'src/presentation/manager/diary_manager_page.dart';
-import 'src/presentation/map/map_page.dart';
 import 'src/presentation/mood_insights/mood_insights_page.dart';
 import 'src/presentation/place/place_manager_page.dart';
 import 'src/presentation/recycle/recycle_page.dart';
@@ -69,7 +68,7 @@ List<RouteBase> diaryRoutes() => [
     path: PlaceManagerRoute.path,
     builder: (_, _) => const PlaceManagerPage(),
   ),
-  GoRoute(path: MapRoute.path, builder: (_, _) => const MapPage()),
+  // 地图已深度聚合进常用地点页（PlaceManagerPage），/map 路由随之退役。
   GoRoute(path: CalendarRoute.path, builder: (_, _) => const CalendarPage()),
   GoRoute(
     path: DiaryManagerRoute.path,

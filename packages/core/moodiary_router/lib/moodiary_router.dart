@@ -133,12 +133,6 @@ class PlaceManagerRoute extends MoodiaryRouteBase {
   const PlaceManagerRoute() : super(path);
 }
 
-class MapRoute extends MoodiaryRouteBase {
-  static const String path = '/map';
-
-  const MapRoute() : super(path);
-}
-
 class MediaRoute extends MoodiaryRouteBase {
   static const String path = '/media';
 
