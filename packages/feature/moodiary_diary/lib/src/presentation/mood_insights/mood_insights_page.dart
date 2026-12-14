@@ -11,6 +11,7 @@ import 'package:moodiary_logging/moodiary_logging.dart';
 import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_router/moodiary_router.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../widget/diary_entry_tile.dart';
 import '../widget/today_glyph.dart';
@@ -18,6 +19,67 @@ import 'mood_calendar.dart';
 import 'mood_patterns.dart';
 import 'mood_period_header.dart';
 import 'mood_period_picker.dart';
+
+part 'mood_insights_page.g.dart';
+
+/// 洞察数据缓存：记住最近一次计算结果（含期间键）。有意的 keepAlive 例外：
+/// 进页先用缓存直接显示、后台静默刷新（_load 每次算完都会 put）；
+/// 启动预热见 mobile 的 runStartupMaintenance，常驻代价是一份期间摘要。
+@Riverpod(keepAlive: true)
+class MoodInsightsCache extends _$MoodInsightsCache {
+  @override
+  Future<MoodInsightsData?> build() async {
+    // 预热默认视图（本月）；失败不致命，进页走正常加载。
+    try {
+      return await _loadInsights(
+        ref.read(moodInsightsRepositoryProvider),
+        MoodInsightsScope.month,
+        moodDayKey(clock.now()),
+      );
+    } catch (error, stack) {
+      logger.e('mood insights warm-up failed', error: error, stackTrace: stack);
+      return null;
+    }
+  }
+
+  void put(MoodInsightsData data) => state = AsyncData(data);
+}
+
+Future<MoodInsightsData> _loadInsights(
+  MoodInsightsRepository repository,
+  MoodInsightsScope scope,
+  DateTime anchor,
+) async {
+  final bounds = moodPeriodBounds(anchor, scope);
+  final previous = moodPeriodBounds(moodDayOffset(bounds.start, -1), scope);
+  final patternStart = scope == .month
+      ? moodDayOffset(bounds.end, -90)
+      : bounds.start;
+  final start = patternStart.isBefore(previous.start)
+      ? patternStart
+      : previous.start;
+  try {
+    final rows = await repository.entries(start, bounds.end);
+    List<MoodInsightEntry> between(DateTime from, DateTime to) =>
+        rows.where((e) {
+          final day = moodDayKey(e.time);
+          return !day.isBefore(from) && day.isBefore(to);
+        }).toList();
+    final periodRows = between(bounds.start, bounds.end);
+    return MoodInsightsData(
+      scope: scope,
+      start: bounds.start,
+      end: bounds.end,
+      rows: periodRows,
+      summary: summarizeMood(periodRows),
+      previous: summarizeMood(between(previous.start, previous.end)),
+      weekdays: moodWeekdayAverages(rows, start: patternStart, end: bounds.end),
+    );
+  } catch (e, s) {
+    logger.e('Mood insights load failed', error: e, stackTrace: s);
+    rethrow;
+  }
+}
 
 class MoodInsightsPage extends ConsumerStatefulWidget {
   const MoodInsightsPage({super.key});
@@ -35,14 +97,29 @@ class _MoodInsightsPageState extends ConsumerState<MoodInsightsPage>
   DateTime _anchor = moodDayKey(clock.now());
   DateTime? _selected;
   late final _repository = ref.read(moodInsightsRepositoryProvider);
-  late Future<_InsightsData> _future;
+  late Future<MoodInsightsData> _future;
   StreamSubscription<DiaryEvent>? _subscription;
   Timer? _debounce;
 
   @override
   void initState() {
     super.initState();
-    _future = _load();
+    final bounds = moodPeriodBounds(_anchor, _scope);
+    final cached = ref.read(moodInsightsCacheProvider).value;
+    final hit =
+        cached != null &&
+        cached.scope == _scope &&
+        cached.start == bounds.start;
+    _future = hit ? Future.value(cached) : _load();
+    if (hit) {
+      // 命中缓存先直接显示；后台刷一遍最新数据，算完无感替换
+      unawaited(
+        _load().then((data) {
+          if (!mounted) return;
+          setState(() => _future = Future.value(data));
+        }, onError: (Object _, StackTrace _) {}),
+      );
+    }
     _subscription = ref.read(diaryRepositoryProvider).diaryEvents.listen((_) {
       _debounce?.cancel();
       _debounce = Timer(const Duration(milliseconds: 200), _refresh);
@@ -75,41 +152,10 @@ class _MoodInsightsPageState extends ConsumerState<MoodInsightsPage>
     }
   }
 
-  Future<_InsightsData> _load() async {
-    final scope = _scope;
-    final bounds = moodPeriodBounds(_anchor, scope);
-    final previous = moodPeriodBounds(moodDayOffset(bounds.start, -1), scope);
-    final patternStart = scope == .month
-        ? moodDayOffset(bounds.end, -90)
-        : bounds.start;
-    final start = patternStart.isBefore(previous.start)
-        ? patternStart
-        : previous.start;
-    try {
-      final rows = await _repository.entries(start, bounds.end);
-      List<MoodInsightEntry> between(DateTime from, DateTime to) =>
-          rows.where((e) {
-            final day = moodDayKey(e.time);
-            return !day.isBefore(from) && day.isBefore(to);
-          }).toList();
-      final periodRows = between(bounds.start, bounds.end);
-      return _InsightsData(
-        scope: scope,
-        start: bounds.start,
-        end: bounds.end,
-        rows: periodRows,
-        summary: summarizeMood(periodRows),
-        previous: summarizeMood(between(previous.start, previous.end)),
-        weekdays: moodWeekdayAverages(
-          rows,
-          start: patternStart,
-          end: bounds.end,
-        ),
-      );
-    } catch (e, s) {
-      logger.e('Mood insights load failed', error: e, stackTrace: s);
-      rethrow;
-    }
+  Future<MoodInsightsData> _load() async {
+    final data = await _loadInsights(_repository, _scope, _anchor);
+    ref.read(moodInsightsCacheProvider.notifier).put(data);
+    return data;
   }
 
   void _jump(DateTime anchor, {MoodInsightsScope? scope}) {
@@ -187,7 +233,7 @@ class _MoodInsightsPageState extends ConsumerState<MoodInsightsPage>
               onPickPeriod: _pickPeriod,
               onChanged: _changeScope,
             ),
-            FutureBuilder<_InsightsData>(
+            FutureBuilder<MoodInsightsData>(
               future: _future,
               builder: (context, snapshot) {
                 final loading = snapshot.connectionState != .done;
@@ -212,7 +258,7 @@ class _MoodInsightsPageState extends ConsumerState<MoodInsightsPage>
                       return const SizedBox.shrink();
                     }
                     final data = showLoading
-                        ? _InsightsData.placeholder(
+                        ? MoodInsightsData.placeholder(
                             _scope,
                             bounds.start,
                             bounds.end,
@@ -310,7 +356,7 @@ class _MoodInsightsPageState extends ConsumerState<MoodInsightsPage>
     );
   }
 
-  Widget _trend(_InsightsData data, DateTime start, DateTime end) {
+  Widget _trend(MoodInsightsData data, DateTime start, DateTime end) {
     final List<DateTime> dates;
     final List<double?> values;
     final List<(int, String)> labels;
@@ -358,7 +404,7 @@ class _MoodInsightsPageState extends ConsumerState<MoodInsightsPage>
     );
   }
 
-  Widget _dayFooter(_InsightsData data) {
+  Widget _dayFooter(MoodInsightsData data) {
     final day = _selected;
     final info = data.summary.days[day];
     // 固定行高：选中日期后出现的「查看」按钮不撑高卡片
@@ -494,7 +540,7 @@ class _MoodInsightsPageState extends ConsumerState<MoodInsightsPage>
   }
 }
 
-class _InsightsData {
+class MoodInsightsData {
   final MoodInsightsScope scope;
   final DateTime start;
   final DateTime end;
@@ -502,7 +548,7 @@ class _InsightsData {
   final MoodInsightsSummary summary;
   final MoodInsightsSummary previous;
   final List<double?> weekdays;
-  const _InsightsData({
+  const MoodInsightsData({
     required this.scope,
     required this.start,
     required this.end,
@@ -512,7 +558,7 @@ class _InsightsData {
     required this.weekdays,
   });
 
-  factory _InsightsData.placeholder(
+  factory MoodInsightsData.placeholder(
     MoodInsightsScope scope,
     DateTime start,
     DateTime end,
@@ -530,7 +576,7 @@ class _InsightsData {
           ),
     ];
     final summary = summarizeMood(rows);
-    return _InsightsData(
+    return MoodInsightsData(
       scope: scope,
       start: start,
       end: end,
@@ -581,7 +627,7 @@ class _Block extends StatelessWidget {
 }
 
 class _Summary extends StatelessWidget {
-  final _InsightsData data;
+  final MoodInsightsData data;
   final MoodInsightsScope scope;
   const _Summary({required this.data, required this.scope});
   @override

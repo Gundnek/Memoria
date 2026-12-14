@@ -51,7 +51,7 @@ final class DiaryControllerProvider
   }
 }
 
-String _$diaryControllerHash() => r'17da6c71cf085785f4a1bb4dfe542ad1a0e95d18';
+String _$diaryControllerHash() => r'43914accd51a447971217ffd1ff591908719692e';
 
 final class DiaryControllerFamily extends $Family
     with

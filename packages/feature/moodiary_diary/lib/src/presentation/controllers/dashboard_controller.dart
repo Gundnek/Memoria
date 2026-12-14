@@ -7,7 +7,10 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'dashboard_controller.freezed.dart';
 part 'dashboard_controller.g.dart';
 
-@riverpod
+/// 仪表盘统计（我的页 + 日历页共用）。有意的 keepAlive 例外：跨打开缓存
+/// 让日历/我的直接显示（启动预热见 mobile 的 runStartupMaintenance）；
+/// 增删改由下方事件监听置 stale，me 页激活时 `refreshIfStale` 拉平。
+@Riverpod(keepAlive: true)
 class DashboardController extends _$DashboardController {
   late TagRepository _tags;
   bool _stale = false;

@@ -6,7 +6,11 @@ import 'package:flutter/widgets.dart';
 import 'package:moodiary_components/moodiary_components.dart'
     show LegacyMoodSceneLabel;
 import 'package:moodiary_data/moodiary_data.dart';
-import 'package:moodiary_diary/moodiary_diary.dart' show diaryGraphProvider;
+import 'package:moodiary_diary/moodiary_diary.dart'
+    show
+        dashboardControllerProvider,
+        diaryGraphProvider,
+        moodInsightsCacheProvider;
 import 'package:moodiary_files/moodiary_files.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_logging/moodiary_logging.dart';
@@ -87,6 +91,9 @@ void runStartupMaintenance(Ref ref) {
     for (final type in MediaType.values) {
       ref.read(mediaItemsProvider(type: type).future).ignore();
     }
+    // 预热仪表盘（日历/我的统计）与心情洞察默认视图：进页直接显示
+    ref.read(dashboardControllerProvider.future).ignore();
+    ref.read(moodInsightsCacheProvider.future).ignore();
     if (!Platform.isAndroid) return;
     await ref.read(mcpKeepAliveProvider).restore();
     await ref.read(mcpServiceProvider).restore();
