@@ -800,8 +800,6 @@ class _DiaryPageState extends ConsumerState<DiaryPage>
           if (i > 0) Text(' · ', style: typo.bodySmall.outline),
           seg,
         ],
-        const Spacer(),
-        _saveSeg(),
       ],
     );
   }
@@ -818,43 +816,6 @@ class _DiaryPageState extends ConsumerState<DiaryPage>
         ),
       ],
     );
-  }
-
-  Widget _saveSeg() {
-    final typo = context.theme.typography;
-    switch (_saveStatus) {
-      case 'saving':
-        return Row(
-          mainAxisSize: .min,
-          children: [
-            const SizedBox(
-              width: 11,
-              height: 11,
-              child: CircularProgressIndicator(strokeWidth: 1.6),
-            ),
-            const SizedBox(width: 4),
-            Text(context.l10n.diary.saving, style: typo.bodySmall.outline),
-          ],
-        );
-      case 'saved':
-        return _pillSeg(
-          LucideIcons.circleCheck,
-          context.l10n.diary.saved,
-          typo.bodySmall.primary,
-        );
-      case 'failed':
-        return _pillSeg(
-          LucideIcons.circleAlert,
-          context.l10n.diary.unsaved,
-          typo.bodySmall.error,
-        );
-      default:
-        return _pillSeg(
-          LucideIcons.cloudCheck,
-          context.l10n.diary.autoSaved,
-          typo.bodySmall.onSurfaceVariant,
-        );
-    }
   }
 
   void _enterEdit() {

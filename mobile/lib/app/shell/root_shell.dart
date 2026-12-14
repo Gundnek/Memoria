@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show SystemNavigator;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:moodiary_assistant/moodiary_assistant.dart'
     show AssistantSessionListPage;
@@ -118,6 +119,11 @@ class _MobileRootShellState extends ConsumerState<MobileRootShell> {
       extendBody: true,
       drawer: drawerUsable ? const CategoryDrawer() : null,
       drawerEnableOpenDragGesture: drawerUsable,
+      // 首页是根路由，侧边栏的 local history 展开不会触发框架上报 canHandlePop；
+      // manifest 开了 enableOnBackInvokedCallback，无人接管返回时系统会直接把
+      // Activity 退到后台。展开期间显式接管返回，收起后归还给系统。
+      onDrawerChanged: (isOpen) =>
+          SystemNavigator.setFrameworkHandlesBack(isOpen),
       body: MLazyIndexedStack(index: tab.index, children: _pages),
       bottomNavigationBar: MGlassNavBar(
         selectedIndex: tabs.indexOf(tab),

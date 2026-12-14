@@ -29,14 +29,9 @@ class _CategoryDrawerState extends ConsumerState<CategoryDrawer> {
   }
 
   Future<void> _open(MoodiaryRouteBase route) async {
-    // 收起侧边栏进面板；返回时要恢复的正是这个展开状态，先抓住 Scaffold
-    final scaffold = Scaffold.of(context);
-    Navigator.of(context).pop();
-    // 面板里点条目跳走会带回 pop 结果（见 popHomeFromManagerPanel），
-    // 那是跳转、不是返回；纯返回才回到进入面板前的侧边栏状态
-    final jumped = await route.push<bool>(context);
-    if (jumped == true) return;
-    if (scaffold.mounted) scaffold.openDrawer();
+    // 侧边栏不收起，直接压在面板路由下面：返回时它还在原位，
+    // 不会再出现「先露出收起的首页、再把侧边栏打开」的两段式动画
+    await route.push(context);
   }
 
   @override

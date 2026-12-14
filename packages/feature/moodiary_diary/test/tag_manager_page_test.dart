@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moodiary_data/moodiary_data.dart';
 import 'package:moodiary_diary/moodiary_diary.dart';
+import 'package:moodiary_diary/src/presentation/tag/tag_manager_page.dart';
+import 'package:moodiary_diary/src/presentation/widget/diary_entry_tile.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_router/moodiary_router.dart';
@@ -51,7 +53,16 @@ void main() {
             ),
           ),
         ),
-        ...diaryRoutes(),
+        GoRoute(
+          path: TagManagerRoute.path,
+          builder: (_, _) => const TagManagerPage(),
+        ),
+        // 轻量的日记详情替身：只报告路由参数，不搭完整 DiaryPage 环境
+        GoRoute(
+          path: DiaryRoute.path,
+          builder: (context, state) =>
+              Scaffold(body: Text('diary:${state.params['diary_id']}')),
+        ),
       ],
     );
     addTearDown(router.dispose);
@@ -77,7 +88,8 @@ void main() {
     await tester.tap(drawer ? find.byTooltip('管理标签') : find.text('home'));
     await tester.pumpAndSettle();
     expect(find.text('标签管理'), findsOneWidget);
-    expect(key.currentState!.isDrawerOpen, isFalse);
+    // 从侧边栏进面板时侧边栏不收起；从首页按钮进则它本来就没开
+    expect(key.currentState!.isDrawerOpen, drawer);
     return ProviderScope.containerOf(
       tester.element(find.byType(MaterialApp)),
       listen: false,
@@ -114,12 +126,13 @@ void main() {
         Diary.empty(type: .tiptap).copyWith(
           id: id,
           tagIds: tagIds,
+          contentText: id,
           time: DateTime(2026, 9, day).toUtc(),
         ),
         index: .skip,
       );
 
-  testWidgets('catalog order, subtitles, search, and selecting a tag', (
+  testWidgets('catalog order, subtitles, search, and tapping a tag', (
     tester,
   ) async {
     final ids = await tags.ensureTags([
@@ -147,17 +160,25 @@ void main() {
     await tester.enterText(search, ' fRE ');
     await tester.pump();
     expect(find.byType(ListTile), findsOneWidget);
-    container.read(diarySelectionProvider.notifier).enter('one');
     await tester.tap(find.text('Frequent'));
     await tester.pumpAndSettle();
-    expect(find.text('home'), findsOneWidget);
-    // 点条目是跳转、不是返回：侧边栏保持收起（管理入口随抽屉一起不在树上）
-    expect(find.byTooltip('管理标签'), findsNothing);
-    expect(
-      container.read(homeDiaryFilterProvider),
-      const DiaryFilter.tag('Frequent'),
-    );
-    expect(container.read(diarySelectionProvider), isEmpty);
+    // 点条目弹出该标签的日记列表弹窗，而不是跳回首页筛选
+    expect(find.byType(DiaryEntryTile), findsNWidgets(2));
+    expect(find.text('2 篇 · 2026.09'), findsOneWidget);
+    expect(find.text('标签管理'), findsOneWidget);
+    expect(container.read(homeDiaryFilterProvider), const DiaryFilter.all());
+    // 弹窗里点条目打开日记详情
+    await tester.tap(find.text('one'));
+    await tester.pumpAndSettle();
+    expect(find.text('diary:one'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(DiaryEntryTile), findsNWidgets(2));
+    // 返回关闭弹窗，回到标签管理
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(DiaryEntryTile), findsNothing);
+    expect(find.text('标签管理'), findsOneWidget);
   });
 
   testWidgets(

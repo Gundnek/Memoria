@@ -8,7 +8,7 @@ import 'package:mui/mui.dart';
 import '../support/pump.dart';
 
 void main() {
-  testWidgets('drawer entries close the drawer and open their routes', (
+  testWidgets('drawer entries open their routes with the drawer still open', (
     tester,
   ) async {
     final key = GlobalKey<ScaffoldState>();
@@ -60,15 +60,15 @@ void main() {
       await tester.tap(entry);
       await tester.pumpAndSettle();
       expect(find.text(route.location), findsOneWidget);
-      expect(key.currentState!.isDrawerOpen, isFalse);
+      // 侧边栏不收起，直接压在面板路由下面
+      expect(key.currentState!.isDrawerOpen, isTrue);
       router.pop();
       await tester.pumpAndSettle();
+      expect(key.currentState!.isDrawerOpen, isTrue);
     }
   });
 
-  testWidgets('plain back restores the drawer, jump results keep it closed', (
-    tester,
-  ) async {
+  testWidgets('back from the manager leaves the drawer open', (tester) async {
     final key = GlobalKey<ScaffoldState>();
     final router = GoRouter(
       routes: [
@@ -115,22 +115,14 @@ void main() {
       await tester.ensureVisible(entry);
       await tester.tap(entry);
       await tester.pumpAndSettle();
-      expect(key.currentState!.isDrawerOpen, isFalse);
+      // 面板压在侧边栏上面，侧边栏全程保持展开
+      expect(key.currentState!.isDrawerOpen, isTrue);
 
-      // 左上角返回：回到进入面板前的侧边栏状态
+      // 返回：不用再展开一次，落地就是已经打开侧边栏的首页
       router.pop();
       await tester.pumpAndSettle();
       expect(find.text(route.location), findsNothing);
       expect(key.currentState!.isDrawerOpen, isTrue);
-
-      // 面板里点条目跳走（pop 带结果）：侧边栏保持收起
-      await tester.ensureVisible(entry);
-      await tester.tap(entry);
-      await tester.pumpAndSettle();
-      router.pop(true);
-      await tester.pumpAndSettle();
-      expect(find.text(route.location), findsNothing);
-      expect(key.currentState!.isDrawerOpen, isFalse);
     }
   });
 }

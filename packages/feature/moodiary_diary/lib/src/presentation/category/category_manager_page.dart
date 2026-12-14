@@ -6,10 +6,7 @@ import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_storage/moodiary_storage.dart';
 
-import '../controllers/diary_filter.dart';
-import '../controllers/diary_selection.dart';
-import '../controllers/home_tab.dart';
-import '../widget/diary_nav.dart';
+import '../widget/filtered_diaries_sheet.dart';
 import '../widget/manager_search_field.dart';
 
 class CategoryManagerPage extends ConsumerStatefulWidget {
@@ -144,12 +141,9 @@ class _CategoryManagerPageState extends ConsumerState<CategoryManagerPage> {
     );
   }
 
-  /// 点卡片：首页按该分类筛选并回到日记 tab。
+  /// 点卡片：弹出该分类下的日记列表。
   void _openCategory(Category category) {
-    ref.read(homeDiaryFilterProvider.notifier).select(.category(category.id));
-    ref.read(diarySelectionProvider.notifier).clear();
-    ref.read(homeTabProvider.notifier).select(0);
-    popHomeFromManagerPanel(context);
+    showCategoryDiariesSheet(context, category: category);
   }
 
   void _onReorder(List<Category> ordered, int oldIndex, int newIndex) {

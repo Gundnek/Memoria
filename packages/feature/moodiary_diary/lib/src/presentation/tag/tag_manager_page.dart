@@ -7,9 +7,7 @@ import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
 
 import '../controllers/diary_filter.dart';
-import '../controllers/diary_selection.dart';
-import '../controllers/home_tab.dart';
-import '../widget/diary_nav.dart';
+import '../widget/filtered_diaries_sheet.dart';
 import '../widget/manager_search_field.dart';
 
 class TagManagerPage extends ConsumerStatefulWidget {
@@ -120,11 +118,8 @@ class _TagManagerPageState extends ConsumerState<TagManagerPage> {
               date: TimeFormat.monthDay(tag.lastUsed!, locale: locale),
             ),
       onTap: () {
-        // 点标签：首页按该标签筛选并回到日记 tab（与分类管理一致）
-        ref.read(homeDiaryFilterProvider.notifier).select(.tag(tag.name));
-        ref.read(diarySelectionProvider.notifier).clear();
-        ref.read(homeTabProvider.notifier).select(0);
-        popHomeFromManagerPanel(context);
+        // 点标签：弹出该标签下的日记列表（与分类管理一致）
+        showTagDiariesSheet(context, tagName: tag.name);
       },
       entries: [
         MMenuEntry(
