@@ -1,20 +1,19 @@
-// 地图功能暂时下线：地图选点块已注释，地点坐标只能来自 GPS 定位（无法手动拖图选点）。
-// import 'dart:math' as math;
+import 'dart:math' as math;
 
-// import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-// import 'package:latlong2/latlong.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_data/moodiary_data.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_logging/moodiary_logging.dart';
 import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_platform/moodiary_platform.dart';
-// import 'package:moodiary_storage/moodiary_storage.dart';
+import 'package:moodiary_storage/moodiary_storage.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
 
-// import '../map/map_tile_source.dart';
-// import '../map/map_tiles.dart';
+import '../map/map_tile_source.dart';
+import '../map/map_tiles.dart';
 
 const List<String> kPlaceIcons = [
   'house',
@@ -173,8 +172,7 @@ Future<Place?> showPlaceEditor(
   return place;
 }
 
-// 地图功能暂时下线。
-// const double _kEditorZoom = 16;
+const double _kEditorZoom = 16;
 
 class _PlaceDraft {
   String name;
@@ -204,12 +202,11 @@ class _PlaceEditorSheet extends ConsumerStatefulWidget {
 
 class _PlaceEditorSheetState extends ConsumerState<_PlaceEditorSheet> {
   late final _controller = TextEditingController(text: widget.draft.name);
-  // 地图功能暂时下线。
-  // final _map = MapController();
+  final _map = MapController();
 
   bool _edited = false;
   bool _locating = false;
-  // bool _mapReady = false;
+  bool _mapReady = false;
 
   _PlaceDraft get _draft => widget.draft;
 
@@ -225,7 +222,7 @@ class _PlaceEditorSheetState extends ConsumerState<_PlaceEditorSheet> {
   @override
   void dispose() {
     _controller.dispose();
-    // _map.dispose();
+    _map.dispose();
     super.dispose();
   }
 
@@ -249,28 +246,27 @@ class _PlaceEditorSheetState extends ConsumerState<_PlaceEditorSheet> {
       toast.error(message: _failureMessage(failure));
       return false;
     }
-    // _moveMap();
+    _moveMap();
     return true;
   }
 
-  // 地图功能暂时下线：地图回调与手动选点（拖图改坐标）一并注释。
-  // void _moveMap() {
-  //   final lat = _draft.latitude;
-  //   final lon = _draft.longitude;
-  //   if (!_mapReady || lat == null || lon == null) return;
-  //   _map.move(LatLng(lat, lon), math.max(_map.camera.zoom, _kEditorZoom));
-  // }
+  void _moveMap() {
+    final lat = _draft.latitude;
+    final lon = _draft.longitude;
+    if (!_mapReady || lat == null || lon == null) return;
+    _map.move(LatLng(lat, lon), math.max(_map.camera.zoom, _kEditorZoom));
+  }
 
-  // void _onMapReady() {
-  //   _mapReady = true;
-  //   _moveMap();
-  // }
+  void _onMapReady() {
+    _mapReady = true;
+    _moveMap();
+  }
 
-  // void _onPositionChanged(MapCamera camera, bool hasGesture) {
-  //   if (!hasGesture) return;
-  //   _draft.latitude = camera.center.latitude;
-  //   _draft.longitude = camera.center.longitude;
-  // }
+  void _onPositionChanged(MapCamera camera, bool hasGesture) {
+    if (!hasGesture) return;
+    _draft.latitude = camera.center.latitude;
+    _draft.longitude = camera.center.longitude;
+  }
 
   Future<bool> _submit() async {
     if (_draft.name.trim().isEmpty) {
@@ -294,15 +290,14 @@ class _PlaceEditorSheetState extends ConsumerState<_PlaceEditorSheet> {
     final theme = context.theme;
     final colors = theme.colors;
     final l10n = context.l10n;
-    // 地图功能暂时下线。
-    // final source = MapTileSource.of(MoodiaryKVs.mapTileSource.get()!);
-    // final tiandituKey =
-    //     ref.watch(secretKvProvider(MoodiarySecureKVs.tiandituKey)).value ?? '';
-    // final showMap = mapAvailable(source, tiandituKey);
-    // final others = <Place>[
-    //   for (final p in ref.watch(placeControllerProvider).value ?? const [])
-    //     if (p.id != widget.existing?.id) p,
-    // ];
+    final source = MapTileSource.of(MoodiaryKVs.mapTileSource.get()!);
+    final tiandituKey =
+        ref.watch(secretKvProvider(MoodiarySecureKVs.tiandituKey)).value ?? '';
+    final showMap = mapAvailable(source, tiandituKey);
+    final others = <Place>[
+      for (final p in ref.watch(placeControllerProvider).value ?? const [])
+        if (p.id != widget.existing?.id) p,
+    ];
     OutlineInputBorder border([BorderSide side = .none]) => OutlineInputBorder(
       borderRadius: AppBorderRadius.mediumBorderRadius,
       borderSide: side,
@@ -326,14 +321,13 @@ class _PlaceEditorSheetState extends ConsumerState<_PlaceEditorSheet> {
         mainAxisSize: .min,
         crossAxisAlignment: .start,
         children: [
-          // 地图功能暂时下线。
-          // if (showMap) ...[
-          //   _buildMap(source!, tiandituKey, others),
-          //   const SizedBox(height: 16),
-          // ],
+          if (showMap) ...[
+            _buildMap(source!, tiandituKey, others),
+            const SizedBox(height: 16),
+          ],
           TextField(
             controller: _controller,
-            autofocus: true,
+            autofocus: !showMap,
             textInputAction: .done,
             onChanged: (value) => setState(() {
               _edited = true;
@@ -374,8 +368,7 @@ class _PlaceEditorSheetState extends ConsumerState<_PlaceEditorSheet> {
                 ),
             ],
           ),
-          // 地图下线后 relocate 开关恒显示（原先配了地图源时隐藏）。
-          if (widget.existing != null) ...[
+          if (!showMap && widget.existing != null) ...[
             const SizedBox(height: 12),
             Row(
               children: [
@@ -397,7 +390,6 @@ class _PlaceEditorSheetState extends ConsumerState<_PlaceEditorSheet> {
     );
   }
 
-  /* 地图功能暂时下线：地图选点块（原 _buildMap）。
   Widget _buildMap(
     MapTileSource source,
     String tiandituKey,
@@ -518,7 +510,6 @@ class _PlaceEditorSheetState extends ConsumerState<_PlaceEditorSheet> {
       ),
     );
   }
-  */
 }
 
 class _IconTile extends StatelessWidget {

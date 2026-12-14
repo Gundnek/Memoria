@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-// 地图功能暂时下线：地图源 / 天地图 Key 入口已注释，不再需要 moodiary_diary。
-// import 'package:moodiary_diary/moodiary_diary.dart';
+import 'package:moodiary_diary/moodiary_diary.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_logging/moodiary_logging.dart';
 import 'package:moodiary_storage/moodiary_storage.dart';
@@ -28,33 +27,32 @@ List<Widget> buildQweatherTiles(BuildContext context, WidgetRef ref) => [
 ];
 
 /// 地图源与天地图 Key（只有选了天地图才需要 Key）。
-/// 地图功能暂时下线：整个入口已注释，恢复时连同 moodiary_diary import 一起放开。
-// List<Widget> buildMapTiles(BuildContext context, WidgetRef ref) {
-//   final source = MapTileSource.of(
-//     ref.watch(kvValueProvider(MoodiaryKVs.mapTileSource)),
-//   );
-//   return [
-//     SettingListTile(
-//       leading: Icon(
-//         LucideIcons.layers,
-//         color: context.theme.colors.onSurfaceVariant,
-//       ),
-//       title: context.l10n.diary.mapSource,
-//       subtitle: source?.label ?? context.l10n.common.notConfigured,
-//       onTap: () => showMapSourcePicker(context),
-//     ),
-//     if (source == .tianditu)
-//       _SecretKvTile(
-//         kv: .tiandituKey,
-//         title: context.l10n.diary.mapTiandituKey,
-//         subtitleWhenEmpty: context.l10n.diary.mapTiandituKeyHint,
-//         leading: Icon(
-//           LucideIcons.key,
-//           color: context.theme.colors.onSurfaceVariant,
-//         ),
-//       ),
-//   ];
-// }
+List<Widget> buildMapTiles(BuildContext context, WidgetRef ref) {
+  final source = MapTileSource.of(
+    ref.watch(kvValueProvider(MoodiaryKVs.mapTileSource)),
+  );
+  return [
+    SettingListTile(
+      leading: Icon(
+        LucideIcons.layers,
+        color: context.theme.colors.onSurfaceVariant,
+      ),
+      title: context.l10n.diary.mapSource,
+      subtitle: source?.label ?? context.l10n.common.notConfigured,
+      onTap: () => showMapSourcePicker(context),
+    ),
+    if (source == .tianditu)
+      _SecretKvTile(
+        kv: .tiandituKey,
+        title: context.l10n.diary.mapTiandituKey,
+        subtitleWhenEmpty: context.l10n.diary.mapTiandituKeyHint,
+        leading: Icon(
+          LucideIcons.key,
+          color: context.theme.colors.onSurfaceVariant,
+        ),
+      ),
+  ];
+}
 
 class _KvTile extends ConsumerWidget {
   final MoodiaryKVs<String> kv;
@@ -91,14 +89,13 @@ class _SecretKvTile extends ConsumerWidget {
   final MoodiarySecureKVs kv;
   final String title;
   final Widget? leading;
-  // 地图功能暂时下线：原先只有天地图 Key 传它，恢复 buildMapTiles 时一并放开。
-  // final String? subtitleWhenEmpty;
+  final String? subtitleWhenEmpty;
 
   const _SecretKvTile({
     required this.kv,
     required this.title,
     this.leading,
-    // this.subtitleWhenEmpty,
+    this.subtitleWhenEmpty,
   });
 
   @override
@@ -109,8 +106,7 @@ class _SecretKvTile extends ConsumerWidget {
       leading: leading,
       value: value,
       subtitle: value.isEmpty
-          // ? (subtitleWhenEmpty ?? context.l10n.common.notConfigured)
-          ? context.l10n.common.notConfigured
+          ? (subtitleWhenEmpty ?? context.l10n.common.notConfigured)
           : context.l10n.common.configured,
       onValue: (v) async {
         try {

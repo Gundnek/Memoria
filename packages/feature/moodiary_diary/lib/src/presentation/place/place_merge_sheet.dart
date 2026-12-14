@@ -1,15 +1,14 @@
-// 地图功能暂时下线：合并弹层里的对比地图已注释，合并选择逻辑不受影响。
-// import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-// import 'package:latlong2/latlong.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_data/moodiary_data.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_models/moodiary_models.dart';
-// import 'package:moodiary_storage/moodiary_storage.dart';
+import 'package:moodiary_storage/moodiary_storage.dart';
 
-// import '../map/map_tile_source.dart';
-// import '../map/map_tiles.dart';
+import '../map/map_tile_source.dart';
+import '../map/map_tiles.dart';
 import 'place_editor.dart';
 
 Future<({String keptId, String name})?> showPlaceMergeSheet(
@@ -79,14 +78,13 @@ class _PlaceMergeSheetState extends ConsumerState<_PlaceMergeSheet> {
 
   @override
   Widget build(BuildContext context) {
-    // 地图功能暂时下线。
-    // final source = MapTileSource.of(MoodiaryKVs.mapTileSource.get()!);
-    // final tiandituKey =
-    //     ref.watch(secretKvProvider(MoodiarySecureKVs.tiandituKey)).value ?? '';
+    final source = MapTileSource.of(MoodiaryKVs.mapTileSource.get()!);
+    final tiandituKey =
+        ref.watch(secretKvProvider(MoodiarySecureKVs.tiandituKey)).value ?? '';
 
     return ListenableBuilder(
       listenable: _controller,
-      child: _buildChoices(),
+      child: _buildChoices(source, tiandituKey),
       builder: (context, child) =>
           MSheetScaffold<({String keptId, String name})>(
             title: context.l10n.diary.placeMergeSheetTitle,
@@ -114,8 +112,7 @@ class _PlaceMergeSheetState extends ConsumerState<_PlaceMergeSheet> {
                   errorText: _nameEdited && _finalName.isEmpty
                       ? context.l10n.diary.placeNameEmpty
                       : null,
-                  // 地图下线后名称输入恒自动聚焦（原先地图可见时不聚焦）。
-                  autofocus: true,
+                  autofocus: !mapAvailable(source, tiandituKey),
                   textInputAction: .done,
                   onChanged: (_) {
                     if (!_nameEdited) setState(() => _nameEdited = true);
@@ -127,19 +124,18 @@ class _PlaceMergeSheetState extends ConsumerState<_PlaceMergeSheet> {
     );
   }
 
-  Widget _buildChoices() {
-    // 地图功能暂时下线。
-    // final showMap = mapAvailable(source, tiandituKey);
+  Widget _buildChoices(MapTileSource? source, String tiandituKey) {
+    final showMap = mapAvailable(source, tiandituKey);
     final footprints = ref.watch(placeFootprintsProvider).value ?? const {};
     final kept = widget.candidates.firstWhere((place) => place.id == _keptId);
     return Column(
       mainAxisSize: .min,
       crossAxisAlignment: .stretch,
       children: [
-        // if (showMap) ...[
-        //   _buildMap(source!, tiandituKey),
-        //   const SizedBox(height: 12),
-        // ],
+        if (showMap) ...[
+          _buildMap(source!, tiandituKey),
+          const SizedBox(height: 12),
+        ],
         MFormSection(context.l10n.diary.placeMergeKeepLabel),
         const SizedBox(height: 6),
         for (final place in widget.candidates)
@@ -176,7 +172,6 @@ class _PlaceMergeSheetState extends ConsumerState<_PlaceMergeSheet> {
     return '$countLabel · $distanceLabel';
   }
 
-  /* 地图功能暂时下线：候选地点对比地图（原 _buildMap）。
   Widget _buildMap(MapTileSource source, String tiandituKey) {
     final theme = context.theme;
     return SizedBox(
@@ -240,5 +235,4 @@ class _PlaceMergeSheetState extends ConsumerState<_PlaceMergeSheet> {
       ),
     );
   }
-  */
 }

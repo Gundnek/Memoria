@@ -238,9 +238,6 @@ void main() {
     },
   );
 
-  /* 心情洞察卡片已从 Me 页下线（入口改到回顾网格「心情」格）：
-     下面两个「骨架屏 + 卡片加载时序」测试随卡片一起注释，恢复卡片时放开。
-     其后的「loading fails 不显示卡片」测试保留（findsNothing 仍成立）。
   for (final recorded in [true, false]) {
     testWidgets(
       recorded
@@ -366,7 +363,6 @@ void main() {
     expect(find.byType(MSkeleton), findsNothing);
     expect(find.byWidgetPredicate((w) => w is Bone), findsNothing);
   });
-  */
 
   testWidgets('Me omits the mood card when loading fails without data', (
     tester,

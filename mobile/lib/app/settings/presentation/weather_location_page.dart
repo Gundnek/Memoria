@@ -6,7 +6,7 @@ import 'package:moodiary_mobile/app/settings/presentation/widget/location_servic
 import 'package:mui/mui.dart';
 
 /// 天气与位置设置页（原日记设置页的「天气与位置」组）：天气 / 位置开关、
-/// 和风天气凭据（地图源入口已随地图功能暂时下线）。
+/// 和风天气凭据与地图源。
 class WeatherLocationPage extends ConsumerWidget {
   const WeatherLocationPage({super.key});
 
@@ -39,8 +39,8 @@ class WeatherLocationPage extends ConsumerWidget {
                   icon: LucideIcons.mapPinned,
                 ),
                 ...buildQweatherTiles(context, ref),
-                // 地图功能暂时下线：地图源与天地图 Key 入口已注释
-                // ...buildMapTiles(context, ref),
+                // 地图源与天地图 Key 原是独立「地图」组，并入后放在 API Host 之后
+                ...buildMapTiles(context, ref),
               ],
             ),
             SliverGap(context.safeBottom),
