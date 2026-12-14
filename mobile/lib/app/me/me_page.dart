@@ -384,10 +384,9 @@ class _RecallGrid extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: _RecallTile(
-                // 足迹入口移入「常用地点」聚合（地点管理页右上角地图按钮），此格让给心情洞察。
-                icon: LucideIcons.smile,
-                label: l10n.app.meMood,
-                onTap: () => const MoodInsightsRoute().push(context),
+                icon: LucideIcons.calendarDays,
+                label: l10n.app.meCalendar,
+                onTap: () => const CalendarRoute().push(context),
               ),
             ),
           ],
@@ -405,9 +404,10 @@ class _RecallGrid extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: _RecallTile(
-                icon: LucideIcons.calendarDays,
-                label: l10n.app.meCalendar,
-                onTap: () => const CalendarRoute().push(context),
+                // 足迹入口移入「常用地点」聚合（地点管理页右上角地图按钮），此格让给心情洞察。
+                icon: LucideIcons.smile,
+                label: l10n.app.meMood,
+                onTap: () => const MoodInsightsRoute().push(context),
               ),
             ),
           ],
