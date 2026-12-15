@@ -1,35 +1,29 @@
 import 'package:fast_image/fast_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:moodiary_components/moodiary_components.dart';
-import 'package:moodiary_content/moodiary_content.dart';
 import 'package:moodiary_data/moodiary_data.dart';
+import 'package:moodiary_diary/src/presentation/controllers/dashboard_controller.dart';
 import 'package:moodiary_diary/src/presentation/widget/diary_card_parts.dart';
 import 'package:moodiary_files/moodiary_files.dart';
-import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_router/moodiary_router.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
 
 class DiaryEntryTile extends ConsumerWidget {
-  final Diary diary;
+  final DiaryEntry entry;
   final bool showDate;
 
-  const DiaryEntryTile({super.key, required this.diary, this.showDate = false});
+  const DiaryEntryTile({super.key, required this.entry, this.showDate = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = context.theme;
     final colors = theme.colors;
-    final category = ref.watch(categoryByIdProvider(diary.categoryId));
-    final cover = diary.imageName.firstOrNull;
-    final heading = TiptapContent.extractLeadHeading(diary.content);
-    final body = diaryPlainPreview(
-      diary.contentText,
-      heading: heading,
-      maxLines: 2,
-    );
+    final category = ref.watch(categoryByIdProvider(entry.categoryId));
+    final cover = entry.coverName;
+    final heading = entry.heading;
+    final body = entry.body;
     final hasText = heading.isNotEmpty || body.isNotEmpty;
-    final attachments =
-        diary.audioName.length + diary.videoName.length + diary.fileName.length;
+    final attachments = entry.attachments;
 
     return Padding(
       padding: const .only(bottom: 8),
@@ -40,7 +34,7 @@ class DiaryEntryTile extends ConsumerWidget {
         ),
         child: MInkWell(
           borderRadius: .circular(14),
-          onTap: () => DiaryRoute(diaryId: diary.id).push(context),
+          onTap: () => DiaryRoute(diaryId: entry.id).push(context),
           child: Padding(
             padding: const .all(10),
             child: Row(
@@ -123,8 +117,8 @@ class DiaryEntryTile extends ConsumerWidget {
                           ],
                           Text(
                             showDate
-                                ? TimeFormat.compactDateTime(diary.time)
-                                : TimeFormat.clock(diary.time),
+                                ? TimeFormat.compactDateTime(entry.time)
+                                : TimeFormat.clock(entry.time),
                             style: theme.typography.labelSmall.outline,
                           ),
                         ],

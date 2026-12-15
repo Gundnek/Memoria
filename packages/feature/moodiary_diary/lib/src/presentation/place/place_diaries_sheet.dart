@@ -6,6 +6,7 @@ import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
 
+import '../controllers/dashboard_controller.dart';
 import '../widget/diary_entry_tile.dart';
 import 'place_editor.dart';
 
@@ -113,8 +114,10 @@ class _PlaceDiariesSheetState extends ConsumerState<PlaceDiariesSheet> {
                   shrinkWrap: true,
                   padding: const .fromLTRB(16, 0, 16, 16),
                   itemCount: list.length,
-                  itemBuilder: (context, i) =>
-                      DiaryEntryTile(diary: list[i], showDate: true),
+                  itemBuilder: (context, i) => DiaryEntryTile(
+                    entry: DiaryEntry.fromDiary(list[i]),
+                    showDate: true,
+                  ),
                 );
               },
             ),

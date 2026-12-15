@@ -68,11 +68,14 @@ class _ReadyDashboard extends DashboardController {
     tagCount: 0,
     lastYearCount: 2,
     byDay: {
-      today: const DayWriting(
+      today: DayWriting(
         count: 2,
         words: 300,
         level: 3,
-        ids: ['a', 'b'],
+        entries: [
+          DiaryEntry(id: 'a', time: today),
+          DiaryEntry(id: 'b', time: today),
+        ],
         coverName: null,
         coverIsVideo: false,
         categoryId: null,

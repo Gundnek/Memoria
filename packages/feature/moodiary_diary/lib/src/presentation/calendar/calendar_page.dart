@@ -2,11 +2,10 @@ import 'package:fast_image/fast_image.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:moodiary_components/moodiary_components.dart';
-import 'package:moodiary_data/moodiary_data.dart';
 import 'package:moodiary_diary/src/presentation/controllers/dashboard_controller.dart';
 import 'package:moodiary_files/moodiary_files.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
-import 'package:moodiary_models/moodiary_models.dart';
+import 'package:moodiary_router/moodiary_router.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
 
 import '../widget/diary_entry_tile.dart';
@@ -72,7 +71,7 @@ class CalendarPage extends ConsumerStatefulWidget {
   ConsumerState<CalendarPage> createState() => _CalendarPageState();
 }
 
-class _CalendarPageState extends ConsumerState<CalendarPage> {
+class _CalendarPageState extends ConsumerState<CalendarPage> with RouteAware {
   _Scope _scope = _Scope.month;
 
   // 所有视图共享的“当前日期”，切换视图时从这里推导落点
@@ -81,9 +80,6 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
   // 仅用于标题/统计的“当前展示周期”镜像
   late DateTime _month = _monthOf(_current);
   late int _year = _current.year;
-
-  Future<List<Diary>>? _dayEntries;
-  String _dayKey = '';
 
   static DateTime _today() {
     final now = DateTime.now();
@@ -102,7 +98,28 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
   int _pageForMonth(DateTime month) => pageForMonth(_anchorMonth, month);
 
   @override
+  void initState() {
+    super.initState();
+    // 进页先用常驻仪表盘直接显示（含下方条目），stale 时后台重算并无感替换
+    ref.read(dashboardControllerProvider.notifier).refreshIfStale();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route is PageRoute) moodiaryRouteObserver.subscribe(this, route);
+  }
+
+  @override
+  void didPopNext() {
+    // 从日记详情返回（增删改置了 stale）：拉平一次，格子与条目一起更新
+    ref.read(dashboardControllerProvider.notifier).refreshIfStale();
+  }
+
+  @override
   void dispose() {
+    moodiaryRouteObserver.unsubscribe(this);
     _pageCtl.dispose();
     super.dispose();
   }
@@ -200,23 +217,10 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     _setScope(_Scope.month);
   }
 
-  void _syncDayEntries(DayWriting? writing) {
-    final ids = writing?.ids ?? const <String>[];
-    final key = '${TimeFormat.isoDate(_current)}|${ids.join(',')}';
-    if (key == _dayKey) return;
-    _dayKey = key;
-    _dayEntries = ids.isEmpty
-        ? Future.value(const <Diary>[])
-        : Future.wait(
-            ids.map(ref.read(diaryRepositoryProvider).getDiaryByBusinessId),
-          ).then((list) => list.whereType<Diary>().toList());
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = context.theme;
     final byDay = ref.watch(dashboardControllerProvider).value?.byDay;
-    _syncDayEntries(byDay?[_current]);
 
     final count = _periodCount(byDay);
 
@@ -287,7 +291,10 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
           if (_scope != _Scope.year) ...[
             const SizedBox(height: 4),
             Expanded(
-              child: _DayEntries(day: _current, entries: _dayEntries),
+              child: _DayEntries(
+                day: _current,
+                entries: byDay?[_current]?.entries ?? const [],
+              ),
             ),
           ],
         ],
@@ -976,14 +983,14 @@ class _TextCell extends StatelessWidget {
 
 class _DayEntries extends StatelessWidget {
   final DateTime day;
-  final Future<List<Diary>>? entries;
+  final List<DiaryEntry> entries;
 
   const _DayEntries({required this.day, required this.entries});
 
   @override
   Widget build(BuildContext context) {
     final theme = context.theme;
-    final future = entries;
+    final list = entries;
     return Column(
       crossAxisAlignment: .stretch,
       children: [
@@ -997,41 +1004,31 @@ class _DayEntries extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: FutureBuilder<List<Diary>>(
-                  future: future,
-                  builder: (context, snapshot) {
-                    final n = snapshot.data?.length;
-                    if (n == null) return const SizedBox.shrink();
-                    return Text(
-                      n == 0
-                          ? context.l10n.diary.calendarEmptyDay
-                          : context.l10n.diary.timelineMonthCount(count: n),
-                      style: theme.typography.labelMedium.onSurfaceVariant,
-                    );
-                  },
+                child: Text(
+                  list.isEmpty
+                      ? context.l10n.diary.calendarEmptyDay
+                      : context.l10n.diary.timelineMonthCount(
+                          count: list.length,
+                        ),
+                  style: theme.typography.labelMedium.onSurfaceVariant,
                 ),
               ),
             ],
           ),
         ),
         Expanded(
-          child: FutureBuilder<List<Diary>>(
-            future: future,
-            builder: (context, snapshot) {
-              final list = snapshot.data;
-              if (list == null || list.isEmpty) return const SizedBox.shrink();
-              return ListView.builder(
-                padding: .fromLTRB(
-                  12,
-                  0,
-                  12,
-                  12 + MediaQuery.paddingOf(context).bottom,
+          child: list.isEmpty
+              ? const SizedBox.shrink()
+              : ListView.builder(
+                  padding: .fromLTRB(
+                    12,
+                    0,
+                    12,
+                    12 + MediaQuery.paddingOf(context).bottom,
+                  ),
+                  itemCount: list.length,
+                  itemBuilder: (context, i) => DiaryEntryTile(entry: list[i]),
                 ),
-                itemCount: list.length,
-                itemBuilder: (context, i) => DiaryEntryTile(diary: list[i]),
-              );
-            },
-          ),
         ),
       ],
     );

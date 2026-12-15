@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:moodiary_content/moodiary_content.dart';
 import 'package:moodiary_data/moodiary_data.dart';
 import 'package:moodiary_diary/moodiary_diary.dart';
 import 'package:moodiary_diary/src/presentation/tag/tag_manager_page.dart';
@@ -68,7 +69,11 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(
       muiTestApp(
-        Router.withConfig(config: router),
+        // routerConfig 模式下 child 不参与构建
+        const SizedBox.shrink(),
+        // 单 Navigator 宿主（MaterialApp.router）：sheet 弹层落在路由
+        // Navigator 上，弹窗内点条目 push 详情才能解析到 GoRouter
+        routerConfig: router,
         overrides: [
           tagRepositoryProvider.overrideWithValue(tags),
           diaryRepositoryProvider.overrideWithValue(diaries),
@@ -126,7 +131,9 @@ void main() {
         Diary.empty(type: .tiptap).copyWith(
           id: id,
           tagIds: tagIds,
-          contentText: id,
+          // contentText 入库时一律由正文重推（_canonical 不信任外部值），
+          // 要让条目卡显示 id 文本，必须放进 content
+          content: TiptapContent.wrapPlainText(id),
           time: DateTime(2026, 9, day).toUtc(),
         ),
         index: .skip,

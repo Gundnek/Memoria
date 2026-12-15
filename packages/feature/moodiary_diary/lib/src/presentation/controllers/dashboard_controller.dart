@@ -9,7 +9,7 @@ part 'dashboard_controller.g.dart';
 
 /// 仪表盘统计（我的页 + 日历页共用）。有意的 keepAlive 例外：跨打开缓存
 /// 让日历/我的直接显示（启动预热见 mobile 的 runStartupMaintenance）；
-/// 增删改由下方事件监听置 stale，me 页激活时 `refreshIfStale` 拉平。
+/// 增删改由下方事件监听置 stale，me 页 / 日历页激活时 `refreshIfStale` 拉平。
 @Riverpod(keepAlive: true)
 class DashboardController extends _$DashboardController {
   late TagRepository _tags;
@@ -131,7 +131,7 @@ class DashboardController extends _$DashboardController {
       count: sameDay.length,
       words: words,
       level: levelOf(sameDay.length, words),
-      ids: [for (final d in sameDay) d.id],
+      entries: [for (final d in sameDay) DiaryEntry.fromDiary(d)],
       coverName: cover,
       coverIsVideo: coverIsVideo,
       categoryId: entry.categoryId,
@@ -206,13 +206,47 @@ int Function(int count, int words) heatmapLevelResolver(
   };
 }
 
+/// 列表条目的渲染投影：标题与两行摘要在聚合时预算一次，
+/// 日历下方块据此同步渲染，进页 / 切日不再逐篇查库、逐次解析正文。
+@freezed
+abstract class DiaryEntry with _$DiaryEntry {
+  const DiaryEntry._();
+
+  const factory DiaryEntry({
+    required String id,
+    required DateTime time,
+    String? categoryId,
+    String? coverName,
+    @Default('') String heading,
+    @Default('') String body,
+    @Default(0) int attachments,
+  }) = _DiaryEntry;
+
+  /// 与 DiaryEntryTile 的取数口径一致：封面只取第一张图片。
+  factory DiaryEntry.fromDiary(Diary diary) {
+    final heading = TiptapContent.extractLeadHeading(diary.content);
+    return DiaryEntry(
+      id: diary.id,
+      time: diary.time,
+      categoryId: diary.categoryId,
+      coverName: diary.imageName.firstOrNull,
+      heading: heading,
+      body: diaryPlainPreview(diary.contentText, heading: heading, maxLines: 2),
+      attachments:
+          diary.audioName.length +
+          diary.videoName.length +
+          diary.fileName.length,
+    );
+  }
+}
+
 @freezed
 abstract class DayWriting with _$DayWriting {
   const factory DayWriting({
     required int count,
     required int words,
     required int level,
-    required List<String> ids,
+    required List<DiaryEntry> entries,
     required String? coverName,
     required bool coverIsVideo,
     required String? categoryId,

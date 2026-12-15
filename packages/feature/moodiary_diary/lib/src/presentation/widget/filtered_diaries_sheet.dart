@@ -7,6 +7,7 @@ import 'package:moodiary_utils/moodiary_utils.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart'
     show ProviderListenable;
 
+import '../controllers/dashboard_controller.dart';
 import 'diary_entry_tile.dart';
 
 /// 点分类管理里的分类：弹出该分类下的日记列表。
@@ -150,8 +151,10 @@ class _FilteredDiariesSheetState extends ConsumerState<_FilteredDiariesSheet> {
                   shrinkWrap: true,
                   padding: const .fromLTRB(16, 0, 16, 16),
                   itemCount: list.length,
-                  itemBuilder: (context, i) =>
-                      DiaryEntryTile(diary: list[i], showDate: true),
+                  itemBuilder: (context, i) => DiaryEntryTile(
+                    entry: DiaryEntry.fromDiary(list[i]),
+                    showDate: true,
+                  ),
                 );
               },
             ),

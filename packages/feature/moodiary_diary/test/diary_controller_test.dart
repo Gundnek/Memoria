@@ -57,11 +57,17 @@ void main() {
       container.listen(dashboardControllerProvider, (_, _) {});
       final stats = await container.read(dashboardControllerProvider.future);
       final writing = stats.byDay[day]!;
-      expect(writing.ids, ['empty', 'cover', 'text']);
+      expect(
+        [for (final e in writing.entries) e.id],
+        ['empty', 'cover', 'text'],
+      );
       expect(writing.coverName, 'morning.mp4');
       expect(writing.coverIsVideo, isTrue);
       expect(writing.preview, 'Later words');
       expect(writing.mood, DiaryMood.good);
+      // 条目投影直接可用于列表渲染，不需要再查库
+      expect(writing.entries.last.heading, isEmpty);
+      expect(writing.entries.last.body, 'Later\nwords');
     },
   );
 

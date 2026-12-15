@@ -13,6 +13,7 @@ import 'package:moodiary_router/moodiary_router.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../controllers/dashboard_controller.dart';
 import '../widget/diary_entry_tile.dart';
 import '../widget/today_glyph.dart';
 import 'mood_calendar.dart';
@@ -495,25 +496,17 @@ class _MoodInsightsPageState extends ConsumerState<MoodInsightsPage>
               loadKey: future,
               builder: (context, showLoading) {
                 if (loading && !showLoading) return const SizedBox.shrink();
-                final diaries =
-                    snapshot.data ??
-                    [
-                      for (var i = 0; i < 2; i++)
-                        Diary(
-                          id: 'skeleton-$i',
-                          content: TiptapContent.wrapPlainText(
-                            context.l10n.insights.weekDiaries,
+                final diaries = snapshot.data;
+                final entries = diaries == null
+                    ? [
+                        for (var i = 0; i < 2; i++)
+                          DiaryEntry(
+                            id: 'skeleton-$i',
+                            time: day,
+                            body: context.l10n.insights.weekDiaries,
                           ),
-                          contentText: context.l10n.insights.weekDiaries,
-                          time: day,
-                          lastModified: day,
-                          show: true,
-                          imageName: const [],
-                          audioName: const [],
-                          videoName: const [],
-                          type: DiaryType.tiptap.value,
-                        ),
-                    ];
+                      ]
+                    : [for (final d in diaries) DiaryEntry.fromDiary(d)];
                 return MSkeleton(
                   enabled: showLoading,
                   child: ListView(
@@ -527,7 +520,7 @@ class _MoodInsightsPageState extends ConsumerState<MoodInsightsPage>
                         style: context.theme.typography.titleMedium.onSurface,
                       ),
                       const SizedBox(height: 12),
-                      for (final diary in diaries) DiaryEntryTile(diary: diary),
+                      for (final entry in entries) DiaryEntryTile(entry: entry),
                     ],
                   ),
                 );

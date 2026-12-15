@@ -13,9 +13,162 @@ part of 'dashboard_controller.dart';
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
+mixin _$DiaryEntry {
+
+ String get id; DateTime get time; String? get categoryId; String? get coverName; String get heading; String get body; int get attachments;
+/// Create a copy of DiaryEntry
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$DiaryEntryCopyWith<DiaryEntry> get copyWith => _$DiaryEntryCopyWithImpl<DiaryEntry>(this as DiaryEntry, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as DiaryEntry;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DiaryEntry&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.time, _this.time) || other.time == _this.time)&&(identical(other.categoryId, _this.categoryId) || other.categoryId == _this.categoryId)&&(identical(other.coverName, _this.coverName) || other.coverName == _this.coverName)&&(identical(other.heading, _this.heading) || other.heading == _this.heading)&&(identical(other.body, _this.body) || other.body == _this.body)&&(identical(other.attachments, _this.attachments) || other.attachments == _this.attachments));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as DiaryEntry;
+  return Object.hash(runtimeType,_this.id,_this.time,_this.categoryId,_this.coverName,_this.heading,_this.body,_this.attachments);
+}
+
+@override
+String toString() {
+  final _this = this as DiaryEntry;
+  return 'DiaryEntry(id: ${_this.id}, time: ${_this.time}, categoryId: ${_this.categoryId}, coverName: ${_this.coverName}, heading: ${_this.heading}, body: ${_this.body}, attachments: ${_this.attachments})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $DiaryEntryCopyWith<$Res>  {
+  factory $DiaryEntryCopyWith(DiaryEntry value, $Res Function(DiaryEntry) _then) = _$DiaryEntryCopyWithImpl;
+@useResult
+$Res call({
+ String id, DateTime time, String? categoryId, String? coverName, String heading, String body, int attachments
+});
+
+
+
+
+}
+/// @nodoc
+class _$DiaryEntryCopyWithImpl<$Res>
+    implements $DiaryEntryCopyWith<$Res> {
+  _$DiaryEntryCopyWithImpl(this._self, this._then);
+
+  final DiaryEntry _self;
+  final $Res Function(DiaryEntry) _then;
+
+/// Create a copy of DiaryEntry
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? time = null,Object? categoryId = freezed,Object? coverName = freezed,Object? heading = null,Object? body = null,Object? attachments = null,}) {
+  return _then(DiaryEntry(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,time: null == time ? _self.time : time // ignore: cast_nullable_to_non_nullable
+as DateTime,categoryId: freezed == categoryId ? _self.categoryId : categoryId // ignore: cast_nullable_to_non_nullable
+as String?,coverName: freezed == coverName ? _self.coverName : coverName // ignore: cast_nullable_to_non_nullable
+as String?,heading: null == heading ? _self.heading : heading // ignore: cast_nullable_to_non_nullable
+as String,body: null == body ? _self.body : body // ignore: cast_nullable_to_non_nullable
+as String,attachments: null == attachments ? _self.attachments : attachments // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+}
+
+
+
+/// @nodoc
+
+
+class _DiaryEntry extends DiaryEntry {
+  const _DiaryEntry({required this.id, required this.time, this.categoryId, this.coverName, this.heading = '', this.body = '', this.attachments = 0}): super._();
+  
+
+@override final  String id;
+@override final  DateTime time;
+@override final  String? categoryId;
+@override final  String? coverName;
+@override@JsonKey() final  String heading;
+@override@JsonKey() final  String body;
+@override@JsonKey() final  int attachments;
+
+/// Create a copy of DiaryEntry
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$DiaryEntryCopyWith<_DiaryEntry> get copyWith => __$DiaryEntryCopyWithImpl<_DiaryEntry>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DiaryEntry&&(identical(other.id, id) || other.id == id)&&(identical(other.time, time) || other.time == time)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.coverName, coverName) || other.coverName == coverName)&&(identical(other.heading, heading) || other.heading == heading)&&(identical(other.body, body) || other.body == body)&&(identical(other.attachments, attachments) || other.attachments == attachments));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,time,categoryId,coverName,heading,body,attachments);
+}
+
+@override
+String toString() {
+    return 'DiaryEntry(id: $id, time: $time, categoryId: $categoryId, coverName: $coverName, heading: $heading, body: $body, attachments: $attachments)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$DiaryEntryCopyWith<$Res> implements $DiaryEntryCopyWith<$Res> {
+  factory _$DiaryEntryCopyWith(_DiaryEntry value, $Res Function(_DiaryEntry) _then) = __$DiaryEntryCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, DateTime time, String? categoryId, String? coverName, String heading, String body, int attachments
+});
+
+
+
+
+}
+/// @nodoc
+class __$DiaryEntryCopyWithImpl<$Res>
+    implements _$DiaryEntryCopyWith<$Res> {
+  __$DiaryEntryCopyWithImpl(this._self, this._then);
+
+  final _DiaryEntry _self;
+  final $Res Function(_DiaryEntry) _then;
+
+/// Create a copy of DiaryEntry
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? time = null,Object? categoryId = freezed,Object? coverName = freezed,Object? heading = null,Object? body = null,Object? attachments = null,}) {
+  return _then(_DiaryEntry(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,time: null == time ? _self.time : time // ignore: cast_nullable_to_non_nullable
+as DateTime,categoryId: freezed == categoryId ? _self.categoryId : categoryId // ignore: cast_nullable_to_non_nullable
+as String?,coverName: freezed == coverName ? _self.coverName : coverName // ignore: cast_nullable_to_non_nullable
+as String?,heading: null == heading ? _self.heading : heading // ignore: cast_nullable_to_non_nullable
+as String,body: null == body ? _self.body : body // ignore: cast_nullable_to_non_nullable
+as String,attachments: null == attachments ? _self.attachments : attachments // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$DayWriting {
 
- int get count; int get words; int get level; List<String> get ids; String? get coverName; bool get coverIsVideo; String? get categoryId; String get preview; DiaryMood? get mood;
+ int get count; int get words; int get level; List<DiaryEntry> get entries; String? get coverName; bool get coverIsVideo; String? get categoryId; String get preview; DiaryMood? get mood;
 /// Create a copy of DayWriting
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +180,20 @@ $DayWritingCopyWith<DayWriting> get copyWith => _$DayWritingCopyWithImpl<DayWrit
 @override
 bool operator ==(Object other) {
   final _this = this as DayWriting;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DayWriting&&(identical(other.count, _this.count) || other.count == _this.count)&&(identical(other.words, _this.words) || other.words == _this.words)&&(identical(other.level, _this.level) || other.level == _this.level)&&const DeepCollectionEquality().equals(other.ids, _this.ids)&&(identical(other.coverName, _this.coverName) || other.coverName == _this.coverName)&&(identical(other.coverIsVideo, _this.coverIsVideo) || other.coverIsVideo == _this.coverIsVideo)&&(identical(other.categoryId, _this.categoryId) || other.categoryId == _this.categoryId)&&(identical(other.preview, _this.preview) || other.preview == _this.preview)&&(identical(other.mood, _this.mood) || other.mood == _this.mood));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DayWriting&&(identical(other.count, _this.count) || other.count == _this.count)&&(identical(other.words, _this.words) || other.words == _this.words)&&(identical(other.level, _this.level) || other.level == _this.level)&&const DeepCollectionEquality().equals(other.entries, _this.entries)&&(identical(other.coverName, _this.coverName) || other.coverName == _this.coverName)&&(identical(other.coverIsVideo, _this.coverIsVideo) || other.coverIsVideo == _this.coverIsVideo)&&(identical(other.categoryId, _this.categoryId) || other.categoryId == _this.categoryId)&&(identical(other.preview, _this.preview) || other.preview == _this.preview)&&(identical(other.mood, _this.mood) || other.mood == _this.mood));
 }
 
 
 @override
 int get hashCode {
   final _this = this as DayWriting;
-  return Object.hash(runtimeType,_this.count,_this.words,_this.level,const DeepCollectionEquality().hash(_this.ids),_this.coverName,_this.coverIsVideo,_this.categoryId,_this.preview,_this.mood);
+  return Object.hash(runtimeType,_this.count,_this.words,_this.level,const DeepCollectionEquality().hash(_this.entries),_this.coverName,_this.coverIsVideo,_this.categoryId,_this.preview,_this.mood);
 }
 
 @override
 String toString() {
   final _this = this as DayWriting;
-  return 'DayWriting(count: ${_this.count}, words: ${_this.words}, level: ${_this.level}, ids: ${_this.ids}, coverName: ${_this.coverName}, coverIsVideo: ${_this.coverIsVideo}, categoryId: ${_this.categoryId}, preview: ${_this.preview}, mood: ${_this.mood})';
+  return 'DayWriting(count: ${_this.count}, words: ${_this.words}, level: ${_this.level}, entries: ${_this.entries}, coverName: ${_this.coverName}, coverIsVideo: ${_this.coverIsVideo}, categoryId: ${_this.categoryId}, preview: ${_this.preview}, mood: ${_this.mood})';
 }
 
 
@@ -51,7 +204,7 @@ abstract mixin class $DayWritingCopyWith<$Res>  {
   factory $DayWritingCopyWith(DayWriting value, $Res Function(DayWriting) _then) = _$DayWritingCopyWithImpl;
 @useResult
 $Res call({
- int count, int words, int level, List<String> ids, String? coverName, bool coverIsVideo, String? categoryId, String preview, DiaryMood? mood
+ int count, int words, int level, List<DiaryEntry> entries, String? coverName, bool coverIsVideo, String? categoryId, String preview, DiaryMood? mood
 });
 
 
@@ -68,13 +221,13 @@ class _$DayWritingCopyWithImpl<$Res>
 
 /// Create a copy of DayWriting
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? count = null,Object? words = null,Object? level = null,Object? ids = null,Object? coverName = freezed,Object? coverIsVideo = null,Object? categoryId = freezed,Object? preview = null,Object? mood = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? count = null,Object? words = null,Object? level = null,Object? entries = null,Object? coverName = freezed,Object? coverIsVideo = null,Object? categoryId = freezed,Object? preview = null,Object? mood = freezed,}) {
   return _then(DayWriting(
 count: null == count ? _self.count : count // ignore: cast_nullable_to_non_nullable
 as int,words: null == words ? _self.words : words // ignore: cast_nullable_to_non_nullable
 as int,level: null == level ? _self.level : level // ignore: cast_nullable_to_non_nullable
-as int,ids: null == ids ? _self.ids : ids // ignore: cast_nullable_to_non_nullable
-as List<String>,coverName: freezed == coverName ? _self.coverName : coverName // ignore: cast_nullable_to_non_nullable
+as int,entries: null == entries ? _self.entries : entries // ignore: cast_nullable_to_non_nullable
+as List<DiaryEntry>,coverName: freezed == coverName ? _self.coverName : coverName // ignore: cast_nullable_to_non_nullable
 as String?,coverIsVideo: null == coverIsVideo ? _self.coverIsVideo : coverIsVideo // ignore: cast_nullable_to_non_nullable
 as bool,categoryId: freezed == categoryId ? _self.categoryId : categoryId // ignore: cast_nullable_to_non_nullable
 as String?,preview: null == preview ? _self.preview : preview // ignore: cast_nullable_to_non_nullable
@@ -91,17 +244,17 @@ as DiaryMood?,
 
 
 class _DayWriting implements DayWriting {
-  const _DayWriting({required this.count, required this.words, required this.level, required  List<String> ids, required this.coverName, required this.coverIsVideo, required this.categoryId, required this.preview, this.mood}): _ids = ids;
+  const _DayWriting({required this.count, required this.words, required this.level, required  List<DiaryEntry> entries, required this.coverName, required this.coverIsVideo, required this.categoryId, required this.preview, this.mood}): _entries = entries;
   
 
 @override final  int count;
 @override final  int words;
 @override final  int level;
- final  List<String> _ids;
-@override List<String> get ids {
-  if (_ids is EqualUnmodifiableListView) return _ids;
+ final  List<DiaryEntry> _entries;
+@override List<DiaryEntry> get entries {
+  if (_entries is EqualUnmodifiableListView) return _entries;
   // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_ids);
+  return EqualUnmodifiableListView(_entries);
 }
 
 @override final  String? coverName;
@@ -120,18 +273,18 @@ _$DayWritingCopyWith<_DayWriting> get copyWith => __$DayWritingCopyWithImpl<_Day
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DayWriting&&(identical(other.count, count) || other.count == count)&&(identical(other.words, words) || other.words == words)&&(identical(other.level, level) || other.level == level)&&const DeepCollectionEquality().equals(other.ids, _ids)&&(identical(other.coverName, coverName) || other.coverName == coverName)&&(identical(other.coverIsVideo, coverIsVideo) || other.coverIsVideo == coverIsVideo)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.preview, preview) || other.preview == preview)&&(identical(other.mood, mood) || other.mood == mood));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DayWriting&&(identical(other.count, count) || other.count == count)&&(identical(other.words, words) || other.words == words)&&(identical(other.level, level) || other.level == level)&&const DeepCollectionEquality().equals(other.entries, _entries)&&(identical(other.coverName, coverName) || other.coverName == coverName)&&(identical(other.coverIsVideo, coverIsVideo) || other.coverIsVideo == coverIsVideo)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.preview, preview) || other.preview == preview)&&(identical(other.mood, mood) || other.mood == mood));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,count,words,level,const DeepCollectionEquality().hash(_ids),coverName,coverIsVideo,categoryId,preview,mood);
+    return Object.hash(runtimeType,count,words,level,const DeepCollectionEquality().hash(_entries),coverName,coverIsVideo,categoryId,preview,mood);
 }
 
 @override
 String toString() {
-    return 'DayWriting(count: $count, words: $words, level: $level, ids: $ids, coverName: $coverName, coverIsVideo: $coverIsVideo, categoryId: $categoryId, preview: $preview, mood: $mood)';
+    return 'DayWriting(count: $count, words: $words, level: $level, entries: $entries, coverName: $coverName, coverIsVideo: $coverIsVideo, categoryId: $categoryId, preview: $preview, mood: $mood)';
 }
 
 
@@ -142,7 +295,7 @@ abstract mixin class _$DayWritingCopyWith<$Res> implements $DayWritingCopyWith<$
   factory _$DayWritingCopyWith(_DayWriting value, $Res Function(_DayWriting) _then) = __$DayWritingCopyWithImpl;
 @override @useResult
 $Res call({
- int count, int words, int level, List<String> ids, String? coverName, bool coverIsVideo, String? categoryId, String preview, DiaryMood? mood
+ int count, int words, int level, List<DiaryEntry> entries, String? coverName, bool coverIsVideo, String? categoryId, String preview, DiaryMood? mood
 });
 
 
@@ -159,13 +312,13 @@ class __$DayWritingCopyWithImpl<$Res>
 
 /// Create a copy of DayWriting
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? count = null,Object? words = null,Object? level = null,Object? ids = null,Object? coverName = freezed,Object? coverIsVideo = null,Object? categoryId = freezed,Object? preview = null,Object? mood = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? count = null,Object? words = null,Object? level = null,Object? entries = null,Object? coverName = freezed,Object? coverIsVideo = null,Object? categoryId = freezed,Object? preview = null,Object? mood = freezed,}) {
   return _then(_DayWriting(
 count: null == count ? _self.count : count // ignore: cast_nullable_to_non_nullable
 as int,words: null == words ? _self.words : words // ignore: cast_nullable_to_non_nullable
 as int,level: null == level ? _self.level : level // ignore: cast_nullable_to_non_nullable
-as int,ids: null == ids ? _self._ids : ids // ignore: cast_nullable_to_non_nullable
-as List<String>,coverName: freezed == coverName ? _self.coverName : coverName // ignore: cast_nullable_to_non_nullable
+as int,entries: null == entries ? _self._entries : entries // ignore: cast_nullable_to_non_nullable
+as List<DiaryEntry>,coverName: freezed == coverName ? _self.coverName : coverName // ignore: cast_nullable_to_non_nullable
 as String?,coverIsVideo: null == coverIsVideo ? _self.coverIsVideo : coverIsVideo // ignore: cast_nullable_to_non_nullable
 as bool,categoryId: freezed == categoryId ? _self.categoryId : categoryId // ignore: cast_nullable_to_non_nullable
 as String?,preview: null == preview ? _self.preview : preview // ignore: cast_nullable_to_non_nullable
