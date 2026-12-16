@@ -285,3 +285,51 @@ final class MemoryRepositoryProvider
 }
 
 String _$memoryRepositoryHash() => r'0793b87a0eb80c6e663cdc36018203b5e4d485fc';
+
+@ProviderFor(assistantSessionRegistry)
+final assistantSessionRegistryProvider = AssistantSessionRegistryProvider._();
+
+final class AssistantSessionRegistryProvider
+    extends
+        $FunctionalProvider<
+          AssistantSessionRegistry,
+          AssistantSessionRegistry,
+          AssistantSessionRegistry
+        >
+    with $Provider<AssistantSessionRegistry> {
+  AssistantSessionRegistryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'assistantSessionRegistryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$assistantSessionRegistryHash();
+
+  @$internal
+  @override
+  $ProviderElement<AssistantSessionRegistry> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  AssistantSessionRegistry create(Ref ref) {
+    return assistantSessionRegistry(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AssistantSessionRegistry value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AssistantSessionRegistry>(value),
+    );
+  }
+}
+
+String _$assistantSessionRegistryHash() =>
+    r'721304ad9ff69f5cc6fd6eb4b4d8d9a4883e3bd7';

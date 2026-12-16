@@ -6,14 +6,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:moodiary_assistant/src/application/assistant_session_config.dart';
+import 'package:moodiary_assistant/src/application/assistant_session_controller.dart';
+import 'package:moodiary_assistant/src/application/assistant_session_registry.dart';
 import 'package:moodiary_assistant/src/application/chat_controller.dart';
 import 'package:moodiary_assistant/src/application/chat_items.dart';
-import 'package:moodiary_assistant/src/application/context_compaction_controller.dart';
 import 'package:moodiary_assistant/src/application/diary_citation.dart';
-import 'package:moodiary_assistant/src/application/session_title_controller.dart';
 import 'package:moodiary_assistant/src/application/tool_approval.dart';
 import 'package:moodiary_assistant/src/assistant_providers.dart';
-import 'package:moodiary_assistant/src/data/assistant.dart';
 import 'package:moodiary_assistant/src/data/assistant_defs.dart';
 import 'package:moodiary_assistant/src/data/assistant_tools.dart';
 import 'package:moodiary_assistant/src/data/model_resolver.dart';
@@ -35,7 +34,6 @@ import 'package:moodiary_files/moodiary_files.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_router/moodiary_router.dart';
-import 'package:moodiary_semantic/moodiary_semantic.dart';
 import 'package:moodiary_storage/moodiary_storage.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
 import 'package:mui/mui.dart';
@@ -95,24 +93,12 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   final _chatScroll = ScrollController();
   final _listKey = GlobalKey<AssistantChatListState>();
 
-  late final AssistantChatController _chat;
+  AssistantSessionController? _controller;
+  AssistantSessionRegistry? _registry;
 
-  StreamSubscription<AssistantStreamEvent>? _streamSub;
-
-  AssistantTurn? _streamingMessage;
-
-  DateTime? _reasoningStart;
-  String _streamingReasoning = '';
-  int _thinkingMillis = 0;
-  bool _thinkingActive = false;
-
-  List<String> _staleReplyIds = [];
-
-  int _generation = 0;
-
-  bool _sending = false;
   bool _ready = true;
   bool _initialized = false;
+  bool _wasSending = false;
 
   String? _reasoningLevel;
 
@@ -132,14 +118,9 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
 
   LlmModelPreset? _activeModel;
 
-  int _maxTokens = assistantFallbackMaxTokens;
-
   bool _canUseTools = true;
 
   String? _pendingImageName;
-
-  /// 本次对话常驻引用的笔记 id，随会话持久化，模型每轮按 id 读取。
-  List<String> _attachedDiaryIds = const [];
 
   late final _resolver = ModelResolver(ref.read(llmPresetRepositoryProvider));
   late final _configResolver = AssistantSessionConfigResolver(
@@ -148,30 +129,11 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     modelResolver: _resolver,
   );
   AssistantSessionConfig _config = AssistantSessionConfig.empty;
-  late final _compaction = ContextCompactionController(
-    ref.read(assistantServiceProvider),
-    _resolver,
-  );
-  late final _title = SessionTitleController(
-    ref.read(assistantServiceProvider),
-    _resolver,
-  );
-  final ToolApprovalGate _approvalGate = ToolApprovalGate();
 
-  ToolApprovalRequest? _approval;
   ToolApprovalPreview? _approvalPreview;
-  AssistantPermissionMode? _sessionPermission;
-  String? _queuedText;
-
-  bool _truncated = false;
-
-  int _lastTurnInputTokens = 0;
-
-  int _contextLimit = assistantDefaultContextBudget;
+  String? _approvalPreviewCallId;
 
   double _composerHeight = _kComposerHeightEstimate;
-
-  ChatSession? _session;
 
   bool _disclaimerAccepted = false;
 
@@ -182,6 +144,21 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   String _lastItemId = '';
 
   final Map<String, ({AssistantTurn turn, Widget widget})> _turnWidgets = {};
+
+  AssistantChatController? get _chat => _controller?.chat;
+
+  ChatSession? get _session => _controller?.session;
+
+  bool get _sending => _controller?.isRunning ?? false;
+
+  ToolApprovalRequest? get _approval => _controller?.pendingApproval;
+
+  List<String> get _attachedDiaryIds =>
+      _controller?.attachedDiaryIds ?? const [];
+
+  AssistantPermissionMode get _permissionMode =>
+      _controller?.permissionMode ??
+      AssistantPermissionMode.fromId(MoodiaryKVs.assistantPermissionMode.get());
 
   String _titleText(Translations l10n) {
     for (final candidate in [_session?.title, widget.initialTitle]) {
@@ -195,56 +172,8 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     if (_inputFocusNode.hasFocus) _listKey.currentState?.pinToBottom();
   }
 
-  AssistantPermissionMode get _permissionMode =>
-      _sessionPermission ??
-      AssistantPermissionMode.fromId(MoodiaryKVs.assistantPermissionMode.get());
-
-  Future<bool> _gateTool(String callId, String name, String argsJson) async {
-    final spec = AssistantToolRegistry.byId(name);
-    if (spec == null) return true;
-    final args = decodeJsonMap(argsJson) ?? const <String, dynamic>{};
-    final tier = assistantToolTier(spec.tool, args);
-    if (!assistantToolNeedsConfirmation(_permissionMode, tier)) return true;
-    if (!mounted) return false;
-    final request = ToolApprovalRequest(
-      callId: callId,
-      tool: spec.tool,
-      args: args,
-      tier: tier,
-    );
-    final l10n = context.l10n;
-    setState(() {
-      _approval = request;
-      _approvalPreview = null;
-    });
-    unawaited(
-      buildToolApprovalPreview(ref, request, l10n)
-          .catchError(
-            (Object _) => ToolApprovalPreview(
-              subtitle: '',
-              lines: const [],
-              confirmLabel: l10n.common.ok,
-            ),
-          )
-          .then((preview) {
-            if (mounted && _approval?.callId == callId) {
-              setState(() => _approvalPreview = preview);
-            }
-          }),
-    );
-    final approved = await _approvalGate.request(callId);
-    if (mounted && _approval?.callId == callId) {
-      setState(() {
-        _approval = null;
-        _approvalPreview = null;
-      });
-    }
-    return approved;
-  }
-
   void _resolveApproval(bool approved) {
-    final id = _approval?.callId;
-    if (id != null) _approvalGate.resolve(id, approved);
+    _controller?.resolveApproval(approved);
   }
 
   Future<void> _pickPermission() async {
@@ -253,11 +182,11 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       selected: _permissionMode,
       subtitle: context.l10n.assistant.permissionSessionOnly,
     );
-    if (mode != null && mounted) setState(() => _sessionPermission = mode);
+    if (mode != null && mounted) _controller?.setPermissionMode(mode);
   }
 
   void _syncDerivedFromItems() {
-    final items = _chat.items;
+    final items = _chat?.items ?? const <AssistantChatItem>[];
     _hasUserTurn = items.any((m) => m is AssistantTurn && m.fromUser);
     _lastItemId = items.isEmpty ? '' : items.last.id;
     if (_turnWidgets.isEmpty) return;
@@ -268,16 +197,9 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   @override
   void initState() {
     super.initState();
-    _chat = AssistantChatController(
-      repository: ref.read(chatRepositoryProvider),
-    );
     _disclaimerAccepted =
         MoodiaryKVs.assistantDisclaimerAccepted.get() ?? false;
     _reasoningLevel = MoodiaryKVs.assistantReasoningEffort.get();
-    if (widget.initialSessionId == null && widget.citedDiaryId != null) {
-      _attachedDiaryIds = [widget.citedDiaryId!];
-    }
-    _chat.addListener(_syncDerivedFromItems);
     _inputFocusNode.addListener(_onInputFocusChanged);
     if (!_disclaimerAccepted) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -291,24 +213,121 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     super.didChangeDependencies();
     if (_initialized) return;
     _initialized = true;
+    unawaited(_acquireController());
+  }
+
+  Future<void> _acquireController() async {
+    final registry = ref.read(assistantSessionRegistryProvider);
+    _registry = registry;
     final id = widget.initialSessionId;
-    if (id != null) {
-      _loadSessionById(id);
-    } else {
-      unawaited(_refreshReady());
+    AssistantSessionController? controller;
+    try {
+      if (id == null) {
+        controller = registry.acquireDraft(
+          attachedDiaryIds: widget.citedDiaryId != null
+              ? [widget.citedDiaryId!]
+              : const [],
+        );
+      } else {
+        controller = await registry.acquireSession(id);
+      }
+    } catch (_) {
+      controller = null;
     }
+    if (!mounted) {
+      if (controller != null) registry.release(controller);
+      return;
+    }
+    if (controller == null) {
+      if (id != null) Navigator.of(context).maybePop();
+      unawaited(_refreshReady());
+      return;
+    }
+    _attachController(controller);
+    if (id != null) {
+      final session = controller.session;
+      if (session != null) {
+        _reasoningLevel = storedReasoningLevel(session.reasoningEffort);
+      }
+    }
+    await _refreshReady();
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _listKey.currentState?.pinToBottom();
+    });
+  }
+
+  void _attachController(AssistantSessionController controller) {
+    _controller = controller;
+    _wasSending = controller.isRunning;
+    controller.addListener(_onControllerChanged);
+    controller.chat.addListener(_syncDerivedFromItems);
+    _syncDerivedFromItems();
+    _approvalPreview = null;
+    _approvalPreviewCallId = null;
+    if (controller.pendingApproval != null) {
+      _syncApprovalPreview();
+    }
+  }
+
+  void _onControllerChanged() {
+    if (!mounted) return;
+    final wasRunning = _wasSending;
+    final running = _sending;
+    _wasSending = running;
+    setState(() {});
+    _syncApprovalPreview();
+    if (wasRunning && !running) unawaited(_refreshReady());
+  }
+
+  void _syncApprovalPreview() {
+    final request = _approval;
+    if (request == null) {
+      if (_approvalPreview != null || _approvalPreviewCallId != null) {
+        setState(() {
+          _approvalPreview = null;
+          _approvalPreviewCallId = null;
+        });
+      }
+      return;
+    }
+    if (_approvalPreviewCallId == request.callId) return;
+    _approvalPreviewCallId = request.callId;
+    if (_approvalPreview != null) {
+      setState(() => _approvalPreview = null);
+    }
+    final l10n = context.l10n;
+    unawaited(
+      buildToolApprovalPreview(ref, request, l10n)
+          .catchError(
+            (Object _) => ToolApprovalPreview(
+              subtitle: '',
+              lines: const [],
+              confirmLabel: l10n.common.ok,
+            ),
+          )
+          .then((preview) {
+            if (mounted && _approval?.callId == request.callId) {
+              setState(() => _approvalPreview = preview);
+            }
+          }),
+    );
   }
 
   @override
   void dispose() {
-    _approvalGate.declineAll();
-    _chat.removeListener(_syncDerivedFromItems);
+    final controller = _controller;
+    if (controller != null) {
+      controller.removeListener(_onControllerChanged);
+      controller.chat.removeListener(_syncDerivedFromItems);
+      _registry?.release(controller);
+      _controller = null;
+    }
     _inputFocusNode.removeListener(_onInputFocusChanged);
     _inputController.dispose();
     _inputFocusNode.dispose();
     _chatScroll.dispose();
-    _streamSub?.cancel();
-    _chat.dispose();
     super.dispose();
   }
 
@@ -337,13 +356,9 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       _reasoningLevels = config.reasoningLevels;
       _canSendImage = config.canSendImage;
       _canUseTools = config.canUseTools;
-      _contextLimit = config.contextLimit;
-      _maxTokens = config.maxTokens;
       if (!config.canSendImage) _pendingImageName = null;
     });
   }
-
-  bool get _historyAllowsImages => _config.historyAllowsImages;
 
   Future<List<ProviderModels>> _providerGroups() async {
     final repo = ref.read(llmProviderRepositoryProvider);
@@ -360,7 +375,6 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   }
 
   Future<void> _pickModel() async {
-    final chats = ref.read(chatRepositoryProvider);
     final presets = ref.read(llmPresetRepositoryProvider);
     if (_sending) return;
     final groups = await _providerGroups();
@@ -391,15 +405,16 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     if (!await _confirmSwitch(choice) || !mounted) return;
     final level = choice.level;
     final session = _session;
-    if (session != null) {
-      final updated = session.copyWith(
-        providerId: choice.providerId,
-        model: choice.modelId,
-        reasoningEffort: level ?? reasoningFollowValue,
+    final controller = _controller;
+    if (session != null && controller != null) {
+      await controller.updateSession(
+        session.copyWith(
+          providerId: choice.providerId,
+          model: choice.modelId,
+          reasoningEffort: level ?? reasoningFollowValue,
+        ),
       );
-      await chats.upsertSession(updated);
       if (!mounted) return;
-      setState(() => _session = updated);
     }
     final levelChanged = level != _reasoningLevel;
     setState(() {
@@ -417,7 +432,9 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       }
     }
     await _refreshReady();
-    unawaited(_maybeCompact());
+    if (controller != null) {
+      unawaited(controller.maybeCompact(config: _config));
+    }
   }
 
   Future<void> _fillKey(String providerId) async {
@@ -440,7 +457,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     final l10n = context.l10n;
     final notes = <String>[];
     if (!caps.attachment) {
-      final images = _chat.items
+      final images = (_chat?.items ?? const <AssistantChatItem>[])
           .whereType<AssistantTurn>()
           .where((m) => m.imageName.isNotEmpty)
           .length;
@@ -453,7 +470,8 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     }
     final limit =
         resolved.preset?.contextLimit ?? assistantDefaultContextBudget;
-    if (_lastTurnInputTokens > limit * assistantCompactionTriggerRatio) {
+    final lastInputTokens = _controller?.lastTurnInputTokens ?? 0;
+    if (lastInputTokens > limit * assistantCompactionTriggerRatio) {
       notes.add(l10n.assistant.modelSwitchSmallerContext);
     }
     if (notes.isEmpty) return true;
@@ -467,18 +485,15 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   }
 
   Future<void> _compactNow() async {
+    final controller = _controller;
     final session = _session;
-    if (_sending || session == null) return;
+    if (_sending || session == null || controller == null) return;
     final l10n = context.l10n;
-    final pending = _compaction.hasPending(
-      session: session,
-      orderedMessages: _compactionMessages(),
-    );
-    if (!pending) {
+    if (!controller.hasPendingCompaction) {
       toast.info(message: l10n.assistant.compactNothing);
       return;
     }
-    final result = await _maybeCompact(force: true);
+    final result = await controller.maybeCompact(config: _config, force: true);
     if (!mounted) return;
     if (result == null) {
       toast.error(message: l10n.assistant.compactFailed);
@@ -502,85 +517,6 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     stored: _reasoningLevel,
     levels: _reasoningLevels,
   );
-
-  Future<void> _loadSessionById(String id) async {
-    final chats = ref.read(chatRepositoryProvider);
-    final session = await chats.getSession(id);
-    if (!mounted) return;
-    if (session == null) {
-      Navigator.of(context).maybePop();
-      unawaited(_refreshReady());
-      return;
-    }
-    await _loadSession(session);
-  }
-
-  Future<void> _loadSession(ChatSession session) async {
-    _generation++;
-    _streamSub?.cancel();
-    _streamSub = null;
-    _streamingMessage = null;
-    _staleReplyIds = [];
-    _turnWidgets.clear();
-    setState(() {
-      _session = session;
-      _reasoningLevel = storedReasoningLevel(session.reasoningEffort);
-      _pendingImageName = null;
-      _attachedDiaryIds = session.attachedDiaryIds
-          .take(assistantMaxAttachedDiaries)
-          .toList(growable: false);
-      _sending = false;
-    });
-    await Future.wait([_chat.loadSession(session.id), _refreshReady()]);
-    if (!mounted) return;
-    _syncCompactionNotice();
-    _syncModelSwitchNotices();
-    _listKey.currentState?.pinToBottom();
-  }
-
-  Future<ChatSession?> _ensureSession(String firstUserText) async {
-    final chats = ref.read(chatRepositoryProvider);
-    final existing = _session;
-    if (existing != null) return existing;
-    final provider = _provider;
-    if (provider == null) return null;
-    final session = ChatSession.create(
-      providerId: provider.id,
-      model: _modelId,
-      reasoningEffort: _reasoningLevel ?? reasoningFollowValue,
-      attachedDiaryIds: _attachedDiaryIds,
-    );
-    await chats.upsertSession(session);
-    if (!mounted) return null;
-    _chat.sessionId = session.id;
-    setState(() => _session = session);
-    unawaited(_generateTitle(session, firstUserText));
-    return session;
-  }
-
-  Future<void> _generateTitle(ChatSession session, String firstUserText) async {
-    final chats = ref.read(chatRepositoryProvider);
-    final providers = ref.read(llmProviderRepositoryProvider);
-    final provider = _provider;
-    if (provider == null) return;
-    final key = await providers.getKey(provider.id);
-    if (key == null || key.isEmpty) return;
-    if (!mounted || _session?.id != session.id) return;
-
-    final updated = await _title.maybeTitle(
-      session: session,
-      firstUserText: firstUserText,
-      provider: provider,
-      model: _modelId,
-      apiKey: key,
-    );
-    final current = _session;
-    if (updated == null || !mounted || current?.id != session.id) return;
-    final merged = current!.copyWith(title: updated.title);
-    await chats.upsertSession(merged);
-    if (!mounted || _session?.id != session.id) return;
-    setState(() => _session = merged);
-  }
 
   Future<void> _openFullscreenComposer() async {
     final edited = await Navigator.of(context).push<String>(
@@ -620,607 +556,62 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     }
   }
 
-  Future<AssistantChatRequest?> _buildRequest(
-    List<AssistantMessage> history, {
-    required String systemPrompt,
-    required String volatilePrefix,
-    required bool toolsActive,
-    List<String>? allowedTools,
-    AssistantToolGate? toolGate,
-  }) async {
-    final providers = ref.read(llmProviderRepositoryProvider);
-    final provider = _provider;
-    if (provider == null) return null;
-    final key = await providers.getKey(provider.id);
-    if (key == null || key.isEmpty) return null;
-    final route = _resolver.resolve(provider, _modelId);
-    return AssistantChatRequest(
-      type: route.protocol,
-      baseUrl: route.baseUrl,
-      apiKey: key,
-      model: route.modelId,
-      systemPrompt: systemPrompt,
-      volatilePrefix: volatilePrefix,
-      maxTokens: _maxTokens,
-      history: history,
-      reasoning: resolveReasoning(
-        level: _effectiveLevel,
-        model: _activeModel,
-        maxTokens: _maxTokens,
-      ),
-      tools: toolsActive,
-      allowedTools: allowedTools,
-      toolGate: toolGate,
-      acceptsImage: _canSendImage,
-    );
-  }
-
-  void _resetThinkingState() {
-    _reasoningStart = null;
-    _streamingReasoning = '';
-    _thinkingMillis = 0;
-    _thinkingActive = false;
-  }
-
   Future<void> _submit(String text) async {
-    text = text.trim();
-    final imageName = _pendingImageName;
-    if (_approval != null && text.isNotEmpty) {
-      _queuedText = [?_queuedText, text].join('\n');
+    final controller = _controller;
+    if (controller == null) return;
+    final trimmed = text.trim();
+    if (_approval != null && trimmed.isNotEmpty) {
+      unawaited(
+        controller.submit(
+          trimmed,
+          imageName: _pendingImageName ?? '',
+          config: _config,
+        ),
+      );
       _inputController.clear();
-      _resolveApproval(false);
       return;
     }
-    if ((text.isEmpty && imageName == null) ||
+    final imageName = _pendingImageName;
+    if ((trimmed.isEmpty && imageName == null) ||
         _sending ||
         !_disclaimerAccepted) {
       return;
     }
-    final imageLabel = context.l10n.assistant.imageMessageLabel;
-    final gen = ++_generation;
-    _staleReplyIds = [];
-
-    final base = DateTime.timestamp();
-    final userMsg = AssistantTurn.user(
-      text,
-      imageName: imageName ?? '',
-      createdAt: base,
+    unawaited(
+      controller.submit(trimmed, imageName: imageName ?? '', config: _config),
     );
-    _chat.add(userMsg);
     _inputController.clear();
-    setState(() {
-      _sending = true;
-      _pendingImageName = null;
-    });
-
-    await _generate(
-      gen: gen,
-      sessionSeedText: text.isEmpty ? imageLabel : text,
-      userMessage: userMsg,
-      placeholderAt: base.add(const Duration(milliseconds: 1)),
-    );
+    _listKey.currentState?.pinToBottom();
+    setState(() => _pendingImageName = null);
   }
 
   Future<void> _regenerate() async {
-    if (_sending || !_disclaimerAccepted) return;
-    final gen = ++_generation;
-    _streamSub?.cancel();
-    _streamSub = null;
-    _streamingMessage = null;
-
-    final items = _chat.items;
-    var lastUserIdx = -1;
-    for (var i = items.length - 1; i >= 0; i--) {
-      final m = items[i];
-      if (m is AssistantTurn && m.fromUser) {
-        lastUserIdx = i;
-        break;
-      }
-    }
-    if (lastUserIdx == -1) return;
-    final userMsg = items[lastUserIdx] as AssistantTurn;
-
-    setState(() => _sending = true);
-    final trailing = items.sublist(lastUserIdx + 1).toList();
-    _chat.batch(() {
-      for (final m in trailing) {
-        _chat.remove(m);
-        if (m is AssistantTurn) _staleReplyIds.add(m.id);
-      }
-    });
-    _syncModelSwitchNotices();
-    if (!mounted || gen != _generation) return;
-
-    await _generate(
-      gen: gen,
-      sessionSeedText: splitDiaryCitation(userMsg.text).text,
-      userMessage: userMsg,
-      placeholderAt: .timestamp(),
-    );
+    final controller = _controller;
+    if (_sending || !_disclaimerAccepted || controller == null) return;
+    await controller.regenerate(config: _config);
+    if (mounted) _listKey.currentState?.pinToBottom();
   }
 
   Future<void> _continueTurn() async {
-    if (_sending || !_disclaimerAccepted || _session == null) return;
-    final gen = ++_generation;
-    _staleReplyIds = [];
-    final base = DateTime.timestamp();
-    final userMsg = AssistantTurn.user(continueTurnMarker, createdAt: base);
-    _chat.add(userMsg);
-    setState(() => _sending = true);
-    await _generate(
-      gen: gen,
-      sessionSeedText: '',
-      userMessage: userMsg,
-      placeholderAt: base.add(const Duration(milliseconds: 1)),
-    );
-  }
-
-  void _flushQueued() {
-    final queued = _queuedText;
-    _queuedText = null;
-    if (queued != null && mounted) unawaited(_submit(queued));
-  }
-
-  Future<void> _generate({
-    required int gen,
-    required String sessionSeedText,
-    required AssistantTurn userMessage,
-    required DateTime placeholderAt,
-  }) async {
-    final assistantService = ref.read(assistantServiceProvider);
-    final memories = ref.read(memoryRepositoryProvider);
-    final index = ref.read(embedIndexServiceProvider);
-    _listKey.currentState?.pinToBottom();
-    final l10n = context.l10n;
-    final toolsActive = _canUseTools;
-    final memoryEnabled =
-        toolsActive && (MoodiaryKVs.assistantMemoryEnabled.get() ?? true);
-    final webEnabled =
-        toolsActive && (MoodiaryKVs.assistantWebEnabled.get() ?? false);
-    final allowedTools = memoryEnabled && webEnabled
-        ? null
-        : toolIdsFor(memoryEnabled: memoryEnabled, webEnabled: webEnabled);
-    final factCount = memoryEnabled ? await memories.count() : null;
-    if (!mounted || gen != _generation) return;
-    final systemPrompt = buildStableSystemPrompt(
-      toolsEnabled: toolsActive,
-      memoryEnabled: memoryEnabled,
-      userNotes: MoodiaryKVs.assistantUserNotes.get() ?? '',
-      confirmsWrites: toolsActive && _permissionMode.confirmsWrites,
-      webEnabled: webEnabled,
-    );
-    final volatilePrefix = buildTurnContext(
-      nowLocal: .now(),
-      factCount: factCount,
-      semanticSearch: index.enabled,
-      attachedDiaryIds: toolsActive ? _attachedDiaryIds : const [],
-    );
-
-    _resetThinkingState();
-    _truncated = false;
-    _lastTurnInputTokens = 0;
-    final placeholder = AssistantTurn.assistant(
-      '',
-      streaming: true,
-      createdAt: placeholderAt,
-      model: _modelId,
-      providerId: _provider?.id ?? '',
-    );
-    _chat.beginStreaming(placeholder);
-    _streamingMessage = placeholder;
-    _syncModelSwitchNotices();
-
-    final history = _buildHistory();
-
-    final request = await _buildRequest(
-      history,
-      systemPrompt: systemPrompt,
-      volatilePrefix: volatilePrefix,
-      toolsActive: toolsActive,
-      allowedTools: allowedTools,
-      toolGate: _gateTool,
-    );
-    if (!mounted || gen != _generation) return;
-    if (request == null) {
-      _appendDelta(l10n.assistant.needProvider);
-      _finalizeStreaming(persist: false);
-      await _refreshReady();
-      if (mounted && gen == _generation) setState(() => _sending = false);
+    final controller = _controller;
+    if (_sending ||
+        !_disclaimerAccepted ||
+        _session == null ||
+        controller == null) {
       return;
     }
-
-    final session = await _ensureSession(sessionSeedText);
-    if (!mounted || gen != _generation) return;
-    if (session != null) {
-      await _chat.persist(userMessage);
-      if (!mounted || gen != _generation) return;
-    }
-
-    final needApiKeyText = l10n.assistant.needApiKey;
-    var errored = false;
-    try {
-      _streamSub = assistantService
-          .chat(request)
-          .listen(
-            (event) {
-              if (gen != _generation) return;
-              switch (event) {
-                case AssistantTextDelta(:final text):
-                  _appendDelta(text);
-                case AssistantReasoningDelta(:final text):
-                  _appendReasoning(text);
-                case AssistantToolCallEvent():
-                  _freezeThinkingOnTool();
-                case AssistantToolStartedEvent(
-                  :final callId,
-                  :final name,
-                  :final argsJson,
-                ):
-                  _applyToolStarted(callId, name, argsJson);
-                case AssistantToolFinishedEvent(:final callId, :final result):
-                  _applyToolFinished(callId, result);
-                case AssistantUsageEvent(
-                  :final inputTokens,
-                  :final outputTokens,
-                ):
-                  _applyUsage(inputTokens, outputTokens);
-                case AssistantTurnEvent():
-                  _applyTurn(event);
-                case AssistantTurnDiscardedEvent():
-                  _discardTurn();
-              }
-            },
-            onError: (Object e) {
-              if (gen != _generation) return;
-              errored = true;
-              if (e is AssistantNotConfiguredException) {
-                _appendDelta(needApiKeyText);
-                _refreshReady();
-              } else {
-                _appendDelta(
-                  l10n.assistant.streamError(error: _errorText(l10n, e)),
-                );
-              }
-              _finalizeStreaming(persist: true);
-              if (mounted) setState(() => _sending = false);
-              unawaited(_maybeCompact());
-              _flushQueued();
-            },
-            onDone: () {
-              if (gen != _generation) return;
-              if (errored) return;
-              _finalizeStreaming(persist: true);
-              if (mounted) setState(() => _sending = false);
-              unawaited(_maybeCompact());
-              _flushQueued();
-            },
-          );
-    } catch (e) {
-      _appendDelta(l10n.assistant.requestFailed(error: '$e'));
-      _finalizeStreaming(persist: false);
-      if (mounted) setState(() => _sending = false);
-    }
-  }
-
-  List<AssistantMessage> _buildHistory() {
-    final allowImages = _historyAllowsImages;
-
-    final raw =
-        <
-          ({String id, AssistantRole role, String content, String? imagePath})
-        >[];
-    for (final m in _chat.items) {
-      if (m is! AssistantTurn) continue;
-      final hasImage = m.imageName.isNotEmpty;
-      var content = !m.fromUser
-          ? _withToolRecord(m)
-          : m.text == continueTurnMarker
-          ? continueTurnForModel
-          : diaryCitationForModel(m.text);
-      if (hasImage && !allowImages) {
-        content = content.isEmpty
-            ? assistantImagePlaceholder
-            : '$assistantImagePlaceholder\n\n$content';
-      }
-      if (content.isEmpty && !(hasImage && allowImages)) continue;
-      raw.add((
-        id: m.id,
-        role: m.fromUser ? AssistantRole.user : AssistantRole.assistant,
-        content: content,
-        imagePath: hasImage && allowImages
-            ? AppFiles.getRealPath('image', m.imageName)
-            : null,
-      ));
-    }
-
-    final session = _session;
-    final summary = session?.compactedSummary;
-    final watermark = session?.compactedUpToMessageId;
-    var start = 0;
-    if (summary != null && summary.isNotEmpty && watermark != null) {
-      final at = raw.indexWhere((e) => e.id == watermark);
-      if (at >= 0) start = at + 1;
-    }
-    final kept = raw.sublist(start);
-
-    final result = <AssistantMessage>[];
-    if (start > 0 && summary != null && summary.isNotEmpty) {
-      result
-        ..add(.user('[Summary of earlier conversation]\n$summary'))
-        ..add(const .assistant('Understood — I have the earlier context.'));
-    }
-
-    for (final e in kept) {
-      if (e.imagePath == null &&
-          result.isNotEmpty &&
-          result.last.role == e.role &&
-          result.last.imagePath == null) {
-        result.last = AssistantMessage(
-          e.role,
-          '${result.last.content}\n\n${e.content}',
-        );
-      } else {
-        result.add(AssistantMessage(e.role, e.content, imagePath: e.imagePath));
-      }
-    }
-    return result;
-  }
-
-  String _errorText(Translations l10n, Object error) =>
-      switch (assistantErrorCode(error)) {
-        'max_turns' => l10n.assistant.errorMaxTurns,
-        'unknown_tool' => l10n.assistant.errorUnknownTool,
-        'cancelled' => l10n.assistant.errorCancelled,
-        _ => '$error',
-      };
-
-  String _withToolRecord(AssistantTurn turn) {
-    if (!_canUseTools) return turn.text;
-    final record = AssistantToolRegistry.recordOf(turn.toolCalls);
-    if (record.isEmpty) return turn.text;
-    return turn.text.isEmpty ? record : '$record\n\n${turn.text}';
-  }
-
-  Future<ChatSession?> _maybeCompact({bool force = false}) async {
-    final chats = ref.read(chatRepositoryProvider);
-    final providers = ref.read(llmProviderRepositoryProvider);
-    final session = _session;
-    if (session == null || (!force && _lastTurnInputTokens <= 0)) return null;
-    final provider = _provider;
-    if (provider == null) return null;
-    final key = await providers.getKey(provider.id);
-    if (key == null || key.isEmpty) return null;
-    if (!mounted || _session?.id != session.id) return null;
-
-    final updated = await _compaction.maybeCompact(
-      session: session,
-      orderedMessages: _compactionMessages(),
-      lastInputTokens: _lastTurnInputTokens,
-      contextLimit: _contextLimit,
-      provider: provider,
-      model: _modelId,
-      apiKey: key,
-      force: force,
-    );
-    final current = _session;
-    if (updated == null || !mounted || current?.id != session.id) return null;
-    final merged = current!.copyWith(
-      compactedSummary: updated.compactedSummary,
-      compactedUpToMessageId: updated.compactedUpToMessageId,
-      compactedAt: updated.compactedAt,
-      compactedInputTokensAtTrigger: updated.compactedInputTokensAtTrigger,
-    );
-    await chats.upsertSession(merged);
-    if (!mounted || _session?.id != session.id) return null;
-    setState(() => _session = merged);
-    _syncCompactionNotice();
-    return merged;
-  }
-
-  List<CompactionMessage> _compactionMessages() => [
-    for (final m in _chat.items)
-      if (m is AssistantTurn && !m.isEmpty)
-        (
-          id: m.id,
-          fromUser: m.fromUser,
-          text: m.text.isEmpty ? assistantImagePlaceholder : m.text,
-        ),
-  ];
-
-  void _syncCompactionNotice() {
-    _chat.batch(() {
-      _chat.removeWhere((m) => m is AssistantCompactionNotice);
-      final session = _session;
-      final watermark = session?.compactedUpToMessageId;
-      if (session?.compactedSummary == null || watermark == null) return;
-      final idx = _chat.indexOfId(watermark);
-      if (idx < 0) return;
-      _chat.insertAt(idx + 1, AssistantCompactionNotice(watermark));
-    });
-  }
-
-  void _syncModelSwitchNotices() {
-    _chat.batch(() {
-      _chat.removeWhere((m) => m is AssistantModelSwitchNotice);
-      for (final notice in modelSwitchNoticesFor(_chat.items)) {
-        final idx = _chat.indexOfId(notice.beforeId);
-        if (idx >= 0) _chat.insertAt(idx, notice);
-      }
-    });
-  }
-
-  Future<void> _restoreFullHistory() async {
-    final chats = ref.read(chatRepositoryProvider);
-    final session = _session;
-    if (session == null || session.compactedSummary == null) return;
-    final restored = session.copyWith(
-      compactedSummary: null,
-      compactedUpToMessageId: null,
-      compactedAt: null,
-      compactedInputTokensAtTrigger: null,
-    );
-    await chats.upsertSession(restored);
-    if (!mounted) return;
-    setState(() => _session = restored);
-    _syncCompactionNotice();
+    await controller.continueTurn(config: _config);
+    if (mounted) _listKey.currentState?.pinToBottom();
   }
 
   void _stop() {
     if (!_sending) return;
-    final queued = _queuedText;
-    _queuedText = null;
+    final queued = _controller?.stop();
     if (queued != null) _inputController.text = queued;
-    _approvalGate.declineAll();
-    _generation++;
-    _streamSub?.cancel();
-    _streamSub = null;
-    _finalizeStreaming(persist: true);
-    setState(() => _sending = false);
   }
 
-  void _finalizeStreaming({required bool persist}) {
-    _approvalGate.declineAll();
-    _approval = null;
-    _approvalPreview = null;
-    final cur = _streamingMessage;
-    _streamingMessage = null;
-    if (cur == null) return;
-    if (cur.text.isEmpty) {
-      _chat.batch(() {
-        _chat.remove(cur);
-        _chat.endStreaming();
-      });
-    } else {
-      final settled = cur.settled.copyWith(truncated: _truncated);
-      _chat.batch(() {
-        _chat.replace(settled);
-        _chat.endStreaming();
-      });
-      if (persist) {
-        unawaited(_chat.persist(settled));
-        _purgeStaleReplies();
-      }
-    }
-    _syncModelSwitchNotices();
-  }
-
-  void _applyTurn(AssistantTurnEvent event) {
-    _truncated = event.finishReason == 'length';
-    if (event.inputTokens > 0) _lastTurnInputTokens = event.inputTokens;
-  }
-
-  void _discardTurn() {
-    final cur = _streamingMessage;
-    if (cur == null) return;
-    _streamingReasoning = '';
-    _syncReasoning(cur.copyWith(text: ''));
-  }
-
-  void _purgeStaleReplies() {
-    if (_staleReplyIds.isEmpty) return;
-    final ids = _staleReplyIds;
-    _staleReplyIds = [];
-    for (final id in ids) {
-      unawaited(_chat.deleteMessage(id));
-    }
-  }
-
-  void _appendDelta(String delta) {
-    if (delta.isEmpty) return;
-    _freezeThinkingTimer();
-    final cur = _streamingMessage;
-    if (cur == null) return;
-    _syncReasoning(cur.copyWith(text: cur.text + delta));
-  }
-
-  void _appendReasoning(String delta) {
-    if (delta.isEmpty) return;
-    final cur = _streamingMessage;
-    if (cur == null) return;
-    _reasoningStart ??= DateTime.timestamp();
-    _thinkingActive = true;
-    _streamingReasoning += delta;
-    _syncReasoning(cur);
-  }
-
-  void _applyToolStarted(String callId, String name, String argsJson) {
-    final cur = _streamingMessage;
-    if (cur == null) return;
-    if (cur.toolCalls.any((c) => c.callId == callId)) return;
-    final next = cur.copyWith(
-      toolCalls: [
-        ...cur.toolCalls,
-        AssistantToolCall(callId: callId, name: name, argsJson: argsJson),
-      ],
-    );
-    _chat.updateStreaming(next);
-    _streamingMessage = next;
-  }
-
-  void _applyToolFinished(String callId, String result) {
-    final cur = _streamingMessage;
-    if (cur == null) return;
-    final index = cur.toolCalls.indexWhere((c) => c.callId == callId);
-    if (index == -1) return;
-    final updated = [...cur.toolCalls];
-    updated[index] = updated[index].copyWith(result: result, done: true);
-    AssistantToolRegistry.prepare(updated[index]);
-    final next = cur.copyWith(toolCalls: updated);
-    _chat.updateStreaming(next);
-    _streamingMessage = next;
-  }
-
-  void _applyUsage(int inputTokens, int outputTokens) {
-    final cur = _streamingMessage;
-    if (cur == null || (inputTokens <= 0 && outputTokens <= 0)) return;
-    final next = cur.copyWith(
-      inputTokens: _lastTurnInputTokens > 0
-          ? _lastTurnInputTokens
-          : inputTokens,
-      outputTokens: outputTokens,
-    );
-    _chat.updateStreaming(next);
-    _streamingMessage = next;
-  }
-
-  void _freezeThinkingOnTool() {
-    if (!_thinkingActive) return;
-    _freezeThinkingTimer();
-    final cur = _streamingMessage;
-    if (cur != null) _syncReasoning(cur);
-  }
-
-  void _freezeThinkingTimer() {
-    if (!_thinkingActive) return;
-    _thinkingActive = false;
-    final start = _reasoningStart;
-    if (start != null) {
-      _thinkingMillis += DateTime.timestamp().difference(start).inMilliseconds;
-      _reasoningStart = null;
-    }
-  }
-
-  int _liveThinkingMillis() {
-    final start = _reasoningStart;
-    if (_thinkingActive && start != null) {
-      return _thinkingMillis +
-          DateTime.timestamp().difference(start).inMilliseconds;
-    }
-    return _thinkingMillis;
-  }
-
-  void _syncReasoning(AssistantTurn message) {
-    var next = message;
-    if (_streamingReasoning.isNotEmpty) {
-      next = next.copyWith(
-        reasoning: _streamingReasoning,
-        thinkingMillis: _liveThinkingMillis(),
-        thinkingActive: _thinkingActive,
-      );
-    }
-    if (_streamingMessage == null) return;
-    _chat.updateStreaming(next);
-    _streamingMessage = next;
+  Future<void> _restoreFullHistory() async {
+    await _controller?.restoreFullHistory();
   }
 
   Future<void> _pickImage() async {
@@ -1245,6 +636,8 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   }
 
   Future<void> _setAttachedDiaryIds(List<String> ids) async {
+    final controller = _controller;
+    if (controller == null) return;
     final seen = <String>{};
     final next = [
       for (final id in ids)
@@ -1252,17 +645,11 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     ].take(assistantMaxAttachedDiaries).toList(growable: false);
     if (listEquals(next, _attachedDiaryIds)) return;
     if (!mounted) return;
-    setState(() => _attachedDiaryIds = next);
+    await controller.setAttachedDiaryIds(next);
+    if (!mounted) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _listKey.currentState?.pinToBottom();
     });
-    final session = _session;
-    if (session == null) return;
-    final chats = ref.read(chatRepositoryProvider);
-    final updated = session.copyWith(attachedDiaryIds: next);
-    await chats.upsertSession(updated);
-    if (!mounted || _session?.id != session.id) return;
-    setState(() => _session = updated);
   }
 
   Future<void> _pickNotes() async {
@@ -1294,12 +681,13 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   }
 
   Widget _buildChat() {
-    if (_session == null && _chat.items.isEmpty) {
+    final chat = _chat;
+    if (chat == null || (_session == null && chat.items.isEmpty)) {
       return _EmptyConversation(bottomInset: _composerHeight);
     }
     return AssistantChatList(
       key: _listKey,
-      controller: _chat,
+      controller: chat,
       scrollController: _chatScroll,
       itemBuilder: _buildItem,
       scrollToBottomBuilder: _buildScrollToBottom,
