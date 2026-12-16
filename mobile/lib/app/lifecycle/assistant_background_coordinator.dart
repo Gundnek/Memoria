@@ -90,15 +90,19 @@ class _AssistantBackgroundCoordinatorState
   void _stopKeepAlive() => _syncPlatformKeepAlive(false);
 
   void _syncPlatformKeepAlive(bool enabled) {
+    if (!Platform.isAndroid && !Platform.isIOS) return;
     _keepAliveQueue = _keepAliveQueue.then((_) async {
-      if (!Platform.isAndroid) return;
       if (enabled == _nativeKeepAlive) return;
       try {
-        await AssistantKeepAliveApi().setKeepAlive(
-          enabled,
-          l10n.app.assistantKeepAliveNotificationText,
-          l10n.app.assistantKeepAliveChannelName,
-        );
+        if (Platform.isAndroid) {
+          await AssistantKeepAliveApi().setKeepAlive(
+            enabled,
+            l10n.app.assistantKeepAliveNotificationText,
+            l10n.app.assistantKeepAliveChannelName,
+          );
+        } else {
+          await AssistantBackgroundTaskApi().setActive(enabled);
+        }
         _nativeKeepAlive = enabled;
       } catch (e, s) {
         logger.e(

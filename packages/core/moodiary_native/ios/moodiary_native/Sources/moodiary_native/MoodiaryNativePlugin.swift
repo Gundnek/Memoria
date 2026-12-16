@@ -20,6 +20,8 @@ public class MoodiaryNativePlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycl
     HtmlClipboardApiSetup.setUp(binaryMessenger: messenger, api: HtmlClipboard())
     ImageTransferApiSetup.setUp(binaryMessenger: messenger, api: ImageTransfer())
     AudioDecoderApiSetup.setUp(binaryMessenger: messenger, api: AudioDecoder())
+    AssistantBackgroundTaskApiSetup.setUp(
+      binaryMessenger: messenger, api: AssistantBackgroundTask())
     KeyboardHeightStreamHandler.register(with: messenger, streamHandler: KeyboardHeight())
     SystemPasteApiSetup.setUp(binaryMessenger: messenger, api: SystemPaste(messenger: messenger))
   }
