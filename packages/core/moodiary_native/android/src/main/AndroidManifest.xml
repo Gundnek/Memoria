@@ -25,5 +25,15 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="local MCP server reachable for external AI clients" />
         </service>
+        <!-- specialUse keeps an AI assistant reply generating while the app is in the background. -->
+        <service
+            android:name="cn.yooss.moodiary_native.AssistantKeepAliveService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:stopWithTask="true">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="continue generating an AI assistant reply while the app is in the background" />
+        </service>
     </application>
 </manifest>

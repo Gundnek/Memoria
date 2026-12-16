@@ -8,6 +8,7 @@ import io.flutter.plugin.common.PluginRegistry
 
 class MoodiaryNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.NewIntentListener {
     private var keyboard: KeyboardHeight? = null
+    private var assistantKeepAlive: AssistantKeepAlive? = null
     private var keepAlive: BackgroundKeepAlive? = null
     private var keepAliveEvents: BackgroundKeepAliveEvents? = null
     private var permission: NotificationPermission? = null
@@ -22,6 +23,9 @@ class MoodiaryNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.NewInt
             McpKeepAliveService.events = it
         }
         audioDecoder = AudioDecoder().also { AudioDecoderApi.setUp(messenger, it) }
+        assistantKeepAlive = AssistantKeepAlive(binding.applicationContext).also {
+            AssistantKeepAliveApi.setUp(messenger, it)
+        }
         HtmlClipboardApi.setUp(messenger, HtmlClipboard(binding.applicationContext))
         ImageTransferApi.setUp(messenger, ImageTransfer(binding.applicationContext))
         keyboard = KeyboardHeight().also { KeyboardHeightStreamHandler.register(messenger, it) }
@@ -47,6 +51,8 @@ class MoodiaryNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.NewInt
         keepAliveEvents = null
         AudioDecoderApi.setUp(messenger, null)
         audioDecoder = null
+        AssistantKeepAliveApi.setUp(messenger, null)
+        assistantKeepAlive = null
         HtmlClipboardApi.setUp(messenger, null)
         ImageTransferApi.setUp(messenger, null)
         BackgroundKeepAliveApi.setUp(messenger, null)

@@ -1,6 +1,12 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:moodiary_assistant/moodiary_assistant.dart';
+import 'package:moodiary_i18n/moodiary_i18n.dart';
+import 'package:moodiary_logging/moodiary_logging.dart';
+import 'package:moodiary_native/moodiary_native.dart';
 
 /// Keeps assistant generation alive while Moodiary is not in the foreground.
 ///
@@ -25,6 +31,8 @@ class _AssistantBackgroundCoordinatorState
   AssistantSessionRegistry? _registry;
   bool _background = false;
   bool _keepAlive = false;
+  bool _nativeKeepAlive = false;
+  Future<void> _keepAliveQueue = Future<void>.value();
 
   @override
   void initState() {
@@ -77,12 +85,29 @@ class _AssistantBackgroundCoordinatorState
     }
   }
 
-  void _startKeepAlive() {
-    // Platform keep-alive is wired in the Android/iOS steps.
-  }
+  void _startKeepAlive() => _syncPlatformKeepAlive(true);
 
-  void _stopKeepAlive() {
-    // Platform keep-alive is wired in the Android/iOS steps.
+  void _stopKeepAlive() => _syncPlatformKeepAlive(false);
+
+  void _syncPlatformKeepAlive(bool enabled) {
+    _keepAliveQueue = _keepAliveQueue.then((_) async {
+      if (!Platform.isAndroid) return;
+      if (enabled == _nativeKeepAlive) return;
+      try {
+        await AssistantKeepAliveApi().setKeepAlive(
+          enabled,
+          l10n.app.assistantKeepAliveNotificationText,
+          l10n.app.assistantKeepAliveChannelName,
+        );
+        _nativeKeepAlive = enabled;
+      } catch (e, s) {
+        logger.e(
+          'AssistantBackgroundCoordinator: toggling keep-alive failed',
+          error: e,
+          stackTrace: s,
+        );
+      }
+    });
   }
 
   @override

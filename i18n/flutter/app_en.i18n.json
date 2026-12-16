@@ -148,6 +148,8 @@
   "sectionDiary": "Features",
   "sectionAi": "AI",
   "assistantEntry": "AI assistant",
+  "assistantKeepAliveNotificationText": "Generating AI reply",
+  "assistantKeepAliveChannelName": "AI replies",
   "stressTitle": "Stress-test data (debug)",
   "stressSubtitle": "Generate or remove randomly linked entries for graph performance tests",
   "stressDialogTitle": "Stress-test data",

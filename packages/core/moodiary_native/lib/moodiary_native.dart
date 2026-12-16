@@ -1,3 +1,4 @@
+export 'src/assistant_keep_alive.g.dart';
 export 'src/audio_decoder.g.dart';
 export 'src/background_keep_alive.g.dart';
 export 'src/html_clipboard.g.dart';

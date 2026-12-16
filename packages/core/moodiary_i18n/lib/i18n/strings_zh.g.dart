@@ -508,6 +508,12 @@ class Translations$app$zh {
 	/// zh: '智能助手'
 	String get assistantEntry => '智能助手';
 
+	/// zh: 'AI 正在生成回复'
+	String get assistantKeepAliveNotificationText => 'AI 正在生成回复';
+
+	/// zh: 'AI 回复生成'
+	String get assistantKeepAliveChannelName => 'AI 回复生成';
+
 	/// zh: '压测数据（调试）'
 	String get stressTitle => '压测数据（调试）';
 
