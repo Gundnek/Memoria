@@ -35,6 +35,9 @@ class _DiaryCitationsState extends ConsumerState<DiaryCitations> {
   @override
   void didUpdateWidget(DiaryCitations oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // 移除的 id 不再缓存：既能重新读取（防止删改后残留旧卡片），也不让 map 只增不减。
+    final ids = widget.ids.toSet();
+    _diaries.removeWhere((id, _) => !ids.contains(id));
     if (widget.ids.any((id) => !_diaries.containsKey(id))) _load();
   }
 

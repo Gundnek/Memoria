@@ -66,6 +66,9 @@ class _NoteAttachSheetState extends ConsumerState<_NoteAttachSheet> {
   bool _hasMore = true;
   bool _error = false;
   int _generation = 0;
+  // 已向后端取回的条数（分页 offset）：与去重后的 _items.length 分开记，
+  // 否则跨页出现重复 id 时 offset 不前进，会反复拉到同一页。
+  int _fetched = 0;
 
   @override
   void initState() {
@@ -141,6 +144,8 @@ class _NoteAttachSheetState extends ConsumerState<_NoteAttachSheet> {
 
   Future<void> _reload() async {
     final gen = ++_generation;
+    // 换了查询条件，新结果从顶部开始看。
+    if (_scroll.hasClients) _scroll.jumpTo(0);
     setState(() {
       _loading = true;
       _loadingMore = false;
@@ -152,6 +157,7 @@ class _NoteAttachSheetState extends ConsumerState<_NoteAttachSheet> {
       if (!mounted || gen != _generation) return;
       setState(() {
         _items = items;
+        _fetched = items.length;
         _loading = false;
         _hasMore = items.length == _kPageSize;
       });
@@ -171,10 +177,13 @@ class _NoteAttachSheetState extends ConsumerState<_NoteAttachSheet> {
     final gen = _generation;
     setState(() => _loadingMore = true);
     try {
-      final more = await _fetch(_items.length);
+      final more = await _fetch(_fetched);
       if (!mounted || gen != _generation) return;
       setState(() {
-        _items = [..._items, ...more];
+        // 分页之间若有新日记插入，按 id 去重，避免同一篇出现两行。
+        final known = {for (final item in _items) item.id};
+        _items = [..._items, ...more.where((item) => known.add(item.id))];
+        _fetched += more.length;
         _loadingMore = false;
         _hasMore = more.length == _kPageSize;
       });

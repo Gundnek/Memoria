@@ -468,18 +468,18 @@ String buildTurnContext({
       ..write('.');
   }
   if (attachedDiaryIds.isNotEmpty) {
-    final plural = attachedDiaryIds.length == 1 ? 'diary' : 'diaries';
+    final one = attachedDiaryIds.length == 1;
     buffer
       ..write('\nThe user attached ')
       ..write(attachedDiaryIds.length)
-      ..write(' ')
-      ..write(plural)
+      ..write(one ? ' diary' : ' diaries')
       ..write(' to this conversation (ids: ')
       ..write(attachedDiaryIds.join(', '))
-      ..write(
-        '). Read them with get_diary (pass all ids in one call) '
-        'before answering anything that may depend on them.',
-      );
+      ..write('). Read ')
+      ..write(one ? 'it' : 'them')
+      ..write(' with get_diary (pass all ids in one call) ')
+      ..write('before answering anything that may depend on ')
+      ..write(one ? 'it.' : 'them.');
   }
   return buffer.toString();
 }

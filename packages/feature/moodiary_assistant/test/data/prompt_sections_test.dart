@@ -139,7 +139,7 @@ void main() {
       );
       expect(text, contains('attached 2 diaries'));
       expect(text, contains('ids: d1, d2'));
-      expect(text, contains('get_diary'));
+      expect(text, contains('Read them with get_diary'));
       expect(text, contains('in one call'));
     });
 
@@ -150,6 +150,7 @@ void main() {
       );
       expect(one, contains('attached 1 diary '));
       expect(one, contains('ids: d1'));
+      expect(one, contains('Read it with get_diary'));
       final none = buildTurnContext(nowLocal: at);
       expect(none.contains('attached'), isFalse);
     });
