@@ -211,6 +211,8 @@ class DiaryCardMeta extends StatelessWidget {
                   overflow: .ellipsis,
                 ),
         ),
+        // 录音小标挂在分类左侧、紧邻分类
+        if (diary.audioCount > 0) attachment(LucideIcons.mic, diary.audioCount),
         if (fields.category && categoryName.isNotEmpty) ...[
           const SizedBox(width: 5),
           Container(
@@ -240,7 +242,6 @@ class DiaryCardMeta extends StatelessWidget {
             child: text(tagName),
           ),
         ],
-        if (diary.audioCount > 0) attachment(LucideIcons.mic, diary.audioCount),
         if (diary.fileCount > 0)
           attachment(LucideIcons.paperclip, diary.fileCount),
         if (fields.syncBadge && syncState != .none) ...[

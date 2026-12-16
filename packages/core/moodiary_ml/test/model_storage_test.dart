@@ -11,6 +11,9 @@ void main() {
         containsAll([model.modelFileName, model.tokenizerFileName]),
       );
     }
+    for (final model in speechModelCatalog) {
+      expect(names, containsAll([model.modelFileName, model.tokensFileName]));
+    }
     expect(names.any((name) => name.endsWith('.part')), isFalse);
     expect(
       names.any(

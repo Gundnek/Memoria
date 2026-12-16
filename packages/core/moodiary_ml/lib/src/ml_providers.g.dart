@@ -148,3 +148,139 @@ final class SemanticEmbedderProvider
 }
 
 String _$semanticEmbedderHash() => r'e517df04e100efb91298c1b6589d94e7a7b581e0';
+
+@ProviderFor(speechModelManager)
+final speechModelManagerProvider = SpeechModelManagerProvider._();
+
+final class SpeechModelManagerProvider
+    extends
+        $FunctionalProvider<
+          SpeechModelManager,
+          SpeechModelManager,
+          SpeechModelManager
+        >
+    with $Provider<SpeechModelManager> {
+  SpeechModelManagerProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'speechModelManagerProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$speechModelManagerHash();
+
+  @$internal
+  @override
+  $ProviderElement<SpeechModelManager> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  SpeechModelManager create(Ref ref) {
+    return speechModelManager(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SpeechModelManager value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SpeechModelManager>(value),
+    );
+  }
+}
+
+String _$speechModelManagerHash() =>
+    r'a743e7edf7a564a010ca9acc33e0e15dc92be7a8';
+
+@ProviderFor(speechBackend)
+final speechBackendProvider = SpeechBackendProvider._();
+
+final class SpeechBackendProvider
+    extends $FunctionalProvider<SpeechBackend, SpeechBackend, SpeechBackend>
+    with $Provider<SpeechBackend> {
+  SpeechBackendProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'speechBackendProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$speechBackendHash();
+
+  @$internal
+  @override
+  $ProviderElement<SpeechBackend> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  SpeechBackend create(Ref ref) {
+    return speechBackend(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SpeechBackend value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SpeechBackend>(value),
+    );
+  }
+}
+
+String _$speechBackendHash() => r'7913f3c101695b07cb70f2e828ccafd5778abe2f';
+
+@ProviderFor(speechTranscriber)
+final speechTranscriberProvider = SpeechTranscriberProvider._();
+
+final class SpeechTranscriberProvider
+    extends
+        $FunctionalProvider<
+          SpeechTranscriber,
+          SpeechTranscriber,
+          SpeechTranscriber
+        >
+    with $Provider<SpeechTranscriber> {
+  SpeechTranscriberProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'speechTranscriberProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$speechTranscriberHash();
+
+  @$internal
+  @override
+  $ProviderElement<SpeechTranscriber> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  SpeechTranscriber create(Ref ref) {
+    return speechTranscriber(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SpeechTranscriber value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SpeechTranscriber>(value),
+    );
+  }
+}
+
+String _$speechTranscriberHash() => r'6aaee4ffd11544a9edf04d44bdb9eb7efe98a4a3';

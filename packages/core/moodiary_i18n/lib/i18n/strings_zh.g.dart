@@ -337,6 +337,48 @@ class Translations$app$zh {
 	/// zh: '保存失败，请重试'
 	String get servicesSaveFailed => '保存失败，请重试';
 
+	/// zh: '语音转写'
+	String get speechTitle => '语音转写';
+
+	/// zh: '语音转写模型'
+	String get speechModelTitle => '语音转写模型';
+
+	/// zh: '下载后，AI 助手读取日记录音时会在本机转写成文字。录音本身不会上传；助手引用转写时，文本会随对话发送给你配置的模型服务。'
+	String get speechModelDesc => '下载后，AI 助手读取日记录音时会在本机转写成文字。录音本身不会上传；助手引用转写时，文本会随对话发送给你配置的模型服务。';
+
+	/// zh: '下载模型'
+	String get speechDownload => '下载模型';
+
+	/// zh: '下载中 {percent}%'
+	String speechDownloading({required Object percent}) => '下载中 ${percent}%';
+
+	/// zh: '已下载'
+	String get speechDownloaded => '已下载';
+
+	/// zh: '未下载'
+	String get speechNotDownloaded => '未下载';
+
+	/// zh: '下载语音转写模型'
+	String get speechDownloadConfirmTitle => '下载语音转写模型';
+
+	/// zh: '将下载约 {size} 的语音转写模型，识别与转写全部在本机完成，录音不会上传；助手引用转写时文本会发给所选模型。'
+	String speechDownloadConfirmMessage({required Object size}) => '将下载约 ${size} 的语音转写模型，识别与转写全部在本机完成，录音不会上传；助手引用转写时文本会发给所选模型。';
+
+	/// zh: '语音转写模型已就绪'
+	String get speechDownloadDone => '语音转写模型已就绪';
+
+	/// zh: '语音转写模型下载失败，可在「模型下载」中更换下载源'
+	String get speechDownloadFailed => '语音转写模型下载失败，可在「模型下载」中更换下载源';
+
+	/// zh: '删除语音转写模型'
+	String get speechDeleteTitle => '删除语音转写模型';
+
+	/// zh: '删除后需要重新下载才能继续转写录音。'
+	String get speechDeleteMessage => '删除后需要重新下载才能继续转写录音。';
+
+	/// zh: '删除'
+	String get speechDeleteConfirm => '删除';
+
 	/// zh: '语义检索'
 	String get semanticTitle => '语义检索';
 
@@ -1048,6 +1090,18 @@ class Translations$assistant$zh {
 	/// zh: '按 id 读取日记的完整内容，可一次读多篇。'
 	String get toolGetDes => '按 id 读取日记的完整内容，可一次读多篇。';
 
+	/// zh: '查看日记媒体'
+	String get toolListMediaTitle => '查看日记媒体';
+
+	/// zh: '列出某篇日记里的图片、音频、视频和附件；图片可以直接看，音频会在本机转写成文字，视频和附件只返回元数据。'
+	String get toolListMediaDes => '列出某篇日记里的图片、音频、视频和附件；图片可以直接看，音频会在本机转写成文字，视频和附件只返回元数据。';
+
+	/// zh: '查看日记媒体内容'
+	String get toolReadMediaTitle => '查看日记媒体内容';
+
+	/// zh: '读取某篇日记的一张图片给助手看；音频会在本机转写成文字交给助手；视频和附件无法读取内容，只会说明看不到或打不开。'
+	String get toolReadMediaDes => '读取某篇日记的一张图片给助手看；音频会在本机转写成文字交给助手；视频和附件无法读取内容，只会说明看不到或打不开。';
+
 	/// zh: '日记概览'
 	String get toolOverviewTitle => '日记概览';
 
@@ -1113,6 +1167,30 @@ class Translations$assistant$zh {
 
 	/// zh: '删除已保存的记忆。'
 	String get toolForgetDes => '删除已保存的记忆。';
+
+	/// zh: '联网'
+	String get webTitle => '联网';
+
+	/// zh: '允许助手搜索网页、读取链接正文（包括日记里的链接）；搜索词与链接会发送给第三方网站，关闭时不提供联网工具'
+	String get webTileSubtitle => '允许助手搜索网页、读取链接正文（包括日记里的链接）；搜索词与链接会发送给第三方网站，关闭时不提供联网工具';
+
+	/// zh: '网页搜索'
+	String get toolWebSearchTitle => '网页搜索';
+
+	/// zh: '搜索公开网页获取最新信息；需在设置中开启联网。'
+	String get toolWebSearchDes => '搜索公开网页获取最新信息；需在设置中开启联网。';
+
+	/// zh: '读取网页'
+	String get toolReadUrlTitle => '读取网页';
+
+	/// zh: '打开链接并提取正文纯文本，包括日记内容里的链接；需在设置中开启联网。'
+	String get toolReadUrlDes => '打开链接并提取正文纯文本，包括日记内容里的链接；需在设置中开启联网。';
+
+	/// zh: '{count} 条结果'
+	String toolWebResults({required Object count}) => '${count} 条结果';
+
+	/// zh: '已读取网页'
+	String get toolPageRead => '已读取网页';
 
 	/// zh: '已折叠较早的消息以节省上下文'
 	String get compactionNotice => '已折叠较早的消息以节省上下文';
@@ -1480,6 +1558,15 @@ class Translations$assistant$zh {
 	/// zh: '{count} 项'
 	String toolListed({required Object count}) => '${count} 项';
 
+	/// zh: '图片已附上'
+	String get toolMediaAttached => '图片已附上';
+
+	/// zh: '仅元数据'
+	String get toolMediaMetaOnly => '仅元数据';
+
+	/// zh: '已转写'
+	String get toolMediaTranscribed => '已转写';
+
 	/// zh: '已更新'
 	String get toolUpdated => '已更新';
 
@@ -1527,6 +1614,33 @@ class Translations$assistant$zh {
 
 	/// zh: '已清空'
 	String get approvalCleared => '已清空';
+
+	/// zh: '添加'
+	String get composerAdd => '添加';
+
+	/// zh: '导入笔记'
+	String get importNotes => '导入笔记';
+
+	/// zh: '已选 {count}/{max}'
+	String notePickerSelected({required Object count, required Object max}) => '已选 ${count}/${max}';
+
+	/// zh: '搜索笔记'
+	String get notePickerSearchHint => '搜索笔记';
+
+	/// zh: '完成 ({count})'
+	String notePickerDone({required Object count}) => '完成 (${count})';
+
+	/// zh: '还没有笔记'
+	String get notePickerEmpty => '还没有笔记';
+
+	/// zh: '没有匹配的笔记'
+	String get notePickerNoMatch => '没有匹配的笔记';
+
+	/// zh: '最多选择 {count} 篇'
+	String notePickerLimitReached({required Object count}) => '最多选择 ${count} 篇';
+
+	/// zh: '当前模型不支持工具调用，引用的笔记无法被读取'
+	String get attachNeedsTools => '当前模型不支持工具调用，引用的笔记无法被读取';
 }
 
 // Path: common

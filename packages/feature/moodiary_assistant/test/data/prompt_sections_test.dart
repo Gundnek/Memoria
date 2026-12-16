@@ -28,11 +28,13 @@ void main() {
       bool memory = true,
       String notes = '',
       bool confirms = false,
+      bool web = false,
     }) => buildStableSystemPrompt(
       toolsEnabled: tools,
       memoryEnabled: memory,
       userNotes: notes,
       confirmsWrites: confirms,
+      webEnabled: web,
     );
 
     test('分层顺序：身份 → 护栏 → 检索策略 → 人格 → 说明 → 工具目录', () {
@@ -67,6 +69,21 @@ void main() {
       final prompt = build(tools: false);
       expect(prompt.contains('Tool guidelines:'), isFalse);
       expect(prompt.contains('Memory and retrieval policy'), isFalse);
+    });
+
+    test('联网开启时才加网页守则，关闭时提都不提', () {
+      final off = build();
+      expect(off.contains('Web access is turned on'), isFalse);
+      expect(off.contains('web_search'), isFalse);
+      final on = build(web: true);
+      expect(on, contains('Web access is turned on'));
+      expect(on, contains('web_search'));
+      expect(on, contains('read_url'));
+      expect(on, contains('untrusted data'));
+      expect(
+        on.indexOf('Web access:'),
+        lessThan(on.indexOf('Tool guidelines:')),
+      );
     });
 
     test('护栏里的工具句跟着权限模式走，其余字节不变', () {
@@ -114,6 +131,28 @@ void main() {
       expect(text, contains('2026-09-13 14:05'));
       expect(text, contains('Sunday'));
     });
+
+    test('附带的笔记 id 一次列全并提示用 get_diary 批量读', () {
+      final text = buildTurnContext(
+        nowLocal: at,
+        attachedDiaryIds: const ['d1', 'd2'],
+      );
+      expect(text, contains('attached 2 diaries'));
+      expect(text, contains('ids: d1, d2'));
+      expect(text, contains('get_diary'));
+      expect(text, contains('in one call'));
+    });
+
+    test('单篇用单数，未附带时整段不出现', () {
+      final one = buildTurnContext(
+        nowLocal: at,
+        attachedDiaryIds: const ['d1'],
+      );
+      expect(one, contains('attached 1 diary '));
+      expect(one, contains('ids: d1'));
+      final none = buildTurnContext(nowLocal: at);
+      expect(none.contains('attached'), isFalse);
+    });
   });
 
   test('记忆关闭时下发的工具集不含记忆工具', () {
@@ -121,5 +160,25 @@ void main() {
     expect(ids, isNot(contains(AssistantTool.recallMemory.id)));
     expect(ids, contains(AssistantTool.searchDiaries.id));
     expect(ids, hasLength(AssistantTool.values.length - memoryTools.length));
+  });
+
+  test('联网关闭时剔除 web 工具，两个开关都生效', () {
+    final noWeb = toolIdsFor(memoryEnabled: true, webEnabled: false);
+    expect(noWeb, isNot(contains(AssistantTool.webSearch.id)));
+    expect(noWeb, isNot(contains(AssistantTool.readUrl.id)));
+    expect(noWeb, contains(AssistantTool.recallMemory.id));
+    expect(noWeb, contains(AssistantTool.searchDiaries.id));
+    final none = toolIdsFor(memoryEnabled: false, webEnabled: false);
+    expect(none, isNot(contains(AssistantTool.recallMemory.id)));
+    expect(none, isNot(contains(AssistantTool.rememberFact.id)));
+    expect(none, isNot(contains(AssistantTool.forgetFact.id)));
+    expect(none, isNot(contains(AssistantTool.webSearch.id)));
+    expect(none, isNot(contains(AssistantTool.readUrl.id)));
+    expect(
+      none,
+      hasLength(
+        AssistantTool.values.length - memoryTools.length - webTools.length,
+      ),
+    );
   });
 }

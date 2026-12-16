@@ -5,6 +5,7 @@ import 'package:fast_core/llm.dart' as rust;
 import 'package:meta/meta.dart';
 import 'package:moodiary_assistant/src/data/assistant.dart';
 import 'package:moodiary_assistant/src/data/assistant_defs.dart';
+import 'package:moodiary_assistant/src/data/assistant_tool_definitions.dart';
 import 'package:moodiary_assistant/src/data/assistant_tools.dart';
 import 'package:moodiary_assistant/src/data/tool_call_data.dart';
 import 'package:moodiary_tools/moodiary_tools.dart';
@@ -204,8 +205,12 @@ class RigAssistantService implements AssistantService {
     final spec = allowed != null && !allowed.contains(name)
         ? null
         : AssistantToolRegistry.byId(name);
+    final base = _context;
+    final context = base is AssistantToolContext
+        ? base.forRequest(acceptsImages: request.acceptsImage)
+        : base;
     return dispatchAssistantTool(
-      context: _context,
+      context: context,
       spec: spec,
       toolName: name,
       argsJson: argsJson,
@@ -229,7 +234,7 @@ Future<String> dispatchAssistantTool({
     if (input == null) {
       throw const FormatException('tool arguments must be a JSON object');
     }
-    return await spec.run(input, context);
+    return await spec.dispatch(input, context);
   } catch (e) {
     return 'Failed: $toolName threw $e. Check the arguments against the schema, '
         'then retry or take another route.';

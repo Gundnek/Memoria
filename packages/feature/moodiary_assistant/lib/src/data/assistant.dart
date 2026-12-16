@@ -202,6 +202,10 @@ class AssistantChatRequest {
 
   final AssistantToolGate? toolGate;
 
+  /// Whether the selected model accepts image input, so media tools can attach
+  /// pictures instead of returning a "cannot see images" note.
+  final bool acceptsImage;
+
   const AssistantChatRequest({
     required this.type,
     required this.baseUrl,
@@ -215,6 +219,7 @@ class AssistantChatRequest {
     this.tools = true,
     this.allowedTools,
     this.toolGate,
+    this.acceptsImage = true,
   });
 }
 

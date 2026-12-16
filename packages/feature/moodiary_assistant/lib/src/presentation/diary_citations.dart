@@ -10,7 +10,7 @@ const double _kRailCardWidth = 148;
 class DiaryCitations extends ConsumerStatefulWidget {
   final List<String> ids;
   final bool raised;
-  final VoidCallback? onRemove;
+  final ValueChanged<String>? onRemove;
 
   const DiaryCitations({
     super.key,
@@ -74,7 +74,7 @@ class _DiaryCitationsState extends ConsumerState<DiaryCitations> {
       color: widget.raised
           ? context.theme.colors.surfaceContainerHighest
           : null,
-      onRemove: widget.onRemove,
+      onRemove: widget.onRemove == null ? null : () => widget.onRemove!(id),
       onTap: () => DiaryRoute(diaryId: id).push(context),
     );
   }

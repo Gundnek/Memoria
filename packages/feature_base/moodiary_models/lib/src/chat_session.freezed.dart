@@ -16,7 +16,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ChatSession {
 
- String get id; String get title; String get providerId; String get model; DateTime get createdAt; DateTime get updatedAt; String get reasoningEffort; String? get compactedSummary; String? get compactedUpToMessageId; DateTime? get compactedAt; int? get compactedInputTokensAtTrigger;
+ String get id; String get title; String get providerId; String get model; DateTime get createdAt; DateTime get updatedAt; String get reasoningEffort; String? get compactedSummary; String? get compactedUpToMessageId; DateTime? get compactedAt; int? get compactedInputTokensAtTrigger;/// 用户为本次对话常驻引用的日记 id（有序、去重），模型每轮按 id 读取。
+ List<String> get attachedDiaryIds;
 /// Create a copy of ChatSession
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +31,20 @@ $ChatSessionCopyWith<ChatSession> get copyWith => _$ChatSessionCopyWithImpl<Chat
 @override
 bool operator ==(Object other) {
   final _this = this as ChatSession;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChatSession&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.providerId, _this.providerId) || other.providerId == _this.providerId)&&(identical(other.model, _this.model) || other.model == _this.model)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.reasoningEffort, _this.reasoningEffort) || other.reasoningEffort == _this.reasoningEffort)&&(identical(other.compactedSummary, _this.compactedSummary) || other.compactedSummary == _this.compactedSummary)&&(identical(other.compactedUpToMessageId, _this.compactedUpToMessageId) || other.compactedUpToMessageId == _this.compactedUpToMessageId)&&(identical(other.compactedAt, _this.compactedAt) || other.compactedAt == _this.compactedAt)&&(identical(other.compactedInputTokensAtTrigger, _this.compactedInputTokensAtTrigger) || other.compactedInputTokensAtTrigger == _this.compactedInputTokensAtTrigger));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChatSession&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.providerId, _this.providerId) || other.providerId == _this.providerId)&&(identical(other.model, _this.model) || other.model == _this.model)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.reasoningEffort, _this.reasoningEffort) || other.reasoningEffort == _this.reasoningEffort)&&(identical(other.compactedSummary, _this.compactedSummary) || other.compactedSummary == _this.compactedSummary)&&(identical(other.compactedUpToMessageId, _this.compactedUpToMessageId) || other.compactedUpToMessageId == _this.compactedUpToMessageId)&&(identical(other.compactedAt, _this.compactedAt) || other.compactedAt == _this.compactedAt)&&(identical(other.compactedInputTokensAtTrigger, _this.compactedInputTokensAtTrigger) || other.compactedInputTokensAtTrigger == _this.compactedInputTokensAtTrigger)&&const DeepCollectionEquality().equals(other.attachedDiaryIds, _this.attachedDiaryIds));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ChatSession;
-  return Object.hash(runtimeType,_this.id,_this.title,_this.providerId,_this.model,_this.createdAt,_this.updatedAt,_this.reasoningEffort,_this.compactedSummary,_this.compactedUpToMessageId,_this.compactedAt,_this.compactedInputTokensAtTrigger);
+  return Object.hash(runtimeType,_this.id,_this.title,_this.providerId,_this.model,_this.createdAt,_this.updatedAt,_this.reasoningEffort,_this.compactedSummary,_this.compactedUpToMessageId,_this.compactedAt,_this.compactedInputTokensAtTrigger,const DeepCollectionEquality().hash(_this.attachedDiaryIds));
 }
 
 @override
 String toString() {
   final _this = this as ChatSession;
-  return 'ChatSession(id: ${_this.id}, title: ${_this.title}, providerId: ${_this.providerId}, model: ${_this.model}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt}, reasoningEffort: ${_this.reasoningEffort}, compactedSummary: ${_this.compactedSummary}, compactedUpToMessageId: ${_this.compactedUpToMessageId}, compactedAt: ${_this.compactedAt}, compactedInputTokensAtTrigger: ${_this.compactedInputTokensAtTrigger})';
+  return 'ChatSession(id: ${_this.id}, title: ${_this.title}, providerId: ${_this.providerId}, model: ${_this.model}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt}, reasoningEffort: ${_this.reasoningEffort}, compactedSummary: ${_this.compactedSummary}, compactedUpToMessageId: ${_this.compactedUpToMessageId}, compactedAt: ${_this.compactedAt}, compactedInputTokensAtTrigger: ${_this.compactedInputTokensAtTrigger}, attachedDiaryIds: ${_this.attachedDiaryIds})';
 }
 
 
@@ -54,7 +55,7 @@ abstract mixin class $ChatSessionCopyWith<$Res>  {
   factory $ChatSessionCopyWith(ChatSession value, $Res Function(ChatSession) _then) = _$ChatSessionCopyWithImpl;
 @useResult
 $Res call({
- String id, String title, String providerId, String model, DateTime createdAt, DateTime updatedAt, String reasoningEffort, String? compactedSummary, String? compactedUpToMessageId, DateTime? compactedAt, int? compactedInputTokensAtTrigger
+ String id, String title, String providerId, String model, DateTime createdAt, DateTime updatedAt, String reasoningEffort, String? compactedSummary, String? compactedUpToMessageId, DateTime? compactedAt, int? compactedInputTokensAtTrigger, List<String> attachedDiaryIds
 });
 
 
@@ -71,7 +72,7 @@ class _$ChatSessionCopyWithImpl<$Res>
 
 /// Create a copy of ChatSession
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = null,Object? providerId = null,Object? model = null,Object? createdAt = null,Object? updatedAt = null,Object? reasoningEffort = null,Object? compactedSummary = freezed,Object? compactedUpToMessageId = freezed,Object? compactedAt = freezed,Object? compactedInputTokensAtTrigger = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = null,Object? providerId = null,Object? model = null,Object? createdAt = null,Object? updatedAt = null,Object? reasoningEffort = null,Object? compactedSummary = freezed,Object? compactedUpToMessageId = freezed,Object? compactedAt = freezed,Object? compactedInputTokensAtTrigger = freezed,Object? attachedDiaryIds = null,}) {
   return _then(ChatSession(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -84,7 +85,8 @@ as String,compactedSummary: freezed == compactedSummary ? _self.compactedSummary
 as String?,compactedUpToMessageId: freezed == compactedUpToMessageId ? _self.compactedUpToMessageId : compactedUpToMessageId // ignore: cast_nullable_to_non_nullable
 as String?,compactedAt: freezed == compactedAt ? _self.compactedAt : compactedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,compactedInputTokensAtTrigger: freezed == compactedInputTokensAtTrigger ? _self.compactedInputTokensAtTrigger : compactedInputTokensAtTrigger // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,attachedDiaryIds: null == attachedDiaryIds ? _self.attachedDiaryIds : attachedDiaryIds // ignore: cast_nullable_to_non_nullable
+as List<String>,
   ));
 }
 
@@ -96,7 +98,7 @@ as int?,
 @JsonSerializable()
 
 class _ChatSession implements ChatSession {
-  const _ChatSession({required this.id, this.title = '', required this.providerId, required this.model, required this.createdAt, required this.updatedAt, this.reasoningEffort = '', this.compactedSummary, this.compactedUpToMessageId, this.compactedAt, this.compactedInputTokensAtTrigger});
+  const _ChatSession({required this.id, this.title = '', required this.providerId, required this.model, required this.createdAt, required this.updatedAt, this.reasoningEffort = '', this.compactedSummary, this.compactedUpToMessageId, this.compactedAt, this.compactedInputTokensAtTrigger,  List<String> attachedDiaryIds = const <String>[]}): _attachedDiaryIds = attachedDiaryIds;
   factory _ChatSession.fromJson(Map<String, dynamic> json) => _$ChatSessionFromJson(json);
 
 @override final  String id;
@@ -110,6 +112,15 @@ class _ChatSession implements ChatSession {
 @override final  String? compactedUpToMessageId;
 @override final  DateTime? compactedAt;
 @override final  int? compactedInputTokensAtTrigger;
+/// 用户为本次对话常驻引用的日记 id（有序、去重），模型每轮按 id 读取。
+ final  List<String> _attachedDiaryIds;
+/// 用户为本次对话常驻引用的日记 id（有序、去重），模型每轮按 id 读取。
+@override@JsonKey() List<String> get attachedDiaryIds {
+  if (_attachedDiaryIds is EqualUnmodifiableListView) return _attachedDiaryIds;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_attachedDiaryIds);
+}
+
 
 /// Create a copy of ChatSession
 /// with the given fields replaced by the non-null parameter values.
@@ -124,18 +135,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ChatSession&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.providerId, providerId) || other.providerId == providerId)&&(identical(other.model, model) || other.model == model)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.reasoningEffort, reasoningEffort) || other.reasoningEffort == reasoningEffort)&&(identical(other.compactedSummary, compactedSummary) || other.compactedSummary == compactedSummary)&&(identical(other.compactedUpToMessageId, compactedUpToMessageId) || other.compactedUpToMessageId == compactedUpToMessageId)&&(identical(other.compactedAt, compactedAt) || other.compactedAt == compactedAt)&&(identical(other.compactedInputTokensAtTrigger, compactedInputTokensAtTrigger) || other.compactedInputTokensAtTrigger == compactedInputTokensAtTrigger));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ChatSession&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.providerId, providerId) || other.providerId == providerId)&&(identical(other.model, model) || other.model == model)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.reasoningEffort, reasoningEffort) || other.reasoningEffort == reasoningEffort)&&(identical(other.compactedSummary, compactedSummary) || other.compactedSummary == compactedSummary)&&(identical(other.compactedUpToMessageId, compactedUpToMessageId) || other.compactedUpToMessageId == compactedUpToMessageId)&&(identical(other.compactedAt, compactedAt) || other.compactedAt == compactedAt)&&(identical(other.compactedInputTokensAtTrigger, compactedInputTokensAtTrigger) || other.compactedInputTokensAtTrigger == compactedInputTokensAtTrigger)&&const DeepCollectionEquality().equals(other.attachedDiaryIds, _attachedDiaryIds));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,title,providerId,model,createdAt,updatedAt,reasoningEffort,compactedSummary,compactedUpToMessageId,compactedAt,compactedInputTokensAtTrigger);
+    return Object.hash(runtimeType,id,title,providerId,model,createdAt,updatedAt,reasoningEffort,compactedSummary,compactedUpToMessageId,compactedAt,compactedInputTokensAtTrigger,const DeepCollectionEquality().hash(_attachedDiaryIds));
 }
 
 @override
 String toString() {
-    return 'ChatSession(id: $id, title: $title, providerId: $providerId, model: $model, createdAt: $createdAt, updatedAt: $updatedAt, reasoningEffort: $reasoningEffort, compactedSummary: $compactedSummary, compactedUpToMessageId: $compactedUpToMessageId, compactedAt: $compactedAt, compactedInputTokensAtTrigger: $compactedInputTokensAtTrigger)';
+    return 'ChatSession(id: $id, title: $title, providerId: $providerId, model: $model, createdAt: $createdAt, updatedAt: $updatedAt, reasoningEffort: $reasoningEffort, compactedSummary: $compactedSummary, compactedUpToMessageId: $compactedUpToMessageId, compactedAt: $compactedAt, compactedInputTokensAtTrigger: $compactedInputTokensAtTrigger, attachedDiaryIds: $attachedDiaryIds)';
 }
 
 
@@ -146,7 +157,7 @@ abstract mixin class _$ChatSessionCopyWith<$Res> implements $ChatSessionCopyWith
   factory _$ChatSessionCopyWith(_ChatSession value, $Res Function(_ChatSession) _then) = __$ChatSessionCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String title, String providerId, String model, DateTime createdAt, DateTime updatedAt, String reasoningEffort, String? compactedSummary, String? compactedUpToMessageId, DateTime? compactedAt, int? compactedInputTokensAtTrigger
+ String id, String title, String providerId, String model, DateTime createdAt, DateTime updatedAt, String reasoningEffort, String? compactedSummary, String? compactedUpToMessageId, DateTime? compactedAt, int? compactedInputTokensAtTrigger, List<String> attachedDiaryIds
 });
 
 
@@ -163,7 +174,7 @@ class __$ChatSessionCopyWithImpl<$Res>
 
 /// Create a copy of ChatSession
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? title = null,Object? providerId = null,Object? model = null,Object? createdAt = null,Object? updatedAt = null,Object? reasoningEffort = null,Object? compactedSummary = freezed,Object? compactedUpToMessageId = freezed,Object? compactedAt = freezed,Object? compactedInputTokensAtTrigger = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? title = null,Object? providerId = null,Object? model = null,Object? createdAt = null,Object? updatedAt = null,Object? reasoningEffort = null,Object? compactedSummary = freezed,Object? compactedUpToMessageId = freezed,Object? compactedAt = freezed,Object? compactedInputTokensAtTrigger = freezed,Object? attachedDiaryIds = null,}) {
   return _then(_ChatSession(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -176,7 +187,8 @@ as String,compactedSummary: freezed == compactedSummary ? _self.compactedSummary
 as String?,compactedUpToMessageId: freezed == compactedUpToMessageId ? _self.compactedUpToMessageId : compactedUpToMessageId // ignore: cast_nullable_to_non_nullable
 as String?,compactedAt: freezed == compactedAt ? _self.compactedAt : compactedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,compactedInputTokensAtTrigger: freezed == compactedInputTokensAtTrigger ? _self.compactedInputTokensAtTrigger : compactedInputTokensAtTrigger // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,attachedDiaryIds: null == attachedDiaryIds ? _self._attachedDiaryIds : attachedDiaryIds // ignore: cast_nullable_to_non_nullable
+as List<String>,
   ));
 }
 

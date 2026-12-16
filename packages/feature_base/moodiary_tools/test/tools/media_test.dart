@@ -943,6 +943,426 @@ void main() {
     });
   });
 
+  group('assistant surface media', () {
+    final jpeg = Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0, 9, 8, 7]);
+
+    ToolContext assistantContext({
+      bool acceptsImages = true,
+      ToolImageEncoder? encoder,
+      ToolAudioTranscriber? transcriber,
+      bool withDecoder = true,
+    }) => ToolContext(
+      tags: TagRepository(db),
+      diaries: diaries,
+      categories: categories,
+      insights: MoodInsightsRepository(db),
+      surface: ToolSurface.assistant,
+      mediaStore: store,
+      heifDecoder: withDecoder ? decoder : null,
+      acceptsImages: acceptsImages,
+      imageEncoder: encoder,
+      audioTranscriber: transcriber,
+    );
+
+    test('an audio recording is transcribed to text on device', () async {
+      writeMedia('audio', 'clip.m4a', const [1, 2, 3]);
+      await diaries.insertADiary(
+        makeDiary(
+          'diary-1',
+          'body',
+          media: [
+            {
+              'type': 'audio',
+              'attrs': {'src': 'clip.m4a'},
+            },
+          ],
+        ),
+      );
+      String? sourcePath;
+      final client = TestToolClient(
+        assistantContext(
+          transcriber: (path) async {
+            sourcePath = path;
+            return (text: ' 今天很开心 ', failure: null, truncated: false);
+          },
+        ),
+      );
+
+      final result = await client.toolCall('read_diary_media', {
+        'id': 'diary-1',
+        'name': 'clip.m4a',
+      });
+
+      expect(sourcePath, '${root.path}/audio/clip.m4a');
+      expect(result.media, isEmpty);
+      expect(result.data['attached'], false);
+      expect(result.data['transcript'], '今天很开心');
+      expect(result.data['transcriptTruncated'], false);
+      expect(result.data['note'], contains('transcribed'));
+      expect(result.data['note'], contains('rely on the transcript'));
+    });
+
+    test('a truncated transcript is marked and explained', () async {
+      writeMedia('audio', 'long.m4a', const [1, 2, 3]);
+      await diaries.insertADiary(
+        makeDiary(
+          'diary-1',
+          'body',
+          media: [
+            {
+              'type': 'audio',
+              'attrs': {'src': 'long.m4a'},
+            },
+          ],
+        ),
+      );
+      final client = TestToolClient(
+        assistantContext(
+          transcriber: (path) async =>
+              (text: 'first part', failure: null, truncated: true),
+        ),
+      );
+
+      final result = await client.toolCall('read_diary_media', {
+        'id': 'diary-1',
+        'name': 'long.m4a',
+      });
+
+      expect(result.data['transcript'], 'first part');
+      expect(result.data['transcriptTruncated'], true);
+      expect(result.data['note'], contains('partial'));
+    });
+
+    test('a missing speech model explains why audio is unavailable', () async {
+      writeMedia('audio', 'clip.m4a', const [1, 2, 3]);
+      await diaries.insertADiary(
+        makeDiary(
+          'diary-1',
+          'body',
+          media: [
+            {
+              'type': 'audio',
+              'attrs': {'src': 'clip.m4a'},
+            },
+          ],
+        ),
+      );
+      final client = TestToolClient(
+        assistantContext(
+          transcriber: (path) async => (
+            text: null,
+            failure:
+                'the on-device speech-to-text model is not downloaded (ask '
+                'the user to download it in Settings → AI → Speech '
+                'transcription)',
+            truncated: false,
+          ),
+        ),
+      );
+
+      final result = await client.toolCall('read_diary_media', {
+        'id': 'diary-1',
+        'name': 'clip.m4a',
+      });
+
+      expect(result.data.containsKey('transcript'), isFalse);
+      expect(result.data['attached'], false);
+      expect(
+        result.data['note'],
+        contains('speech-to-text model is not downloaded'),
+      );
+      expect(result.data['note'], contains('cannot hear'));
+    });
+
+    test('a recording with no recognized speech says so honestly', () async {
+      writeMedia('audio', 'silence.m4a', const [1, 2, 3]);
+      await diaries.insertADiary(
+        makeDiary(
+          'diary-1',
+          'body',
+          media: [
+            {
+              'type': 'audio',
+              'attrs': {'src': 'silence.m4a'},
+            },
+          ],
+        ),
+      );
+      final client = TestToolClient(
+        assistantContext(
+          transcriber: (path) async =>
+              (text: '  ', failure: null, truncated: false),
+        ),
+      );
+
+      final result = await client.toolCall('read_diary_media', {
+        'id': 'diary-1',
+        'name': 'silence.m4a',
+      });
+
+      expect(result.data.containsKey('transcript'), isFalse);
+      expect(result.data['note'], contains('no speech was recognized'));
+      expect(result.data['note'], contains('cannot hear'));
+    });
+
+    test('a transcriber crash is reported instead of invented text', () async {
+      writeMedia('audio', 'clip.m4a', const [1, 2, 3]);
+      await diaries.insertADiary(
+        makeDiary(
+          'diary-1',
+          'body',
+          media: [
+            {
+              'type': 'audio',
+              'attrs': {'src': 'clip.m4a'},
+            },
+          ],
+        ),
+      );
+      final client = TestToolClient(
+        assistantContext(transcriber: (path) async => throw StateError('boom')),
+      );
+
+      final result = await client.toolCall('read_diary_media', {
+        'id': 'diary-1',
+        'name': 'clip.m4a',
+      });
+
+      expect(result.data.containsKey('transcript'), isFalse);
+      expect(result.data['note'], contains('failed unexpectedly'));
+      expect(result.data['note'], contains('cannot hear'));
+    });
+
+    test('an image is re-encoded as JPEG and attached with metadata', () async {
+      writeMedia('image', 'photo.png', pngBytes);
+      await diaries.insertADiary(
+        makeDiary('diary-1', 'body', media: [imageNode('photo.png')]),
+      );
+      String? calledPath;
+      int? calledEdge;
+      int? calledQuality;
+      final client = TestToolClient(
+        assistantContext(
+          encoder: (path, {required maxEdge, required quality}) async {
+            calledPath = path;
+            calledEdge = maxEdge;
+            calledQuality = quality;
+            return jpeg;
+          },
+        ),
+      );
+
+      final result = await client.toolCall('read_diary_media', {
+        'id': 'diary-1',
+        'name': 'photo.png',
+      });
+
+      expect(calledPath, '${root.path}/image/photo.png');
+      expect(calledEdge, 1024);
+      expect(calledQuality, 80);
+      expect(result.media, hasLength(1));
+      expect(result.media.single.mimeType, 'image/jpeg');
+      expect(result.media.single.bytes, jpeg);
+      expect(result.data['attached'], true);
+      expect(result.data['attachedMimeType'], 'image/jpeg');
+      expect(result.data['attachedBytes'], jpeg.length);
+      expect(result.data['note'], contains('attached'));
+    });
+
+    test(
+      'a model without image input gets a note, not picture bytes',
+      () async {
+        writeMedia('image', 'photo.png', pngBytes);
+        await diaries.insertADiary(
+          makeDiary('diary-1', 'body', media: [imageNode('photo.png')]),
+        );
+        var encoded = false;
+        final client = TestToolClient(
+          assistantContext(
+            acceptsImages: false,
+            encoder: (path, {required maxEdge, required quality}) async {
+              encoded = true;
+              return jpeg;
+            },
+          ),
+        );
+
+        final result = await client.toolCall('read_diary_media', {
+          'id': 'diary-1',
+          'name': 'photo.png',
+        });
+
+        expect(encoded, isFalse);
+        expect(result.media, isEmpty);
+        expect(result.data['attached'], false);
+        expect(result.data['note'], contains('does not accept image input'));
+      },
+    );
+
+    test('an image that cannot be decoded is reported honestly', () async {
+      writeMedia('image', 'broken.png', pngBytes);
+      await diaries.insertADiary(
+        makeDiary('diary-1', 'body', media: [imageNode('broken.png')]),
+      );
+      final client = TestToolClient(
+        assistantContext(
+          encoder: (path, {required maxEdge, required quality}) async => null,
+        ),
+      );
+
+      final result = await client.toolCall('read_diary_media', {
+        'id': 'diary-1',
+        'name': 'broken.png',
+      });
+
+      expect(result.media, isEmpty);
+      expect(result.data['attached'], false);
+      expect(result.data['note'], contains('could not be decoded'));
+    });
+
+    test('an encoded image above the inline cap is not attached', () async {
+      writeMedia('image', 'large.png', pngBytes);
+      await diaries.insertADiary(
+        makeDiary('diary-1', 'body', media: [imageNode('large.png')]),
+      );
+      final client = TestToolClient(
+        assistantContext(
+          encoder: (path, {required maxEdge, required quality}) async =>
+              Uint8List(1024 * 1024 + 1),
+        ),
+      );
+
+      final result = await client.toolCall('read_diary_media', {
+        'id': 'diary-1',
+        'name': 'large.png',
+      });
+
+      expect(result.media, isEmpty);
+      expect(result.data['attached'], false);
+      expect(result.data['note'], contains('inline image limit'));
+    });
+
+    for (final (kind, nodeType, notePart) in [
+      ('audio', 'audio', 'cannot hear'),
+      ('video', 'video', 'cannot watch'),
+      ('file', 'attachment', 'cannot open'),
+    ]) {
+      test('$kind returns metadata only with an honest note', () async {
+        final name = '$kind-example.bin';
+        writeMedia(kind, name, const [1, 2, 3]);
+        await diaries.insertADiary(
+          makeDiary(
+            'diary-1',
+            'body',
+            media: [
+              {
+                'type': nodeType,
+                'attrs': {'src': name},
+              },
+            ],
+          ),
+        );
+        var encoded = false;
+        final client = TestToolClient(
+          assistantContext(
+            encoder: (path, {required maxEdge, required quality}) async {
+              encoded = true;
+              return jpeg;
+            },
+          ),
+        );
+
+        final result = await client.toolCall('read_diary_media', {
+          'id': 'diary-1',
+          'name': name,
+          'kind': kind,
+        });
+
+        expect(encoded, isFalse);
+        expect(result.media, isEmpty);
+        expect(result.data['attached'], false);
+        expect(result.data['kind'], kind);
+        expect(result.data['note'], contains(notePart));
+      });
+    }
+
+    test('HEIF is decoded before JPEG encoding', () async {
+      const heicBytes = [0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70];
+      writeMedia('image', 'photo.heic', heicBytes);
+      await diaries.insertADiary(
+        makeDiary('diary-1', 'body', media: [imageNode('photo.heic')]),
+      );
+      String? encodedFrom;
+      final client = TestToolClient(
+        assistantContext(
+          encoder: (path, {required maxEdge, required quality}) async {
+            encodedFrom = path;
+            return jpeg;
+          },
+        ),
+      );
+
+      final result = await client.toolCall('read_diary_media', {
+        'id': 'diary-1',
+        'name': 'photo.heic',
+      });
+
+      expect(decoder.sourcePath, '${root.path}/image/photo.heic');
+      expect(decoder.sourceBytes, heicBytes);
+      expect(encodedFrom, endsWith('decoded.jpg'));
+      expect(result.data['attached'], true);
+      expect(result.media.single.bytes, decoder.jpegBytes);
+    });
+
+    test('HEIF without a decoder reports that it cannot be shown', () async {
+      writeMedia('image', 'photo.heic', const [1, 2, 3]);
+      await diaries.insertADiary(
+        makeDiary('diary-1', 'body', media: [imageNode('photo.heic')]),
+      );
+      var encoded = false;
+      final client = TestToolClient(
+        assistantContext(
+          withDecoder: false,
+          encoder: (path, {required maxEdge, required quality}) async {
+            encoded = true;
+            return jpeg;
+          },
+        ),
+      );
+
+      final result = await client.toolCall('read_diary_media', {
+        'id': 'diary-1',
+        'name': 'photo.heic',
+      });
+
+      expect(encoded, isFalse);
+      expect(result.media, isEmpty);
+      expect(result.data['attached'], false);
+      expect(result.data['note'], contains('HEIC/HEIF'));
+    });
+
+    test('a missing image is still a tool error', () async {
+      await diaries.insertADiary(
+        makeDiary('diary-1', 'body', media: [imageNode('gone.png')]),
+      );
+      final client = TestToolClient(assistantContext());
+
+      await expectLater(
+        client.toolCall('read_diary_media', {
+          'id': 'diary-1',
+          'name': 'gone.png',
+        }),
+        throwsA(
+          isA<ToolFailure>().having(
+            (error) => error.message,
+            'message',
+            contains('missing from the image'),
+          ),
+        ),
+      );
+    });
+  });
+
   group('recycled diaries', () {
     test('are hidden from every media tool', () async {
       await diaries.insertADiary(

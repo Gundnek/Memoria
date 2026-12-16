@@ -1,7 +1,11 @@
 import 'package:json_schema_builder/json_schema_builder.dart';
 import 'package:moodiary_assistant/src/assistant_providers.dart';
+import 'package:moodiary_assistant/src/data/web_search.dart';
+import 'package:moodiary_assistant/src/data/web_tools.dart';
 import 'package:moodiary_data/moodiary_data.dart';
 import 'package:moodiary_files/moodiary_files.dart';
+import 'package:moodiary_http/moodiary_http.dart';
+import 'package:moodiary_ml/moodiary_ml.dart';
 import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_semantic/moodiary_semantic.dart';
 import 'package:moodiary_tools/moodiary_tools.dart';
@@ -12,6 +16,7 @@ import 'memory_repository.dart';
 final List<ToolDef> assistantToolDefinitions = List.unmodifiable([
   ...toolsFor(ToolSurface.assistant),
   ...assistantOnlyTools,
+  ...webTools,
 ]);
 
 class AssistantToolContext extends ToolContext {
@@ -23,19 +28,78 @@ class AssistantToolContext extends ToolContext {
     required super.semantic,
     required super.heifDecoder,
     required this.memory,
+    super.mediaStore,
+    super.imageEncoder,
+    super.audioTranscriber,
+    super.acceptsImages,
+    super.now,
+    this.httpClient,
+    this.webSearch,
   }) : super(surface: ToolSurface.assistant);
   final MemoryRepository memory;
+
+  /// HTTP transport for reading links (null when not wired).
+  final IHttpClient? httpClient;
+
+  /// Key-free search backend; replace with a keyed implementation if needed.
+  final WebSearchProvider? webSearch;
+
+  AssistantToolContext forRequest({required bool acceptsImages}) =>
+      AssistantToolContext(
+        diaries: diaries,
+        categories: categories,
+        tags: tags,
+        insights: insights,
+        semantic: semantic,
+        heifDecoder: this.heifDecoder,
+        memory: memory,
+        mediaStore: mediaStore,
+        imageEncoder: imageEncoder,
+        audioTranscriber: audioTranscriber,
+        acceptsImages: acceptsImages,
+        now: now,
+        httpClient: httpClient,
+        webSearch: webSearch,
+      );
 }
 
-AssistantToolContext assistantToolContext(Ref ref) => AssistantToolContext(
-  diaries: ref.watch(diaryRepositoryProvider),
-  categories: ref.watch(categoryRepositoryProvider),
-  tags: ref.watch(tagRepositoryProvider),
-  insights: ref.watch(moodInsightsRepositoryProvider),
-  memory: ref.watch(memoryRepositoryProvider),
-  semantic: ref.watch(embedIndexServiceProvider),
-  heifDecoder: ref.watch(heifDecoderProvider),
-);
+AssistantToolContext assistantToolContext(Ref ref) {
+  final speech = ref.watch(speechTranscriberProvider);
+  final http = ref.watch(httpClientProvider);
+  return AssistantToolContext(
+    diaries: ref.watch(diaryRepositoryProvider),
+    categories: ref.watch(categoryRepositoryProvider),
+    tags: ref.watch(tagRepositoryProvider),
+    insights: ref.watch(moodInsightsRepositoryProvider),
+    memory: ref.watch(memoryRepositoryProvider),
+    semantic: ref.watch(embedIndexServiceProvider),
+    heifDecoder: ref.watch(heifDecoderProvider),
+    audioTranscriber: (path) => _transcribeAssistantAudio(speech, path),
+    httpClient: http,
+    webSearch: webSearchProviderFor(http),
+  );
+}
+
+Future<ToolAudioTranscript> _transcribeAssistantAudio(
+  SpeechTranscriber transcriber,
+  String path,
+) async {
+  final result = await transcriber.transcribeFile(path);
+  final failure = result.failure;
+  if (failure == null) {
+    return (text: result.text, failure: null, truncated: result.truncated);
+  }
+  final reason = switch (failure) {
+    SpeechFailure.modelMissing =>
+      'the on-device speech-to-text model is not downloaded (ask the user to '
+          'download it in Settings → AI → Speech transcription)',
+    SpeechFailure.audioMissing => 'the audio file is missing from this device',
+    SpeechFailure.audioUnreadable =>
+      'the audio file could not be decoded on this device',
+    SpeechFailure.engineFailed => 'on-device speech-to-text failed',
+  };
+  return (text: null, failure: reason, truncated: false);
+}
 
 final List<ToolDef> assistantOnlyTools = [
   ToolDef<Map<String, Object?>>(

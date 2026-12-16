@@ -119,6 +119,9 @@ enum MoodiaryKVs<T extends Object> {
 
   assistantMemoryEnabled<bool>(defaultValue: true),
 
+  /// 智能助手联网总开关：关闭时不向模型提供 web_search / read_url。
+  assistantWebEnabled<bool>(defaultValue: false),
+
   llmPresetCache<String>(defaultValue: ''),
 
   llmPresetCacheAt<int>(defaultValue: 0),

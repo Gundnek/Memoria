@@ -150,6 +150,20 @@ class _Translations$app$en extends Translations$app$zh {
 	@override String get servicesQweatherHostHint => 'devapi.qweather.com, or your own';
 	@override String get servicesSaved => 'Saved';
 	@override String get servicesSaveFailed => 'Could not save, please try again';
+	@override String get speechTitle => 'Speech transcription';
+	@override String get speechModelTitle => 'Speech-to-text model';
+	@override String get speechModelDesc => 'Once downloaded, the AI assistant transcribes diary recordings to text on this device. Audio never leaves the device; when the assistant uses a transcript, that text is sent to the model provider you configured. The model is a one-time download, not bundled with the app.';
+	@override String get speechDownload => 'Download model';
+	@override String speechDownloading({required Object percent}) => 'Downloading ${percent}%';
+	@override String get speechDownloaded => 'Downloaded';
+	@override String get speechNotDownloaded => 'Not downloaded';
+	@override String get speechDownloadConfirmTitle => 'Download speech model';
+	@override String speechDownloadConfirmMessage({required Object size}) => 'Downloads roughly ${size} of speech-to-text model files. Recognition and transcription happen on this device and audio is never uploaded; transcripts used by the assistant are sent to your model provider.';
+	@override String get speechDownloadDone => 'Speech model ready';
+	@override String get speechDownloadFailed => 'Speech model download failed. Try another download source in Model downloads.';
+	@override String get speechDeleteTitle => 'Delete speech model';
+	@override String get speechDeleteMessage => 'Deleting it means downloading again before recordings can be transcribed.';
+	@override String get speechDeleteConfirm => 'Delete';
 	@override String get semanticTitle => 'Semantic search';
 	@override String get semanticStateOff => 'Not enabled';
 	@override String get semanticModelTitle => 'Embedding model';
@@ -393,6 +407,10 @@ class _Translations$assistant$en extends Translations$assistant$zh {
 	@override String get toolSearchDes => 'Find your local diaries by keyword or by meaning, or browse them by date and category. The meaning path needs the local semantic index enabled in settings.';
 	@override String get toolGetTitle => 'Read full diary';
 	@override String get toolGetDes => 'Read the full text of diaries by id, several at a time.';
+	@override String get toolListMediaTitle => 'List diary media';
+	@override String get toolListMediaDes => 'List the images, audio, video and attachments on a diary. Images can be read directly, audio is transcribed to text on this device, and video and attachments come back as metadata only.';
+	@override String get toolReadMediaTitle => 'Read diary media';
+	@override String get toolReadMediaDes => 'Load one image from a diary so the assistant can see it. Audio recordings are transcribed to text on this device. Video and attachments cannot be read and report that their content is unavailable.';
 	@override String get toolOverviewTitle => 'Diary overview';
 	@override String get toolOverviewDes => 'Counts your diaries in total and per category, and their date span.';
 	@override String get toolCreateTitle => 'Create diary';
@@ -415,6 +433,14 @@ class _Translations$assistant$en extends Translations$assistant$zh {
 	@override String get toolRememberDes => 'Save durable facts about you — lasting preferences, recurring themes, ongoing goals — so they can be recalled in later chats.';
 	@override String get toolForgetTitle => 'Forget a memory';
 	@override String get toolForgetDes => 'Delete saved memories.';
+	@override String get webTitle => 'Web access';
+	@override String get webTileSubtitle => 'Let the assistant search the web and read links, including links in your diaries. Queries and links are sent to third-party sites; when off, web tools are not available.';
+	@override String get toolWebSearchTitle => 'Web search';
+	@override String get toolWebSearchDes => 'Search the public web for current information; requires web access in settings.';
+	@override String get toolReadUrlTitle => 'Read web page';
+	@override String get toolReadUrlDes => 'Open a link and extract its readable text, including links in diary entries; requires web access in settings.';
+	@override String toolWebResults({required Object count}) => '${count} results';
+	@override String get toolPageRead => 'Page read';
 	@override String get compactionNotice => 'Earlier messages summarized to save context';
 	@override String get compactionSheetTitle => 'Context summary';
 	@override String get compactionSheetNote => 'To save context, earlier messages are folded into the summary below before being sent to the model. The full messages are kept in this conversation and you can still scroll back to them.';
@@ -537,6 +563,9 @@ class _Translations$assistant$en extends Translations$assistant$zh {
 	@override String toolMatched({required Object count}) => '${count} entries';
 	@override String toolRead({required Object count}) => '${count} in full';
 	@override String toolListed({required Object count}) => '${count} items';
+	@override String get toolMediaAttached => 'Image attached';
+	@override String get toolMediaMetaOnly => 'Metadata only';
+	@override String get toolMediaTranscribed => 'Transcribed';
 	@override String get toolUpdated => 'Updated';
 	@override String get toolTrashed => 'Moved to recycle bin';
 	@override String toolTrashedCount({required Object count}) => '${count} moved to recycle bin';
@@ -553,6 +582,15 @@ class _Translations$assistant$en extends Translations$assistant$zh {
 	@override String get approvalFieldTime => 'Date and time';
 	@override String get approvalFieldColor => 'Color';
 	@override String get approvalCleared => 'Cleared';
+	@override String get composerAdd => 'Add';
+	@override String get importNotes => 'Import notes';
+	@override String notePickerSelected({required Object count, required Object max}) => '${count}/${max} selected';
+	@override String get notePickerSearchHint => 'Search notes';
+	@override String notePickerDone({required Object count}) => 'Done (${count})';
+	@override String get notePickerEmpty => 'No notes yet';
+	@override String get notePickerNoMatch => 'No matching notes';
+	@override String notePickerLimitReached({required Object count}) => 'Select up to ${count} notes';
+	@override String get attachNeedsTools => 'This model does not support tool calls, so attached notes cannot be read';
 }
 
 // Path: common

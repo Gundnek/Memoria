@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
@@ -22,6 +23,7 @@ import 'package:moodiary_assistant/src/presentation/chat_list.dart';
 import 'package:moodiary_assistant/src/presentation/diary_citations.dart';
 import 'package:moodiary_assistant/src/presentation/markdown_code_block.dart';
 import 'package:moodiary_assistant/src/presentation/model_picker_sheet.dart';
+import 'package:moodiary_assistant/src/presentation/note_picker_sheet.dart';
 import 'package:moodiary_assistant/src/presentation/permission_mode_sheet.dart';
 import 'package:moodiary_assistant/src/presentation/provider_logo.dart';
 import 'package:moodiary_assistant/src/presentation/reasoning_label.dart';
@@ -135,7 +137,8 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
 
   String? _pendingImageName;
 
-  String? _citedDiaryId;
+  /// 本次对话常驻引用的笔记 id，随会话持久化，模型每轮按 id 读取。
+  List<String> _attachedDiaryIds = const [];
 
   late final _resolver = ModelResolver(ref.read(llmPresetRepositoryProvider));
   late final _compaction = ContextCompactionController(
@@ -264,7 +267,9 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     _disclaimerAccepted =
         MoodiaryKVs.assistantDisclaimerAccepted.get() ?? false;
     _reasoningLevel = MoodiaryKVs.assistantReasoningEffort.get();
-    if (widget.initialSessionId == null) _citedDiaryId = widget.citedDiaryId;
+    if (widget.initialSessionId == null && widget.citedDiaryId != null) {
+      _attachedDiaryIds = [widget.citedDiaryId!];
+    }
     _chat.addListener(_syncDerivedFromItems);
     _inputFocusNode.addListener(_onInputFocusChanged);
     if (!_disclaimerAccepted) {
@@ -567,6 +572,9 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       _session = session;
       _reasoningLevel = storedReasoningLevel(session.reasoningEffort);
       _pendingImageName = null;
+      _attachedDiaryIds = session.attachedDiaryIds
+          .take(assistantMaxAttachedDiaries)
+          .toList(growable: false);
       _sending = false;
     });
     await Future.wait([_chat.loadSession(session.id), _refreshReady()]);
@@ -586,6 +594,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       providerId: provider.id,
       model: _modelId,
       reasoningEffort: _reasoningLevel ?? reasoningFollowValue,
+      attachedDiaryIds: _attachedDiaryIds,
     );
     await chats.upsertSession(session);
     if (!mounted) return null;
@@ -688,6 +697,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       tools: toolsActive,
       allowedTools: allowedTools,
       toolGate: toolGate,
+      acceptsImage: _canSendImage,
     );
   }
 
@@ -717,9 +727,8 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     _staleReplyIds = [];
 
     final base = DateTime.timestamp();
-    final cited = _citedDiaryId;
     final userMsg = AssistantTurn.user(
-      cited == null ? text : citeDiary(text, cited),
+      text,
       imageName: imageName ?? '',
       createdAt: base,
     );
@@ -728,7 +737,6 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     setState(() {
       _sending = true;
       _pendingImageName = null;
-      _citedDiaryId = null;
     });
 
     await _generate(
@@ -813,7 +821,11 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     final toolsActive = _canUseTools;
     final memoryEnabled =
         toolsActive && (MoodiaryKVs.assistantMemoryEnabled.get() ?? true);
-    final allowedTools = memoryEnabled ? null : toolIdsWithoutMemory();
+    final webEnabled =
+        toolsActive && (MoodiaryKVs.assistantWebEnabled.get() ?? false);
+    final allowedTools = memoryEnabled && webEnabled
+        ? null
+        : toolIdsFor(memoryEnabled: memoryEnabled, webEnabled: webEnabled);
     final factCount = memoryEnabled ? await memories.count() : null;
     if (!mounted || gen != _generation) return;
     final systemPrompt = buildStableSystemPrompt(
@@ -821,11 +833,13 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       memoryEnabled: memoryEnabled,
       userNotes: MoodiaryKVs.assistantUserNotes.get() ?? '',
       confirmsWrites: toolsActive && _permissionMode.confirmsWrites,
+      webEnabled: webEnabled,
     );
     final volatilePrefix = buildTurnContext(
       nowLocal: .now(),
       factCount: factCount,
       semanticSearch: index.enabled,
+      attachedDiaryIds: toolsActive ? _attachedDiaryIds : const [],
     );
 
     _resetThinkingState();
@@ -1276,8 +1290,49 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     setState(() => _pendingImageName = null);
   }
 
-  void _removeCitation() {
-    setState(() => _citedDiaryId = null);
+  Future<void> _setAttachedDiaryIds(List<String> ids) async {
+    final seen = <String>{};
+    final next = [
+      for (final id in ids)
+        if (id.isNotEmpty && seen.add(id)) id,
+    ].take(assistantMaxAttachedDiaries).toList(growable: false);
+    if (listEquals(next, _attachedDiaryIds)) return;
+    if (!mounted) return;
+    setState(() => _attachedDiaryIds = next);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _listKey.currentState?.pinToBottom();
+    });
+    final session = _session;
+    if (session == null) return;
+    final chats = ref.read(chatRepositoryProvider);
+    final updated = session.copyWith(attachedDiaryIds: next);
+    await chats.upsertSession(updated);
+    if (!mounted || _session?.id != session.id) return;
+    setState(() => _session = updated);
+  }
+
+  Future<void> _pickNotes() async {
+    if (_sending) return;
+    _inputFocusNode.unfocus();
+    final picked = await showNoteAttachSheet(
+      context,
+      selected: _attachedDiaryIds,
+      maxSelection: assistantMaxAttachedDiaries,
+    );
+    if (picked == null || !mounted) return;
+    await _setAttachedDiaryIds(picked);
+    if (!mounted || _attachedDiaryIds.isEmpty) return;
+    if (!_canUseTools) {
+      toast.info(message: context.l10n.assistant.attachNeedsTools);
+    }
+  }
+
+  Future<void> _removeAttachedDiary(String id) async {
+    if (_sending) return;
+    await _setAttachedDiaryIds([
+      for (final other in _attachedDiaryIds)
+        if (other != id) other,
+    ]);
   }
 
   void _dismissComposer() {
@@ -1401,8 +1456,9 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       onFullscreen: _openFullscreenComposer,
       pendingImageName: _pendingImageName,
       onRemoveImage: _removePendingImage,
-      citedDiaryId: _citedDiaryId,
-      onRemoveCitation: _removeCitation,
+      attachedDiaryIds: _attachedDiaryIds,
+      onRemoveAttachedDiary: _sending ? null : _removeAttachedDiary,
+      onPickNotes: _sending ? null : _pickNotes,
       modelChip: _resolved ? _buildModelChip(context.l10n) : null,
       approval: _approval,
       approvalPreview: _approvalPreview,
@@ -1812,8 +1868,9 @@ class _AssistantComposer extends StatefulWidget {
   final VoidCallback onFullscreen;
   final String? pendingImageName;
   final VoidCallback onRemoveImage;
-  final String? citedDiaryId;
-  final VoidCallback onRemoveCitation;
+  final List<String> attachedDiaryIds;
+  final ValueChanged<String>? onRemoveAttachedDiary;
+  final VoidCallback? onPickNotes;
   final Widget? modelChip;
   final ToolApprovalRequest? approval;
   final ToolApprovalPreview? approvalPreview;
@@ -1830,8 +1887,9 @@ class _AssistantComposer extends StatefulWidget {
     required this.onFullscreen,
     required this.pendingImageName,
     required this.onRemoveImage,
-    required this.citedDiaryId,
-    required this.onRemoveCitation,
+    required this.attachedDiaryIds,
+    required this.onRemoveAttachedDiary,
+    required this.onPickNotes,
     required this.modelChip,
     required this.approval,
     required this.approvalPreview,
@@ -1845,12 +1903,28 @@ class _AssistantComposer extends StatefulWidget {
 
 class _AssistantComposerState extends State<_AssistantComposer> {
   bool _overflowing = false;
+  bool _panelOpen = false;
+
+  @override
+  void didUpdateWidget(_AssistantComposer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.sending && !oldWidget.sending) _panelOpen = false;
+  }
 
   int _maxLines(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     if (scale >= 1.6) return 3;
     if (scale >= 1.3) return 4;
     return 6;
+  }
+
+  void _togglePanel() {
+    if (widget.sending) return;
+    setState(() => _panelOpen = !_panelOpen);
+  }
+
+  void _closePanel() {
+    if (_panelOpen) setState(() => _panelOpen = false);
   }
 
   @override
@@ -1870,15 +1944,16 @@ class _AssistantComposerState extends State<_AssistantComposer> {
           child: Column(
             mainAxisSize: .min,
             crossAxisAlignment: .stretch,
-            spacing: 8.0,
             children: [
-              if (approval != null)
+              if (approval != null) ...[
                 ToolApprovalCard(
                   request: approval,
                   preview: widget.approvalPreview,
                   onApprove: widget.onApprove,
                   onSkip: widget.onSkip,
                 ),
+                const SizedBox(height: 8),
+              ],
               MGlassContainer.card(
                 borderRadius: radius.topLeft.x,
                 padding: const .all(_kComposerPadding),
@@ -1886,13 +1961,49 @@ class _AssistantComposerState extends State<_AssistantComposer> {
                   mainAxisSize: .min,
                   crossAxisAlignment: .stretch,
                   children: [
-                    if (widget.citedDiaryId case final cited?)
+                    AnimatedSize(
+                      duration: Durations.short4,
+                      curve: Easing.standard,
+                      alignment: .bottomLeft,
+                      child: _panelOpen
+                          ? Padding(
+                              padding: const .fromLTRB(4, 2, 4, 4),
+                              child: Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  if (widget.onSendImage
+                                      case final onSendImage?)
+                                    _ComposerPanelAction(
+                                      icon: LucideIcons.image,
+                                      label: l10n.assistant.toolSendImage,
+                                      onTap: () {
+                                        _closePanel();
+                                        onSendImage();
+                                      },
+                                    ),
+                                  if (widget.onPickNotes
+                                      case final onPickNotes?)
+                                    _ComposerPanelAction(
+                                      icon: LucideIcons.notebookPen,
+                                      label: l10n.assistant.importNotes,
+                                      onTap: () {
+                                        _closePanel();
+                                        onPickNotes();
+                                      },
+                                    ),
+                                ],
+                              ),
+                            )
+                          : const SizedBox(width: double.infinity),
+                    ),
+                    if (widget.attachedDiaryIds.isNotEmpty)
                       Padding(
                         padding: const .fromLTRB(8, 6, 8, 2),
                         child: DiaryCitations(
-                          ids: [cited],
+                          ids: widget.attachedDiaryIds,
                           raised: true,
-                          onRemove: widget.onRemoveCitation,
+                          onRemove: widget.onRemoveAttachedDiary,
                         ),
                       ),
                     if (widget.pendingImageName != null)
@@ -1927,15 +2038,18 @@ class _AssistantComposerState extends State<_AssistantComposer> {
                     Row(
                       mainAxisAlignment: .spaceBetween,
                       children: [
-                        if (widget.onSendImage case final onSendImage?)
-                          Tooltip(
-                            message: l10n.assistant.toolSendImage,
-                            child: MInkWell.fade(
-                              onTap: widget.sending ? null : onSendImage,
-                              child: SizedBox.square(
-                                dimension: _kComposerControlSize,
+                        Tooltip(
+                          message: l10n.assistant.composerAdd,
+                          child: MInkWell.fade(
+                            onTap: widget.sending ? null : _togglePanel,
+                            child: SizedBox.square(
+                              dimension: _kComposerControlSize,
+                              child: AnimatedRotation(
+                                turns: _panelOpen ? 0.125 : 0,
+                                duration: Durations.short4,
+                                curve: Easing.standard,
                                 child: Icon(
-                                  LucideIcons.image,
+                                  LucideIcons.plus,
                                   color: widget.sending
                                       ? scheme.onSurfaceVariant.withValues(
                                           alpha: 0.38,
@@ -1944,9 +2058,8 @@ class _AssistantComposerState extends State<_AssistantComposer> {
                                 ),
                               ),
                             ),
-                          )
-                        else
-                          const SizedBox.shrink(),
+                          ),
+                        ),
                         Expanded(
                           child: Row(
                             mainAxisAlignment: .end,
@@ -2001,6 +2114,45 @@ class _AssistantComposerState extends State<_AssistantComposer> {
                     ),
                   ],
                 ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ComposerPanelAction extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _ComposerPanelAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.theme.colors;
+    return Material(
+      color: scheme.surfaceContainerHighest,
+      borderRadius: MuiRadius.md,
+      clipBehavior: .antiAlias,
+      child: MInkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const .symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            mainAxisSize: .min,
+            children: [
+              Icon(icon, size: 18, color: scheme.onSurfaceVariant),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: context.theme.typography.labelMedium.onSurface,
               ),
             ],
           ),

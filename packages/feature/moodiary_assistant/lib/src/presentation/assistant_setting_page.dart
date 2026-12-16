@@ -204,6 +204,7 @@ class _ToolSectionState extends State<_ToolSection> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final webOn = MoodiaryKVs.assistantWebEnabled.get() ?? false;
     return SliverMainAxisGroup(
       slivers: [
         MSliverSettingGroup(
@@ -215,6 +216,16 @@ class _ToolSectionState extends State<_ToolSection> {
               leading: const Icon(LucideIcons.shieldCheck),
               trailing: const Icon(LucideIcons.chevronRight),
               onTap: _pickMode,
+            ),
+            SettingSwitchListTile(
+              title: l10n.assistant.webTitle,
+              subtitle: l10n.assistant.webTileSubtitle,
+              secondary: const Icon(LucideIcons.globe),
+              value: webOn,
+              onChanged: (v) {
+                MoodiaryKVs.assistantWebEnabled.set(v);
+                setState(() {});
+              },
             ),
             for (final tool in AssistantTool.values) _toolTile(context, tool),
           ],

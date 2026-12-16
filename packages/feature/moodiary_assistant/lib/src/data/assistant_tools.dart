@@ -10,6 +10,8 @@ import 'assistant_defs.dart';
 import 'assistant_tool_definitions.dart';
 import 'tool_call_data.dart';
 
+const String assistantToolMediaEnvelopeKey = '__moodiaryToolMedia';
+
 class AssistantToolSpec {
   AssistantToolSpec(this.definition)
     : tool = AssistantTool.values.firstWhere(
@@ -24,6 +26,25 @@ class AssistantToolSpec {
   bool get replayResult => tool == AssistantTool.recallMemory;
   Future<String> run(Map<String, dynamic> input, ToolContext context) async =>
       jsonEncode((await definition.call(input, context)).data);
+
+  /// Returns the model-facing dispatch text. Tool media (images) is wrapped
+  /// in a JSON envelope the Rust tool bridge unwraps into image tool-result
+  /// blocks, so base64 never enters the JSON result stored on the call.
+  Future<String> dispatch(
+    Map<String, dynamic> input,
+    ToolContext context,
+  ) async {
+    final result = await definition.call(input, context);
+    if (result.media.isEmpty) return jsonEncode(result.data);
+    return jsonEncode({
+      assistantToolMediaEnvelopeKey: 1,
+      'text': jsonEncode(result.data),
+      'images': [
+        for (final media in result.media)
+          {'data': base64Encode(media.bytes), 'mimeType': media.mimeType},
+      ],
+    });
+  }
 
   @visibleForTesting
   String summaryOf(Map<String, dynamic> input, String output) =>
@@ -70,6 +91,30 @@ class AssistantToolSpec {
         _ => row,
       };
       return AssistantToolRegistry._writeSummary(tool, succeeded.length, item);
+    }
+    if (tool == AssistantTool.listDiaryMedia) {
+      final count = data['count'] as int? ?? 0;
+      return count == 0
+          ? l10n.assistant.toolNoMatch
+          : l10n.assistant.toolListed(count: count);
+    }
+    if (tool == AssistantTool.readDiaryMedia) {
+      if (data['transcript'] case final String text
+          when text.trim().isNotEmpty) {
+        return l10n.assistant.toolMediaTranscribed;
+      }
+      return data['attached'] == true
+          ? l10n.assistant.toolMediaAttached
+          : l10n.assistant.toolMediaMetaOnly;
+    }
+    if (tool == AssistantTool.webSearch) {
+      final count = (data['results'] as List?)?.length ?? 0;
+      return count == 0
+          ? l10n.assistant.toolNoMatch
+          : l10n.assistant.toolWebResults(count: count);
+    }
+    if (tool == AssistantTool.readUrl) {
+      return l10n.assistant.toolPageRead;
     }
     final int count = switch (tool) {
       .searchDiaries => data['total'] as int? ?? 0,

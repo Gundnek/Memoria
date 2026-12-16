@@ -20,6 +20,16 @@ import 'package:mui/mui.dart';
       title: l10n.assistant.toolGetTitle,
       description: l10n.assistant.toolGetDes,
     ),
+    .listDiaryMedia => (
+      icon: LucideIcons.images,
+      title: l10n.assistant.toolListMediaTitle,
+      description: l10n.assistant.toolListMediaDes,
+    ),
+    .readDiaryMedia => (
+      icon: LucideIcons.image,
+      title: l10n.assistant.toolReadMediaTitle,
+      description: l10n.assistant.toolReadMediaDes,
+    ),
     .getDiaryLinks => (
       icon: LucideIcons.link,
       title: l10n.assistant.toolLinksTitle,
@@ -84,6 +94,16 @@ import 'package:mui/mui.dart';
       icon: LucideIcons.eraser,
       title: l10n.assistant.toolForgetTitle,
       description: l10n.assistant.toolForgetDes,
+    ),
+    .webSearch => (
+      icon: LucideIcons.globe,
+      title: l10n.assistant.toolWebSearchTitle,
+      description: l10n.assistant.toolWebSearchDes,
+    ),
+    .readUrl => (
+      icon: LucideIcons.externalLink,
+      title: l10n.assistant.toolReadUrlTitle,
+      description: l10n.assistant.toolReadUrlDes,
     ),
   };
 }

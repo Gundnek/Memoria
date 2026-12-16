@@ -21,6 +21,11 @@ _ChatSession _$ChatSessionFromJson(Map<String, dynamic> json) => _ChatSession(
       : DateTime.parse(json['compactedAt'] as String),
   compactedInputTokensAtTrigger: (json['compactedInputTokensAtTrigger'] as num?)
       ?.toInt(),
+  attachedDiaryIds:
+      (json['attachedDiaryIds'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const <String>[],
 );
 
 Map<String, dynamic> _$ChatSessionToJson(_ChatSession instance) =>
@@ -36,4 +41,5 @@ Map<String, dynamic> _$ChatSessionToJson(_ChatSession instance) =>
       'compactedUpToMessageId': instance.compactedUpToMessageId,
       'compactedAt': instance.compactedAt?.toIso8601String(),
       'compactedInputTokensAtTrigger': instance.compactedInputTokensAtTrigger,
+      'attachedDiaryIds': instance.attachedDiaryIds,
     };

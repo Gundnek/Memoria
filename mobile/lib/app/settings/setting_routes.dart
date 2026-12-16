@@ -5,6 +5,7 @@ import 'package:moodiary_mobile/app/settings/presentation/font_page.dart';
 import 'package:moodiary_mobile/app/settings/presentation/privacy_page.dart';
 import 'package:moodiary_mobile/app/settings/presentation/semantic_search_page.dart';
 import 'package:moodiary_mobile/app/settings/presentation/setting_page.dart';
+import 'package:moodiary_mobile/app/settings/presentation/speech_model_page.dart';
 import 'package:moodiary_mobile/app/settings/presentation/theme_color_page.dart';
 import 'package:moodiary_mobile/app/settings/presentation/weather_location_page.dart';
 import 'package:moodiary_mobile/app/settings/storage/storage_page.dart';
@@ -63,6 +64,12 @@ class SemanticSearchRoute extends MoodiaryRouteBase {
   const SemanticSearchRoute() : super(path);
 }
 
+class SpeechModelRoute extends MoodiaryRouteBase {
+  static const String path = '/setting/speech_model';
+
+  const SpeechModelRoute() : super(path);
+}
+
 List<RouteBase> settingRoutes() => [
   GoRoute(path: StorageRoute.path, builder: (_, _) => const StoragePage()),
   GoRoute(path: SettingRoute.path, builder: (_, _) => const SettingPage()),
@@ -82,6 +89,10 @@ List<RouteBase> settingRoutes() => [
   GoRoute(
     path: SemanticSearchRoute.path,
     builder: (_, _) => const SemanticSearchPage(),
+  ),
+  GoRoute(
+    path: SpeechModelRoute.path,
+    builder: (_, _) => const SpeechModelPage(),
   ),
   GoRoute(path: FontRoute.path, builder: (_, _) => const FontPage()),
   GoRoute(path: AccentRoute.path, builder: (_, _) => const AccentPage()),

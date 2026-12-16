@@ -2,8 +2,10 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:fast_image/fast_image.dart';
 import 'package:flutter/foundation.dart' show internal;
 import 'package:json_schema_builder/json_schema_builder.dart';
 import 'package:moodiary_content/moodiary_content.dart';
@@ -36,14 +38,22 @@ final List<ToolDef> mediaTools = [
   ToolDef(
     name: 'list_diary_media',
     title: 'List the media of a diary',
-    description: (_) =>
-        'Lists every media file one diary references: images, audio, videos '
-        'and file attachments. Each entry carries name, mimeType, bytes and '
-        'exists; bytes is -1 when the file is missing from this device, and '
-        'exists says whether the app media directory has it. Image names can '
-        'be passed to read_diary_media.',
+    description: (surface) => surface == ToolSurface.assistant
+        ? 'Lists every media file one diary references: images, audio, '
+              'videos and file attachments. Each entry carries name, '
+              'mimeType, bytes and exists; bytes is -1 when the file is '
+              'missing from this device, and exists says whether the app '
+              'media directory has it. Pass an image name from this list to '
+              'read_diary_media to see the picture; audio recordings passed '
+              'there are transcribed to text on this device. Video and file '
+              'attachments are metadata only: you cannot watch or open them.'
+        : 'Lists every media file one diary references: images, audio, videos '
+              'and file attachments. Each entry carries name, mimeType, bytes '
+              'and exists; bytes is -1 when the file is missing from this '
+              'device, and exists says whether the app media directory has '
+              'it. Image names can be passed to read_diary_media.',
     input: (_) => S.object(properties: {'id': diaryIdSchema}, required: ['id']),
-    surfaces: const {ToolSurface.mcp},
+    surfaces: const {ToolSurface.mcp, ToolSurface.assistant},
     effect: ToolEffect.read,
     idempotent: true,
     output: _listDiaryMediaOutput,
@@ -53,30 +63,47 @@ final List<ToolDef> mediaTools = [
   ToolDef(
     name: 'read_diary_media',
     title: 'Read one media file of a diary',
-    description: (_) =>
-        'Returns one image of one diary as an MCP '
-        'image content item (base64) plus a JSON metadata text item; images '
-        'larger than 8 MB are refused instead of truncated. Audio, video and '
-        'file attachments return a tool error: only images can be read. '
-        'kind is inferred from the diary references when omitted. The name '
-        'must be one of the images that diary references.',
-    input: (_) => S.object(
+    description: (surface) => surface == ToolSurface.assistant
+        ? 'Returns one media file of one diary. An image is attached to '
+              'the tool result as a picture (downscaled to at most 1024 px on '
+              'the long edge and re-encoded as JPEG) so you can see it, plus '
+              'JSON metadata. An audio recording is transcribed on this device '
+              'by speech-to-text and its text is returned in the JSON field '
+              'transcript (transcriptTruncated=true means only part of the '
+              'recording is included); you cannot hear audio yourself, so '
+              'rely on the transcript. Video and file attachments cannot be '
+              'watched or read: the result carries their metadata with '
+              'attached=false and a note that the content is unavailable — '
+              'never claim to know what they contain. kind is inferred from '
+              'the diary references when omitted. The name must be one of '
+              'the media files that diary references.'
+        : 'Returns one image of one diary as an MCP '
+              'image content item (base64) plus a JSON metadata text item; '
+              'images larger than 8 MB are refused instead of truncated. '
+              'Audio, video and file attachments return a tool error: only '
+              'images can be read. kind is inferred from the diary references '
+              'when omitted. The name must be one of the images that diary '
+              'references.',
+    input: (surface) => S.object(
       properties: {
         'id': diaryIdSchema,
         'name': mediaNameSchema,
         'kind': nullableSchema(
           S.string(
             enumValues: _mediaKinds,
-            description:
-                'Media kind, inferred from the diary references when omitted. '
-                'Only image can be read; other kinds return a tool error.',
+            description: surface == ToolSurface.assistant
+                ? 'Media kind, inferred from the diary references when '
+                      'omitted. Images are returned as pictures; audio is '
+                      'transcribed to text; other kinds return metadata only.'
+                : 'Media kind, inferred from the diary references when omitted. '
+                      'Only image can be read; other kinds return a tool error.',
           ),
           JsonType.string,
         ),
       },
       required: ['id', 'name'],
     ),
-    surfaces: const {ToolSurface.mcp},
+    surfaces: const {ToolSurface.mcp, ToolSurface.assistant},
     effect: ToolEffect.read,
     idempotent: true,
     output: _readDiaryMediaOutput,
@@ -255,6 +282,9 @@ Future<ToolResult> _readDiaryMedia(
       '"$name"; list_diary_media shows the names and kinds that may be read.',
     );
   }
+  if (ctx.surface == ToolSurface.assistant) {
+    return _readAssistantMedia(diary: diary, name: name, kind: kind, ctx: ctx);
+  }
   if (kind != MediaType.image) {
     return toolFailure('read_diary_media: only images can be read.');
   }
@@ -301,6 +331,280 @@ Future<ToolResult> _readDiaryMedia(
     metadata,
     media: [ToolMedia(bytes: bytes, mimeType: stat.mimeType)],
   );
+}
+
+Future<ToolResult> _readAssistantMedia({
+  required Diary diary,
+  required String name,
+  required MediaType kind,
+  required ToolContext ctx,
+}) async {
+  final stat = await ctx.mediaStore.stat(kind, name);
+  if (!stat.exists) {
+    return toolFailure(
+      'read_diary_media: "$name" is listed in diary id="${diary.id}" but is '
+      'missing from the ${kind.value} media directory on this device.',
+    );
+  }
+  final metadata = <String, dynamic>{
+    'id': diary.id,
+    'preview': diarySnippet(diary.contentText, maxChars: 60),
+    'name': name,
+    'kind': kind.name,
+    'mimeType': stat.mimeType,
+    'bytes': stat.bytes,
+    'exists': true,
+  };
+  if (kind == MediaType.audio) {
+    return _readAssistantAudio(
+      diary: diary,
+      name: name,
+      stat: stat,
+      metadata: metadata,
+      ctx: ctx,
+    );
+  }
+  if (kind != MediaType.image) {
+    metadata['attached'] = false;
+    metadata['note'] = switch (kind) {
+      .video =>
+        'Video content is not available: this assistant cannot watch or hear '
+            'video. Do not claim to know what the video shows; tell the user '
+            'you cannot watch it and rely only on the file name and metadata.',
+      .file =>
+        'Attachment content is not included: this assistant cannot open this '
+            'attachment. Do not claim to know what the file contains; tell '
+            'the user only its file name, type and size are available.',
+      .audio || .image => throw StateError('unreachable'),
+    };
+    return ToolResult(metadata);
+  }
+  if (!ctx.acceptsImages) {
+    metadata['attached'] = false;
+    metadata['note'] =
+        'The current model does not accept image input, so the picture of '
+        '"$name" was not attached. Do not guess what the image shows; tell '
+        'the user this model cannot see images.';
+    return ToolResult(metadata);
+  }
+  if (stat.bytes > _maxAssistantSourceBytes) {
+    metadata['attached'] = false;
+    metadata['note'] =
+        'The image "$name" is ${_megabytes(stat.bytes)} MB, more than the '
+        '${_megabytes(_maxAssistantSourceBytes)} MB source limit for viewing, '
+        'so it was not attached. Tell the user it cannot be shown here.';
+    return ToolResult(metadata);
+  }
+  final prepared = await _prepareAssistantImage(
+    ctx,
+    diaryId: diary.id,
+    name: name,
+    mimeType: stat.mimeType,
+  );
+  final bytes = prepared.bytes;
+  if (bytes == null) {
+    metadata['attached'] = false;
+    metadata['note'] = prepared.failure;
+    return ToolResult(metadata);
+  }
+  metadata['attached'] = true;
+  metadata['attachedMimeType'] = 'image/jpeg';
+  metadata['attachedBytes'] = bytes.length;
+  metadata['note'] = 'The picture is attached: you can see it directly.';
+  return ToolResult(
+    metadata,
+    media: [ToolMedia(bytes: bytes, mimeType: 'image/jpeg')],
+  );
+}
+
+Future<ToolResult> _readAssistantAudio({
+  required Diary diary,
+  required String name,
+  required DiaryMediaStat stat,
+  required Map<String, dynamic> metadata,
+  required ToolContext ctx,
+}) async {
+  metadata['attached'] = false;
+  final transcriber = ctx.audioTranscriber;
+  if (transcriber == null) {
+    metadata['note'] =
+        'Audio content is not available: this device has no speech-to-text '
+        'configured, so the assistant cannot hear the recording. Do not claim '
+        'to know what the recording says; tell the user you cannot hear it and '
+        'rely only on the file name and metadata.';
+    return ToolResult(metadata);
+  }
+  if (stat.bytes > _maxAssistantAudioBytes) {
+    metadata['note'] =
+        'The recording "$name" is ${_megabytes(stat.bytes)} MB, more than the '
+        '${_megabytes(_maxAssistantAudioBytes)} MB transcription limit, so it '
+        'was not transcribed. You cannot hear the recording; do not claim to '
+        'know what it says. Tell the user it is too large to transcribe here.';
+    return ToolResult(metadata);
+  }
+  final sourcePath = ctx.mediaStore.pathOf(MediaType.audio, name);
+  ToolAudioTranscript transcript;
+  try {
+    transcript = await transcriber(sourcePath);
+  } catch (e) {
+    logger.d('assistant audio transcribe failed for $name: $e');
+    transcript = (
+      text: null,
+      failure: 'on-device speech-to-text failed unexpectedly',
+      truncated: false,
+    );
+  }
+  final text = transcript.text?.trim() ?? '';
+  if (transcript.failure != null || text.isEmpty) {
+    final reason =
+        transcript.failure ?? 'no speech was recognized in the recording';
+    metadata['note'] =
+        'Audio transcription is unavailable: $reason. You cannot hear the '
+        'recording; do not claim to know what it says. Tell the user you '
+        'could not transcribe it and rely only on the file name and metadata.';
+    return ToolResult(metadata);
+  }
+  metadata['transcript'] = text;
+  metadata['transcriptTruncated'] = transcript.truncated;
+  metadata['note'] = transcript.truncated
+      ? 'The recording was transcribed on this device by speech-to-text. The '
+            'transcript field is what was recognized, but transcriptTruncated '
+            'is true: only part of the recording is included (long audio or '
+            'long text is cut off). Say the transcript is partial. You cannot '
+            'hear the audio itself — rely on the transcript.'
+      : 'The recording was transcribed on this device by speech-to-text. The '
+            'transcript field is what the recording says. You cannot hear the '
+            'audio itself — rely on the transcript.';
+  return ToolResult(metadata);
+}
+
+Future<({Uint8List? bytes, String? failure})> _prepareAssistantImage(
+  ToolContext ctx, {
+  required String diaryId,
+  required String name,
+  required String mimeType,
+}) async {
+  final sourcePath = ctx.mediaStore.pathOf(MediaType.image, name);
+  final cache = Directory(AppFiles.getCachePath('assistant/inline'));
+  Directory? scratch;
+  try {
+    await cache.create(recursive: true);
+    scratch = await cache.createTemp('media-');
+    var inputPath = sourcePath;
+    if (_isHeif(name, mimeType)) {
+      final decoder = ctx.heifDecoder;
+      if (decoder == null) {
+        return (
+          bytes: null,
+          failure:
+              'The HEIC/HEIF image "$name" cannot be decoded on this device, '
+              'so it was not attached. Tell the user it cannot be shown here.',
+        );
+      }
+      final decoded = '${scratch.path}/decoded.jpg';
+      final converted = await decoder.convert(sourcePath, outputPath: decoded);
+      if (converted == null || !await File(converted).exists()) {
+        return (
+          bytes: null,
+          failure:
+              'The HEIC/HEIF image "$name" could not be converted on this '
+              'device, so it was not attached. Tell the user it cannot be '
+              'shown here.',
+        );
+      }
+      inputPath = converted;
+    }
+    final encoder = ctx.imageEncoder ?? _encodeInlineJpeg;
+    final Uint8List? encoded;
+    try {
+      encoded = await encoder(
+        inputPath,
+        maxEdge: _inlineImageMaxEdge,
+        quality: _inlineImageQuality,
+      );
+    } catch (e) {
+      logger.d('assistant media read failed for $name: $e');
+      return (
+        bytes: null,
+        failure:
+            'The image "$name" could not be decoded on this device, so it was '
+            'not attached. Tell the user it cannot be shown here.',
+      );
+    }
+    if (encoded == null || encoded.isEmpty) {
+      return (
+        bytes: null,
+        failure:
+            'The image "$name" could not be decoded on this device, so it was '
+            'not attached. Tell the user it cannot be shown here.',
+      );
+    }
+    if (encoded.length > _maxInlineImageBytes) {
+      return (
+        bytes: null,
+        failure:
+            'The image "$name" is still larger than the '
+            '${_megabytes(_maxInlineImageBytes)} MB inline image limit after '
+            'compression, so it was not attached. Tell the user it is too '
+            'large to view here.',
+      );
+    }
+    return (bytes: encoded, failure: null);
+  } catch (e) {
+    logger.d('assistant media read failed for $diaryId/$name: $e');
+    return (
+      bytes: null,
+      failure:
+          'The image "$name" of diary id="$diaryId" could not be read, so it '
+          'was not attached. Tell the user it cannot be shown here.',
+    );
+  } finally {
+    if (scratch != null) {
+      try {
+        await scratch.delete(recursive: true);
+      } catch (_) {}
+    }
+  }
+}
+
+bool _isHeif(String name, String mimeType) {
+  final mime = mimeType.toLowerCase();
+  if (mime == 'image/heic' || mime == 'image/heif') return true;
+  final lower = name.toLowerCase();
+  return lower.endsWith('.heic') || lower.endsWith('.heif');
+}
+
+Future<Uint8List?> _encodeInlineJpeg(
+  String sourcePath, {
+  required int maxEdge,
+  required int quality,
+}) async {
+  final probe = await FastImageCodec.probe(filePath: sourcePath);
+  final longest = math.max(probe.width, probe.height);
+  final scale = longest > maxEdge ? maxEdge / longest : 1.0;
+  final width = math.max(1, (probe.width * scale).round());
+  final height = math.max(1, (probe.height * scale).round());
+  final cache = Directory(AppFiles.getCachePath('assistant/inline'));
+  await cache.create(recursive: true);
+  final scratch = await cache.createTemp('encode-');
+  try {
+    final output = '${scratch.path}/inline.jpg';
+    await FastImageCodec.containToFile(
+      filePath: sourcePath,
+      outputPath: output,
+      spec: FastCompressSpec(
+        compressFormat: .jpeg,
+        targetWidth: width,
+        targetHeight: height,
+        quality: quality,
+      ),
+    );
+    return await File(output).readAsBytes();
+  } finally {
+    try {
+      await scratch.delete(recursive: true);
+    } catch (_) {}
+  }
 }
 
 Future<ToolResult> _addDiaryImage(
@@ -712,6 +1016,11 @@ _AddDiaryAttachmentInput _parseAddDiaryAttachment(Map<String, Object?> raw) {
 }
 
 const int _inlineBytes = 8 * 1024 * 1024;
+const int _inlineImageMaxEdge = 1024;
+const int _inlineImageQuality = 80;
+const int _maxInlineImageBytes = 1024 * 1024;
+const int _maxAssistantSourceBytes = 32 * 1024 * 1024;
+const int _maxAssistantAudioBytes = 64 * 1024 * 1024;
 String _megabytes(int bytes) => (bytes / (1024 * 1024)).toStringAsFixed(1);
 
 final _listDiaryMediaOutput = objectSchema({
@@ -724,15 +1033,31 @@ final _listDiaryMediaOutput = objectSchema({
   'count': integerOutputSchema,
 });
 
-final _readDiaryMediaOutput = objectSchema({
-  'id': stringOutputSchema,
-  'preview': stringOutputSchema,
-  'name': stringOutputSchema,
-  'kind': stringOutputSchema,
-  'mimeType': stringOutputSchema,
-  'bytes': integerOutputSchema,
-  'exists': booleanOutputSchema,
-});
+final _readDiaryMediaOutput = objectSchema(
+  {
+    'id': stringOutputSchema,
+    'preview': stringOutputSchema,
+    'name': stringOutputSchema,
+    'kind': stringOutputSchema,
+    'mimeType': stringOutputSchema,
+    'bytes': integerOutputSchema,
+    'exists': booleanOutputSchema,
+    'attached': booleanOutputSchema,
+    'attachedMimeType': stringOutputSchema,
+    'attachedBytes': integerOutputSchema,
+    'transcript': stringOutputSchema,
+    'transcriptTruncated': booleanOutputSchema,
+    'note': stringOutputSchema,
+  },
+  optional: [
+    'attached',
+    'attachedMimeType',
+    'attachedBytes',
+    'transcript',
+    'transcriptTruncated',
+    'note',
+  ],
+);
 
 final _addDiaryImageOutput = objectSchema({
   'added': booleanOutputSchema,

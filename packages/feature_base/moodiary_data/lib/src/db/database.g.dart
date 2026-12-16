@@ -2613,6 +2613,18 @@ class ChatSessions extends Table with TableInfo<ChatSessions, ChatSessionRow> {
         requiredDuringInsert: false,
         $customConstraints: '',
       );
+  static const VerificationMeta _attachedDiaryIdsMeta = const VerificationMeta(
+    'attachedDiaryIds',
+  );
+  late final GeneratedColumn<String> attachedDiaryIds = GeneratedColumn<String>(
+    'attached_diary_ids',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT \'[]\'',
+    defaultValue: const CustomExpression('\'[]\''),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2626,6 +2638,7 @@ class ChatSessions extends Table with TableInfo<ChatSessions, ChatSessionRow> {
     compactedUpToMessageId,
     compactedAt,
     compactedInputTokensAtTrigger,
+    attachedDiaryIds,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2727,6 +2740,15 @@ class ChatSessions extends Table with TableInfo<ChatSessions, ChatSessionRow> {
         ),
       );
     }
+    if (data.containsKey('attached_diary_ids')) {
+      context.handle(
+        _attachedDiaryIdsMeta,
+        attachedDiaryIds.isAcceptableOrUnknown(
+          data['attached_diary_ids']!,
+          _attachedDiaryIdsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2780,6 +2802,10 @@ class ChatSessions extends Table with TableInfo<ChatSessions, ChatSessionRow> {
         DriftSqlType.int,
         data['${effectivePrefix}compacted_input_tokens_at_trigger'],
       ),
+      attachedDiaryIds: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}attached_diary_ids'],
+      )!,
     );
   }
 
@@ -2804,6 +2830,7 @@ class ChatSessionRow extends DataClass implements Insertable<ChatSessionRow> {
   final String? compactedUpToMessageId;
   final int? compactedAt;
   final int? compactedInputTokensAtTrigger;
+  final String attachedDiaryIds;
   const ChatSessionRow({
     required this.id,
     required this.title,
@@ -2816,6 +2843,7 @@ class ChatSessionRow extends DataClass implements Insertable<ChatSessionRow> {
     this.compactedUpToMessageId,
     this.compactedAt,
     this.compactedInputTokensAtTrigger,
+    required this.attachedDiaryIds,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2843,6 +2871,7 @@ class ChatSessionRow extends DataClass implements Insertable<ChatSessionRow> {
         compactedInputTokensAtTrigger,
       );
     }
+    map['attached_diary_ids'] = Variable<String>(attachedDiaryIds);
     return map;
   }
 
@@ -2868,6 +2897,7 @@ class ChatSessionRow extends DataClass implements Insertable<ChatSessionRow> {
           compactedInputTokensAtTrigger == null && nullToAbsent
           ? const Value.absent()
           : Value(compactedInputTokensAtTrigger),
+      attachedDiaryIds: Value(attachedDiaryIds),
     );
   }
 
@@ -2892,6 +2922,7 @@ class ChatSessionRow extends DataClass implements Insertable<ChatSessionRow> {
       compactedInputTokensAtTrigger: serializer.fromJson<int?>(
         json['compacted_input_tokens_at_trigger'],
       ),
+      attachedDiaryIds: serializer.fromJson<String>(json['attached_diary_ids']),
     );
   }
   @override
@@ -2913,6 +2944,7 @@ class ChatSessionRow extends DataClass implements Insertable<ChatSessionRow> {
       'compacted_input_tokens_at_trigger': serializer.toJson<int?>(
         compactedInputTokensAtTrigger,
       ),
+      'attached_diary_ids': serializer.toJson<String>(attachedDiaryIds),
     };
   }
 
@@ -2928,6 +2960,7 @@ class ChatSessionRow extends DataClass implements Insertable<ChatSessionRow> {
     Value<String?> compactedUpToMessageId = const Value.absent(),
     Value<int?> compactedAt = const Value.absent(),
     Value<int?> compactedInputTokensAtTrigger = const Value.absent(),
+    String? attachedDiaryIds,
   }) => ChatSessionRow(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -2946,6 +2979,7 @@ class ChatSessionRow extends DataClass implements Insertable<ChatSessionRow> {
     compactedInputTokensAtTrigger: compactedInputTokensAtTrigger.present
         ? compactedInputTokensAtTrigger.value
         : this.compactedInputTokensAtTrigger,
+    attachedDiaryIds: attachedDiaryIds ?? this.attachedDiaryIds,
   );
   ChatSessionRow copyWithCompanion(ChatSessionsCompanion data) {
     return ChatSessionRow(
@@ -2972,6 +3006,9 @@ class ChatSessionRow extends DataClass implements Insertable<ChatSessionRow> {
       compactedInputTokensAtTrigger: data.compactedInputTokensAtTrigger.present
           ? data.compactedInputTokensAtTrigger.value
           : this.compactedInputTokensAtTrigger,
+      attachedDiaryIds: data.attachedDiaryIds.present
+          ? data.attachedDiaryIds.value
+          : this.attachedDiaryIds,
     );
   }
 
@@ -2989,8 +3026,9 @@ class ChatSessionRow extends DataClass implements Insertable<ChatSessionRow> {
           ..write('compactedUpToMessageId: $compactedUpToMessageId, ')
           ..write('compactedAt: $compactedAt, ')
           ..write(
-            'compactedInputTokensAtTrigger: $compactedInputTokensAtTrigger',
+            'compactedInputTokensAtTrigger: $compactedInputTokensAtTrigger, ',
           )
+          ..write('attachedDiaryIds: $attachedDiaryIds')
           ..write(')'))
         .toString();
   }
@@ -3008,6 +3046,7 @@ class ChatSessionRow extends DataClass implements Insertable<ChatSessionRow> {
     compactedUpToMessageId,
     compactedAt,
     compactedInputTokensAtTrigger,
+    attachedDiaryIds,
   );
   @override
   bool operator ==(Object other) =>
@@ -3024,7 +3063,8 @@ class ChatSessionRow extends DataClass implements Insertable<ChatSessionRow> {
           other.compactedUpToMessageId == this.compactedUpToMessageId &&
           other.compactedAt == this.compactedAt &&
           other.compactedInputTokensAtTrigger ==
-              this.compactedInputTokensAtTrigger);
+              this.compactedInputTokensAtTrigger &&
+          other.attachedDiaryIds == this.attachedDiaryIds);
 }
 
 class ChatSessionsCompanion extends UpdateCompanion<ChatSessionRow> {
@@ -3039,6 +3079,7 @@ class ChatSessionsCompanion extends UpdateCompanion<ChatSessionRow> {
   final Value<String?> compactedUpToMessageId;
   final Value<int?> compactedAt;
   final Value<int?> compactedInputTokensAtTrigger;
+  final Value<String> attachedDiaryIds;
   final Value<int> rowid;
   const ChatSessionsCompanion({
     this.id = const Value.absent(),
@@ -3052,6 +3093,7 @@ class ChatSessionsCompanion extends UpdateCompanion<ChatSessionRow> {
     this.compactedUpToMessageId = const Value.absent(),
     this.compactedAt = const Value.absent(),
     this.compactedInputTokensAtTrigger = const Value.absent(),
+    this.attachedDiaryIds = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ChatSessionsCompanion.insert({
@@ -3066,6 +3108,7 @@ class ChatSessionsCompanion extends UpdateCompanion<ChatSessionRow> {
     this.compactedUpToMessageId = const Value.absent(),
     this.compactedAt = const Value.absent(),
     this.compactedInputTokensAtTrigger = const Value.absent(),
+    this.attachedDiaryIds = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        providerId = Value(providerId),
@@ -3084,6 +3127,7 @@ class ChatSessionsCompanion extends UpdateCompanion<ChatSessionRow> {
     Expression<String>? compactedUpToMessageId,
     Expression<int>? compactedAt,
     Expression<int>? compactedInputTokensAtTrigger,
+    Expression<String>? attachedDiaryIds,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3100,6 +3144,7 @@ class ChatSessionsCompanion extends UpdateCompanion<ChatSessionRow> {
       if (compactedAt != null) 'compacted_at': compactedAt,
       if (compactedInputTokensAtTrigger != null)
         'compacted_input_tokens_at_trigger': compactedInputTokensAtTrigger,
+      if (attachedDiaryIds != null) 'attached_diary_ids': attachedDiaryIds,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3116,6 +3161,7 @@ class ChatSessionsCompanion extends UpdateCompanion<ChatSessionRow> {
     Value<String?>? compactedUpToMessageId,
     Value<int?>? compactedAt,
     Value<int?>? compactedInputTokensAtTrigger,
+    Value<String>? attachedDiaryIds,
     Value<int>? rowid,
   }) {
     return ChatSessionsCompanion(
@@ -3132,6 +3178,7 @@ class ChatSessionsCompanion extends UpdateCompanion<ChatSessionRow> {
       compactedAt: compactedAt ?? this.compactedAt,
       compactedInputTokensAtTrigger:
           compactedInputTokensAtTrigger ?? this.compactedInputTokensAtTrigger,
+      attachedDiaryIds: attachedDiaryIds ?? this.attachedDiaryIds,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3176,6 +3223,9 @@ class ChatSessionsCompanion extends UpdateCompanion<ChatSessionRow> {
         compactedInputTokensAtTrigger.value,
       );
     }
+    if (attachedDiaryIds.present) {
+      map['attached_diary_ids'] = Variable<String>(attachedDiaryIds.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3198,6 +3248,7 @@ class ChatSessionsCompanion extends UpdateCompanion<ChatSessionRow> {
           ..write(
             'compactedInputTokensAtTrigger: $compactedInputTokensAtTrigger, ',
           )
+          ..write('attachedDiaryIds: $attachedDiaryIds, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -9666,6 +9717,7 @@ typedef $ChatSessionsCreateCompanionBuilder = ChatSessionsCompanion Function({
   Value<String?> compactedUpToMessageId,
   Value<int?> compactedAt,
   Value<int?> compactedInputTokensAtTrigger,
+  Value<String> attachedDiaryIds,
   Value<int> rowid,
 });
 typedef $ChatSessionsUpdateCompanionBuilder = ChatSessionsCompanion Function({
@@ -9680,6 +9732,7 @@ typedef $ChatSessionsUpdateCompanionBuilder = ChatSessionsCompanion Function({
   Value<String?> compactedUpToMessageId,
   Value<int?> compactedAt,
   Value<int?> compactedInputTokensAtTrigger,
+  Value<String> attachedDiaryIds,
   Value<int> rowid,
 });
 
@@ -9768,6 +9821,11 @@ class $ChatSessionsFilterComposer
 
   ColumnFilters<int> get compactedInputTokensAtTrigger => $composableBuilder(
     column: $table.compactedInputTokensAtTrigger,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get attachedDiaryIds => $composableBuilder(
+    column: $table.attachedDiaryIds,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9860,6 +9918,11 @@ class $ChatSessionsOrderingComposer
     column: $table.compactedInputTokensAtTrigger,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get attachedDiaryIds => $composableBuilder(
+    column: $table.attachedDiaryIds,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $ChatSessionsAnnotationComposer
@@ -9913,6 +9976,11 @@ class $ChatSessionsAnnotationComposer
 
   GeneratedColumn<int> get compactedInputTokensAtTrigger => $composableBuilder(
     column: $table.compactedInputTokensAtTrigger,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get attachedDiaryIds => $composableBuilder(
+    column: $table.attachedDiaryIds,
     builder: (column) => column,
   );
 
@@ -9982,6 +10050,7 @@ class $ChatSessionsTableManager
                 Value<int?> compactedAt = const Value.absent(),
                 Value<int?> compactedInputTokensAtTrigger =
                     const Value.absent(),
+                Value<String> attachedDiaryIds = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ChatSessionsCompanion(
                 id: id,
@@ -9995,6 +10064,7 @@ class $ChatSessionsTableManager
                 compactedUpToMessageId: compactedUpToMessageId,
                 compactedAt: compactedAt,
                 compactedInputTokensAtTrigger: compactedInputTokensAtTrigger,
+                attachedDiaryIds: attachedDiaryIds,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -10011,6 +10081,7 @@ class $ChatSessionsTableManager
                 Value<int?> compactedAt = const Value.absent(),
                 Value<int?> compactedInputTokensAtTrigger =
                     const Value.absent(),
+                Value<String> attachedDiaryIds = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ChatSessionsCompanion.insert(
                 id: id,
@@ -10024,6 +10095,7 @@ class $ChatSessionsTableManager
                 compactedUpToMessageId: compactedUpToMessageId,
                 compactedAt: compactedAt,
                 compactedInputTokensAtTrigger: compactedInputTokensAtTrigger,
+                attachedDiaryIds: attachedDiaryIds,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -227,6 +227,7 @@ Future<int> _deleteFiles(
       if (stat.type != FileSystemEntityType.file) continue;
       if (partialDownload &&
           (EmbeddingModelManager.ownsPartialDownload(file.path) ||
+              SpeechModelManager.ownsPartialDownload(file.path) ||
               (file.modified != null && stat.modified != file.modified) ||
               DateTime.now().difference(stat.modified) <=
                   AppFiles.partialDownloadGrace)) {

@@ -7,3 +7,7 @@ export 'src/hf_hub.dart';
 export 'src/ml_providers.dart';
 export 'src/model_storage.dart';
 export 'src/onnx_embedding_backend.dart';
+export 'src/sherpa_speech_backend.dart';
+export 'src/speech_backend.dart';
+export 'src/speech_models.dart';
+export 'src/speech_transcriber.dart';

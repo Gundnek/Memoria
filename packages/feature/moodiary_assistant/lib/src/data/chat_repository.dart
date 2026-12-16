@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:drift/drift.dart';
@@ -21,6 +22,20 @@ class ChatRepository {
 
   Stream<void> get sessionEvents => _events.stream;
 
+  static List<String> _decodeAttachedIds(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      final seen = <String>{};
+      return [
+        for (final item in decoded)
+          if (item is String && item.isNotEmpty && seen.add(item)) item,
+      ];
+    } on FormatException {
+      return const [];
+    }
+  }
+
   static ChatSession _toSession(ChatSessionRow r) => ChatSession(
     id: r.id,
     title: r.title,
@@ -33,6 +48,7 @@ class ChatRepository {
     compactedUpToMessageId: r.compactedUpToMessageId,
     compactedAt: dbToTimeOrNull(r.compactedAt),
     compactedInputTokensAtTrigger: r.compactedInputTokensAtTrigger,
+    attachedDiaryIds: _decodeAttachedIds(r.attachedDiaryIds),
   );
 
   static ChatSessionsCompanion _toSessionCompanion(ChatSession s) =>
@@ -48,6 +64,7 @@ class ChatRepository {
         compactedUpToMessageId: Value(s.compactedUpToMessageId),
         compactedAt: Value(dbTimeOrNull(s.compactedAt)),
         compactedInputTokensAtTrigger: Value(s.compactedInputTokensAtTrigger),
+        attachedDiaryIds: Value(jsonEncode(s.attachedDiaryIds)),
       );
 
   static ChatMessage _toMessage(

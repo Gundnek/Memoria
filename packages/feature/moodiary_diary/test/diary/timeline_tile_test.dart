@@ -57,6 +57,7 @@ DiaryTimelineTile tile({
   bool dayStart = true,
   bool breakBefore = false,
   Place? place,
+  Category? category,
   bool selecting = false,
   bool selected = false,
   bool hasAbove = false,
@@ -70,6 +71,7 @@ DiaryTimelineTile tile({
     dayStart: dayStart,
     breakBefore: breakBefore,
     place: place,
+    category: category,
     selecting: selecting,
     selected: selected,
     hasAbove: hasAbove,
@@ -126,7 +128,7 @@ void main() {
     expect(find.byIcon(LucideIcons.check), findsNothing);
   });
 
-  testWidgets('meta shows the place and microphone below the video cell', (
+  testWidgets('meta shows place below the video cell and mic before category', (
     t,
   ) async {
     await t.pumpWidget(
@@ -134,6 +136,12 @@ void main() {
         tile(
           d: diary(audio: const ['a.m4a'], video: const ['video-1.mp4']),
           place: place(),
+          category: Category(
+            id: 'c',
+            categoryName: '生活',
+            color: 1,
+            lastModified: DateTime(2026),
+          ),
         ),
       ),
     );
@@ -143,10 +151,15 @@ void main() {
     expect(size.height, lessThanOrEqualTo(148));
     expect(find.byIcon(LucideIcons.video), findsOneWidget);
     expect(find.textContaining('厦门 环岛路'), findsOneWidget);
-    expect(
-      t.getTopLeft(find.byIcon(LucideIcons.mic)).dy,
-      greaterThan(t.getBottomLeft(cell).dy),
-    );
+    final mic = find.byIcon(LucideIcons.mic);
+    expect(mic, findsOneWidget);
+    expect(find.text('1'), findsNothing);
+    expect(t.getTopLeft(mic).dy, greaterThan(t.getBottomLeft(cell).dy));
+    final micRect = t.getRect(mic);
+    final categoryRect = t.getRect(find.text('生活'));
+    expect(micRect.right, lessThan(categoryRect.left));
+    expect(categoryRect.left - micRect.right, lessThan(14));
+    expect((micRect.center.dy - categoryRect.center.dy).abs(), lessThan(6));
   });
 
   testWidgets('timeline media uses three compact columns', (t) async {

@@ -7,6 +7,8 @@ void main() {
       const tiers = {
         AssistantTool.searchDiaries: AssistantToolTier.read,
         AssistantTool.getDiary: AssistantToolTier.read,
+        AssistantTool.listDiaryMedia: AssistantToolTier.read,
+        AssistantTool.readDiaryMedia: AssistantToolTier.read,
         AssistantTool.getStats: AssistantToolTier.read,
         AssistantTool.getDiaryLinks: AssistantToolTier.read,
         AssistantTool.listTags: AssistantToolTier.read,
@@ -20,6 +22,8 @@ void main() {
         AssistantTool.recallMemory: AssistantToolTier.read,
         AssistantTool.rememberFact: AssistantToolTier.write,
         AssistantTool.forgetFact: AssistantToolTier.destructive,
+        AssistantTool.webSearch: AssistantToolTier.read,
+        AssistantTool.readUrl: AssistantToolTier.read,
       };
       expect(tiers.keys, unorderedEquals(AssistantTool.values));
       for (final tool in AssistantTool.values) {

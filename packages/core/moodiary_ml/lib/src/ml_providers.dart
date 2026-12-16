@@ -1,12 +1,17 @@
 import 'dart:async';
 
 import 'package:moodiary_http/moodiary_http.dart';
+import 'package:moodiary_native/moodiary_native.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'embedding_backend.dart';
 import 'embedding_engine.dart';
 import 'embedding_models.dart';
 import 'onnx_embedding_backend.dart';
+import 'sherpa_speech_backend.dart';
+import 'speech_backend.dart';
+import 'speech_models.dart';
+import 'speech_transcriber.dart';
 
 part 'ml_providers.g.dart';
 
@@ -26,3 +31,20 @@ SemanticEmbedder semanticEmbedder(Ref ref) {
   ref.onDispose(() => unawaited(engine.dispose()));
   return engine;
 }
+
+@Riverpod(keepAlive: true)
+SpeechModelManager speechModelManager(Ref ref) =>
+    SpeechModelManager(ref.watch(httpClientProvider));
+
+@Riverpod(keepAlive: true)
+SpeechBackend speechBackend(Ref ref) => const SherpaSpeechBackend();
+
+@Riverpod(keepAlive: true)
+SpeechTranscriber speechTranscriber(Ref ref) => SpeechTranscriber(
+  ref.watch(speechModelManagerProvider),
+  ref.watch(speechBackendProvider),
+  decodeAudio: (path) async {
+    final decoded = await AudioDecoderApi().decodeToPcm16k(path);
+    return (pcm: decoded?.pcm, truncated: decoded?.truncated ?? false);
+  },
+);

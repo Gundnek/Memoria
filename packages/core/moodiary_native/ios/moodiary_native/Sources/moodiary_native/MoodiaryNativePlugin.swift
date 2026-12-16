@@ -19,6 +19,7 @@ public class MoodiaryNativePlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycl
     ReminderNotificationsApiSetup.setUp(binaryMessenger: messenger, api: plugin.reminders)
     HtmlClipboardApiSetup.setUp(binaryMessenger: messenger, api: HtmlClipboard())
     ImageTransferApiSetup.setUp(binaryMessenger: messenger, api: ImageTransfer())
+    AudioDecoderApiSetup.setUp(binaryMessenger: messenger, api: AudioDecoder())
     KeyboardHeightStreamHandler.register(with: messenger, streamHandler: KeyboardHeight())
     SystemPasteApiSetup.setUp(binaryMessenger: messenger, api: SystemPaste(messenger: messenger))
   }

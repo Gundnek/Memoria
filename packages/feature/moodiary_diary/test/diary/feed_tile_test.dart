@@ -172,23 +172,66 @@ void main() {
     );
   });
 
-  testWidgets('audio-only entry shows a microphone', (t) async {
+  testWidgets('audio-only entry puts a small microphone next to the category', (
+    t,
+  ) async {
     await t.pumpWidget(
       wrap(
         DiaryFeedTile(
           fields: CardFields.all,
           diary: diary(text: '', audios: const ['a.m4a']),
+          category: Category(
+            id: 'c',
+            categoryName: '生活',
+            color: 1,
+            lastModified: DateTime(2026),
+          ),
           selecting: true,
         ),
       ),
     );
     expect(t.takeException(), isNull);
-    expect(find.byIcon(LucideIcons.mic), findsOneWidget);
+    final mic = find.byIcon(LucideIcons.mic);
+    expect(mic, findsOneWidget);
     expect(find.byType(DiaryPreviewText), findsNothing);
-    expect(
-      t.getTopRight(find.byIcon(LucideIcons.mic)).dx,
-      lessThan(t.getTopLeft(find.byType(MSelectMark)).dx),
+    expect(find.text('1'), findsNothing);
+    // 紧邻分类左侧：都在信息行里，麦克风在分类文字左边
+    final micRect = t.getRect(mic);
+    final categoryRect = t.getRect(find.text('生活'));
+    expect(micRect.right, lessThan(categoryRect.left));
+    expect(categoryRect.left - micRect.right, lessThan(14));
+    expect((micRect.center.dy - categoryRect.center.dy).abs(), lessThan(6));
+  });
+
+  testWidgets('microphone badge sits before category on entries with images', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      wrap(
+        DiaryFeedTile(
+          fields: CardFields.all,
+          diary: diary(images: const ['1.jpg'], audios: const ['a.m4a']),
+        ),
+      ),
     );
+    expect(t.takeException(), isNull);
+    expect(find.byIcon(LucideIcons.mic), findsOneWidget);
+    expect(find.byType(DiaryMediaCell), findsOneWidget);
+  });
+
+  testWidgets('multiple recordings show the count next to the microphone', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      wrap(
+        DiaryFeedTile(
+          fields: CardFields.all,
+          diary: diary(text: '', audios: const ['a.m4a', 'b.m4a']),
+        ),
+      ),
+    );
+    expect(find.byIcon(LucideIcons.mic), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
   });
 
   testWidgets('feed media all use the 3-column grid below the preview', (
@@ -271,7 +314,9 @@ void main() {
     expect(find.byType(Image), findsNWidgets(3));
   });
 
-  testWidgets('audio stays visible when the entry also has images', (t) async {
+  testWidgets('audio stays visible next to timestamp alongside images', (
+    t,
+  ) async {
     await t.pumpWidget(
       wrap(
         DiaryFeedTile(
@@ -280,7 +325,9 @@ void main() {
         ),
       ),
     );
+    expect(t.takeException(), isNull);
     expect(find.byIcon(LucideIcons.mic), findsOneWidget);
+    expect(find.byType(DiaryMediaCell), findsOneWidget);
   });
 
   testWidgets('the shown timestamp follows the sort key', (t) async {

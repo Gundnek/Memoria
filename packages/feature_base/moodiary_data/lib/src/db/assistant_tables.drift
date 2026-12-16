@@ -30,7 +30,8 @@ CREATE TABLE chat_sessions (
   compacted_summary  TEXT,
   compacted_up_to_message_id TEXT,
   compacted_at       INTEGER,
-  compacted_input_tokens_at_trigger INTEGER
+  compacted_input_tokens_at_trigger INTEGER,
+  attached_diary_ids TEXT NOT NULL DEFAULT '[]'
 ) AS ChatSessionRow;
 
 CREATE INDEX idx_chat_sessions_updated ON chat_sessions (updated_at DESC);

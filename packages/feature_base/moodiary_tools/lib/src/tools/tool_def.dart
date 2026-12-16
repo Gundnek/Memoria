@@ -32,6 +32,22 @@ class ToolMedia {
   final String mimeType;
 }
 
+/// Re-encodes one image so a tool can attach a size-bounded preview.
+typedef ToolImageEncoder = Future<Uint8List?> Function(
+  String sourcePath, {
+  required int maxEdge,
+  required int quality,
+});
+
+/// Outcome of transcribing one audio file for the assistant: [text] when
+/// transcribed, otherwise [failure] explains why the recording is unavailable.
+typedef ToolAudioTranscript = ({String? text, String? failure, bool truncated});
+
+/// Transcribes one on-device audio file to text.
+typedef ToolAudioTranscriber = Future<ToolAudioTranscript> Function(
+  String sourcePath,
+);
+
 class ToolResult {
   const ToolResult(this.data, {this.media = const []});
   final Map<String, Object?> data;
@@ -53,6 +69,9 @@ class ToolContext {
     this.semantic,
     this.heifDecoder,
     DateTime Function()? now,
+    this.acceptsImages = true,
+    this.imageEncoder,
+    this.audioTranscriber,
   }) : bodyChars =
            bodyChars ??
            (surface == ToolSurface.assistant
@@ -72,6 +91,16 @@ class ToolContext {
   final EmbedIndexService? semantic;
   final IHeifDecoder? heifDecoder;
   final DateTime Function() now;
+
+  /// Whether the calling model accepts image input. Tools return an explicit
+  /// note instead of attaching an image when this is false.
+  final bool acceptsImages;
+
+  /// Overrides the default fast_image JPEG re-encoder (tests inject a fake).
+  final ToolImageEncoder? imageEncoder;
+
+  /// On-device speech-to-text for audio media (null when not wired).
+  final ToolAudioTranscriber? audioTranscriber;
 }
 
 class ToolDef<I> {

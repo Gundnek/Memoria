@@ -28,12 +28,16 @@ abstract class ChatSession with _$ChatSession {
     DateTime? compactedAt,
 
     int? compactedInputTokensAtTrigger,
+
+    /// 用户为本次对话常驻引用的日记 id（有序、去重），模型每轮按 id 读取。
+    @Default(<String>[]) List<String> attachedDiaryIds,
   }) = _ChatSession;
 
   factory ChatSession.create({
     required String providerId,
     required String model,
     String reasoningEffort = '',
+    List<String> attachedDiaryIds = const [],
   }) {
     final now = DateTime.timestamp();
     return ChatSession(
@@ -43,6 +47,7 @@ abstract class ChatSession with _$ChatSession {
       createdAt: now,
       updatedAt: now,
       reasoningEffort: reasoningEffort,
+      attachedDiaryIds: attachedDiaryIds,
     );
   }
 

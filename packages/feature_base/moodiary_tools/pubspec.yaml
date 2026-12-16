@@ -9,6 +9,7 @@ environment:
   flutter: ">=3.50.0" # Managed by Melos, change it in the bootstrap config of the root pubspec.yaml
 
 dependencies:
+  fast_image: 0.0.1
   flutter:
     sdk: flutter
   json_schema_builder: 0.1.7 # Managed by Melos, change it in the bootstrap config of the root pubspec.yaml
@@ -24,7 +25,6 @@ dependencies:
 
 dev_dependencies:
   drift: 2.35.4 # Managed by Melos, change it in the bootstrap config of the root pubspec.yaml
-  fast_image: 0.0.1
   flutter_test:
     sdk: flutter
   moodiary_lint: 0.0.1

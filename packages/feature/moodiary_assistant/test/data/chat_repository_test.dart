@@ -46,4 +46,42 @@ void main() {
       'recall_memory',
     ]);
   });
+
+  test('常驻引用随会话往返，清空后读回空列表', () async {
+    final session = ChatSession.create(
+      providerId: 'a',
+      model: 'm',
+      attachedDiaryIds: const ['d1', 'd2'],
+    );
+    await repo.upsertSession(session);
+    expect((await repo.getSession(session.id))!.attachedDiaryIds, ['d1', 'd2']);
+
+    await repo.upsertSession(session.copyWith(attachedDiaryIds: const ['d2']));
+    expect((await repo.getSession(session.id))!.attachedDiaryIds, ['d2']);
+
+    await repo.upsertSession(session.copyWith(attachedDiaryIds: const []));
+    expect((await repo.getSession(session.id))!.attachedDiaryIds, isEmpty);
+  });
+
+  test('库里的脏 JSON 或非字符串项读出为空/被过滤，不抛错', () async {
+    final session = ChatSession.create(providerId: 'a', model: 'm');
+    await repo.upsertSession(session);
+    await db.customStatement(
+      'UPDATE chat_sessions SET attached_diary_ids = ? WHERE id = ?',
+      ['not json', session.id],
+    );
+    expect((await repo.getSession(session.id))!.attachedDiaryIds, isEmpty);
+
+    await db.customStatement(
+      'UPDATE chat_sessions SET attached_diary_ids = ? WHERE id = ?',
+      ['{"a":1}', session.id],
+    );
+    expect((await repo.getSession(session.id))!.attachedDiaryIds, isEmpty);
+
+    await db.customStatement(
+      'UPDATE chat_sessions SET attached_diary_ids = ? WHERE id = ?',
+      ['["a",1,"","a","b"]', session.id],
+    );
+    expect((await repo.getSession(session.id))!.attachedDiaryIds, ['a', 'b']);
+  });
 }

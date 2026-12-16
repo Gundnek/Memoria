@@ -117,6 +117,12 @@ class _AiSection extends StatelessWidget {
           trailing: _chevron(context),
           onTap: () => _openSetting(context, const SemanticSearchRoute()),
         ),
+        SettingListTile(
+          title: context.l10n.app.speechTitle,
+          leading: _lead(context, LucideIcons.audioLines),
+          trailing: _chevron(context),
+          onTap: () => _openSetting(context, const SpeechModelRoute()),
+        ),
       ],
     );
   }

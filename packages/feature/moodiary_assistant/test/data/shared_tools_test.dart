@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +10,7 @@ import 'package:moodiary_assistant/src/data/assistant_tool_definitions.dart';
 import 'package:moodiary_assistant/src/data/assistant_tools.dart';
 import 'package:moodiary_assistant/src/data/impl/rig_assistant.dart';
 import 'package:moodiary_assistant/src/data/memory_repository.dart';
+import 'package:moodiary_content/moodiary_content.dart';
 import 'package:moodiary_data/moodiary_data.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_models/moodiary_models.dart';
@@ -85,7 +88,7 @@ void main() {
           true,
         );
       }
-      expect(live, isNot(contains('read_diary_media')));
+      expect(live, containsAll(['list_diary_media', 'read_diary_media']));
       expect(
         AssistantToolRegistry.specsFor(['get_diary', 'list_categories'])
             .map((spec) => spec.id),
@@ -145,6 +148,49 @@ void main() {
         ],
       }),
       l10n.assistant.toolListed(count: 1),
+    );
+    expect(
+      summarize('list_diary_media', {'count': 0}),
+      l10n.assistant.toolNoMatch,
+    );
+    expect(
+      summarize('list_diary_media', {'count': 2}),
+      l10n.assistant.toolListed(count: 2),
+    );
+    expect(
+      summarize('read_diary_media', {'attached': true}),
+      l10n.assistant.toolMediaAttached,
+    );
+    expect(
+      summarize('read_diary_media', {'attached': false, 'transcript': '今天很开心'}),
+      l10n.assistant.toolMediaTranscribed,
+    );
+    expect(
+      summarize('read_diary_media', {'attached': false, 'note': 'metadata'}),
+      l10n.assistant.toolMediaMetaOnly,
+    );
+    expect(
+      summarize('web_search', {
+        'query': 'x',
+        'results': [
+          {'title': 't', 'url': 'u', 'snippet': 's'},
+        ],
+      }),
+      l10n.assistant.toolWebResults(count: 1),
+    );
+    expect(
+      summarize('web_search', {'query': 'x', 'results': []}),
+      l10n.assistant.toolNoMatch,
+    );
+    expect(
+      summarize('read_url', {
+        'url': 'https://example.com',
+        'title': 't',
+        'content': 'c',
+        'truncated': false,
+        'fullLength': 1,
+      }),
+      l10n.assistant.toolPageRead,
     );
   });
 
@@ -219,4 +265,87 @@ void main() {
       ]);
     },
   );
+
+  test('media results travel in an envelope the Rust bridge unwraps', () async {
+    final root = Directory.systemTemp.createTempSync('assistant-media-');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final image = File('${root.path}/image/photo.png')
+      ..parent.createSync(recursive: true)
+      ..writeAsBytesSync([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4]);
+    final diary = withDerivedMedia(
+      Diary(
+        id: 'diary-media',
+        content: jsonEncode(
+          TiptapContent.newDoc([
+            {
+              'type': 'paragraph',
+              'content': [
+                {'type': 'text', 'text': 'body'},
+              ],
+            },
+            {
+              'type': 'image',
+              'attrs': {'src': 'photo.png'},
+            },
+          ]),
+        ),
+        contentText: 'body',
+        time: DateTime.utc(2026, 1, 1),
+        lastModified: DateTime.utc(2026, 1, 1),
+        show: true,
+        imageName: const [],
+        audioName: const [],
+        videoName: const [],
+        tagIds: const [],
+        type: 'tiptap',
+      ),
+    );
+    await context.diaries.insertADiary(diary);
+    final jpeg = Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0, 5, 6]);
+    String? encodedFrom;
+    final mediaContext = AssistantToolContext(
+      diaries: context.diaries,
+      categories: context.categories,
+      tags: context.tags,
+      insights: context.insights,
+      memory: context.memory,
+      semantic: null,
+      heifDecoder: null,
+      mediaStore: DiaryMediaStore(
+        pathOf: (kind, name) => '${root.path}/$kind/$name',
+      ),
+      imageEncoder: (path, {required maxEdge, required quality}) async {
+        encodedFrom = path;
+        expect(maxEdge, 1024);
+        expect(quality, 80);
+        return jpeg;
+      },
+    );
+    expect(image.existsSync(), isTrue);
+    final out = await dispatchAssistantTool(
+      context: mediaContext.forRequest(acceptsImages: true),
+      spec: AssistantToolRegistry.byId('read_diary_media'),
+      toolName: 'read_diary_media',
+      argsJson: jsonEncode({'id': 'diary-media', 'name': 'photo.png'}),
+    );
+    final envelope = jsonDecode(out) as Map<String, dynamic>;
+    expect(envelope[assistantToolMediaEnvelopeKey], 1);
+    expect(envelope['images'], [
+      {'data': base64Encode(jpeg), 'mimeType': 'image/jpeg'},
+    ]);
+    final data = jsonDecode(envelope['text'] as String) as Map<String, dynamic>;
+    expect(data['attached'], true);
+    expect(data['attachedBytes'], jpeg.length);
+    expect(encodedFrom, '${root.path}/image/photo.png');
+
+    final blocked = await dispatchAssistantTool(
+      context: mediaContext.forRequest(acceptsImages: false),
+      spec: AssistantToolRegistry.byId('read_diary_media'),
+      toolName: 'read_diary_media',
+      argsJson: jsonEncode({'id': 'diary-media', 'name': 'photo.png'}),
+    );
+    final blockedData = jsonDecode(blocked) as Map<String, dynamic>;
+    expect(blockedData.containsKey(assistantToolMediaEnvelopeKey), isFalse);
+    expect(blockedData['attached'], false);
+  });
 }
