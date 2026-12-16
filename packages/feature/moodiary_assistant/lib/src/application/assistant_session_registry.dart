@@ -21,6 +21,8 @@ class AssistantSessionRegistry extends ChangeNotifier {
 
   Set<String> _lastRunning = const {};
 
+  bool _lastHasRunning = false;
+
   bool _disposed = false;
 
   AssistantSessionDeps get deps => _deps;
@@ -32,6 +34,12 @@ class AssistantSessionRegistry extends ChangeNotifier {
     }
     return running;
   }
+
+  /// Whether any session (including an unbound draft) is generating. Used by
+  /// background keep-alive coordination.
+  bool get hasRunning =>
+      _sessions.values.any((c) => c.isRunning) ||
+      _drafts.any((c) => c.isRunning);
 
   bool isRunning(String sessionId) => _sessions[sessionId]?.isRunning ?? false;
 
@@ -63,6 +71,12 @@ class AssistantSessionRegistry extends ChangeNotifier {
       controller.dispose();
       return null;
     }
+    final winner = _sessions[sessionId];
+    if (winner != null) {
+      controller.dispose();
+      winner.attach();
+      return winner;
+    }
     _sessions[sessionId] = controller;
     _watch(controller);
     controller.attach();
@@ -92,6 +106,8 @@ class AssistantSessionRegistry extends ChangeNotifier {
   Future<void> deleteSession(String sessionId) async {
     final controller = _sessions[sessionId];
     if (controller != null) {
+      // Disposing stops the stream and declines any pending approval before
+      // the row disappears, so a late reply can never be written back.
       _removeController(controller);
     }
     await _deps.chats.deleteSession(sessionId);
@@ -144,8 +160,10 @@ class AssistantSessionRegistry extends ChangeNotifier {
   void _notifyRunning() {
     if (_disposed) return;
     final next = runningSessionIds;
-    if (setEquals(next, _lastRunning)) return;
+    final any = hasRunning;
+    if (setEquals(next, _lastRunning) && any == _lastHasRunning) return;
     _lastRunning = next;
+    _lastHasRunning = any;
     notifyListeners();
   }
 

@@ -958,6 +958,7 @@ class AssistantSessionController extends ChangeNotifier {
     _streamSub?.cancel();
     _streamSub = null;
     _approval = null;
+    _queuedText = null;
     _chat.dispose();
     super.dispose();
   }

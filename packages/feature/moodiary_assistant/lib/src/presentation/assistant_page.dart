@@ -2082,8 +2082,9 @@ class AssistantSessionListPage extends ConsumerWidget {
           sessionId: session.id,
           title: session.title,
         ).push(context),
-        onDelete: (session) =>
-            ref.read(chatRepositoryProvider).deleteSession(session.id),
+        onDelete: (session) => ref
+            .read(assistantSessionRegistryProvider)
+            .deleteSession(session.id),
         padding: .only(bottom: 8 + MediaQuery.paddingOf(context).bottom),
       ),
     );
@@ -2197,28 +2198,31 @@ class _SessionListViewState extends ConsumerState<_SessionListView> {
   @override
   Widget build(BuildContext context) {
     final sessions = _sessions;
-    return switch (sessions) {
-      null => const Center(child: CircularProgressIndicator()),
-      [] => const _EmptySessions(),
-      final list => Builder(
-        builder: (context) {
-          final entries = _entries(list);
-          return ListView.builder(
-            padding: widget.padding,
-            itemCount: entries.length,
-            itemBuilder: (context, index) => switch (entries[index]) {
-              _HistoryHeader(:final bucket) => _HistoryGroupLabel(bucket),
-              _HistoryRow(:final session, :final bucket) => _SessionTile(
-                session: session,
-                bucket: bucket,
-                onTap: () => widget.onSelect(session),
-                onDelete: () => widget.onDelete(session),
-              ),
-            },
-          );
-        },
-      ),
-    };
+    if (sessions == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (sessions.isEmpty) return const _EmptySessions();
+    final registry = ref.watch(assistantSessionRegistryProvider);
+    return ListenableBuilder(
+      listenable: registry,
+      builder: (context, _) {
+        final entries = _entries(sessions);
+        return ListView.builder(
+          padding: widget.padding,
+          itemCount: entries.length,
+          itemBuilder: (context, index) => switch (entries[index]) {
+            _HistoryHeader(:final bucket) => _HistoryGroupLabel(bucket),
+            _HistoryRow(:final session, :final bucket) => _SessionTile(
+              session: session,
+              bucket: bucket,
+              running: registry.isRunning(session.id),
+              onTap: () => widget.onSelect(session),
+              onDelete: () => widget.onDelete(session),
+            ),
+          },
+        );
+      },
+    );
   }
 }
 
@@ -2349,12 +2353,14 @@ class _EmptySessionsState extends ConsumerState<_EmptySessions> {
 class _SessionTile extends StatelessWidget {
   final ChatSession session;
   final SessionHistoryBucket bucket;
+  final bool running;
   final VoidCallback onTap;
   final VoidCallback onDelete;
 
   const _SessionTile({
     required this.session,
     required this.bucket,
+    required this.running,
     required this.onTap,
     required this.onDelete,
   });
@@ -2415,6 +2421,17 @@ class _SessionTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
+              if (running) ...[
+                SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    semanticsLabel: l10n.assistant.thinking,
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
               Text(_time(), style: typography.labelSmall.onSurfaceVariant),
             ],
           ),
