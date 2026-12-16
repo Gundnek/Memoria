@@ -10,6 +10,7 @@ import 'package:moodiary_mobile/app/di/app_startup.dart';
 import 'package:moodiary_mobile/app/di/overrides.dart';
 import 'package:moodiary_mobile/app/licenses.dart';
 import 'package:moodiary_mobile/app/lifecycle/app_lock_observer.dart';
+import 'package:moodiary_mobile/app/lifecycle/assistant_background_coordinator.dart';
 import 'package:moodiary_mobile/app/lifecycle/reminder_navigation.dart';
 import 'package:moodiary_mobile/app/router/router.dart';
 import 'package:moodiary_preferences/moodiary_preferences.dart';
@@ -103,7 +104,7 @@ class _EagerInitialization extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(autoSyncWatcherProvider);
     ref.watch(embedQueueWatcherProvider);
-    return child;
+    return AssistantBackgroundCoordinator(child: child);
   }
 }
 
