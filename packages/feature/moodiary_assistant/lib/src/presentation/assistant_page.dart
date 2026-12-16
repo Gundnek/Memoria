@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
+import 'package:moodiary_assistant/src/application/assistant_session_config.dart';
 import 'package:moodiary_assistant/src/application/chat_controller.dart';
 import 'package:moodiary_assistant/src/application/chat_items.dart';
 import 'package:moodiary_assistant/src/application/context_compaction_controller.dart';
@@ -141,6 +142,12 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   List<String> _attachedDiaryIds = const [];
 
   late final _resolver = ModelResolver(ref.read(llmPresetRepositoryProvider));
+  late final _configResolver = AssistantSessionConfigResolver(
+    presets: ref.read(llmPresetRepositoryProvider),
+    providers: ref.read(llmProviderRepositoryProvider),
+    modelResolver: _resolver,
+  );
+  AssistantSessionConfig _config = AssistantSessionConfig.empty;
   late final _compaction = ContextCompactionController(
     ref.read(assistantServiceProvider),
     _resolver,
@@ -306,93 +313,37 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   }
 
   Future<void> _refreshReady() async {
-    final presets = ref.read(llmPresetRepositoryProvider);
-    final repo = ref.read(llmProviderRepositoryProvider);
-    final session = _session;
-    final pinned = session == null || session.providerId.isEmpty
-        ? null
-        : await repo.getProvider(session.providerId);
-    final staged = pinned != null || _stagedProviderId.isEmpty
-        ? null
-        : await repo.getProvider(_stagedProviderId);
-    final lastId = MoodiaryKVs.assistantLastProviderId.get() ?? '';
-    final last = pinned != null || staged != null || lastId.isEmpty
-        ? null
-        : await repo.getProvider(lastId);
-    final provider = pinned ?? staged ?? last ?? await repo.getActiveProvider();
-    final providerMissing =
-        session != null && session.providerId.isNotEmpty && pinned == null;
-    final all = await repo.getAllProviders();
-    _providers
-      ..clear()
-      ..addEntries([for (final p in all) MapEntry(p.id, p)]);
-    final key = provider == null ? null : await repo.getKey(provider.id);
-    final lastModel = MoodiaryKVs.assistantLastModelId.get() ?? '';
-    final wanted = pinned != null && (session?.model.isNotEmpty ?? false)
-        ? session!.model
-        : providerMissing
-        ? (provider?.defaultModel ?? '')
-        : _modelId.isNotEmpty
-        ? _modelId
-        : last != null && lastModel.isNotEmpty
-        ? lastModel
-        : (provider?.defaultModel ?? '');
+    final config = await _configResolver.resolve(
+      session: _session,
+      stagedProviderId: _stagedProviderId,
+      currentModelId: _modelId,
+      reasoningLevel: _reasoningLevel,
+    );
     if (!mounted) return;
-    final resolved = provider == null
-        ? null
-        : _resolver.resolve(provider, wanted);
-    final model = resolved?.preset;
-    final catalogMissing =
-        provider != null && provider.isPreset && presets.cachedAt == 0;
-    final modelMissing =
-        provider != null &&
-        provider.isPreset &&
-        !catalogMissing &&
-        model == null &&
-        (resolved?.modelId.isNotEmpty ?? false);
-    final caps = _capabilities(provider, model);
-    final levels = provider == null
-        ? const <String>[]
-        : _resolver.levelsFor(provider, wanted);
-    if (mounted) {
-      setState(() {
-        _resolved = true;
-        _ready = provider != null && key != null && key.isNotEmpty;
-        _provider = provider;
-        _providerMissing = providerMissing;
-        _catalogMissing = catalogMissing;
-        _modelMissing = modelMissing;
-        _modelId = resolved?.modelId ?? '';
-        _activeModel = model;
-        _reasoningLevels = levels;
-        _canSendImage = caps.attachment;
-        _canUseTools = caps.tools;
-        _contextLimit = model?.contextLimit ?? assistantDefaultContextBudget;
-        _maxTokens = maxTokensFor(model?.outputLimit);
-        if (!caps.attachment) _pendingImageName = null;
-      });
-    }
+    final provider = config.provider;
+    setState(() {
+      _config = config;
+      _resolved = true;
+      _ready = config.ready;
+      _providers
+        ..clear()
+        ..addAll(config.providers);
+      _provider = provider;
+      _providerMissing = config.providerMissing;
+      _catalogMissing = config.catalogMissing;
+      _modelMissing = config.modelMissing;
+      _modelId = config.modelId;
+      _activeModel = config.activeModel;
+      _reasoningLevels = config.reasoningLevels;
+      _canSendImage = config.canSendImage;
+      _canUseTools = config.canUseTools;
+      _contextLimit = config.contextLimit;
+      _maxTokens = config.maxTokens;
+      if (!config.canSendImage) _pendingImageName = null;
+    });
   }
 
-  bool get _historyAllowsImages {
-    final model = _activeModel;
-    if (model != null) return model.acceptsImage;
-    final provider = _provider;
-    if (provider == null || provider.isPreset) return true;
-    return provider.attachment;
-  }
-
-  ({bool tools, bool attachment}) _capabilities(
-    LlmProvider? provider,
-    LlmModelPreset? model,
-  ) {
-    if (provider == null) return const (tools: true, attachment: false);
-    if (model != null) {
-      return (tools: model.toolCall, attachment: model.acceptsImage);
-    }
-    if (provider.isPreset) return const (tools: true, attachment: false);
-    return (tools: provider.toolCall, attachment: provider.attachment);
-  }
+  bool get _historyAllowsImages => _config.historyAllowsImages;
 
   Future<List<ProviderModels>> _providerGroups() async {
     final repo = ref.read(llmProviderRepositoryProvider);
@@ -482,7 +433,10 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     final provider = await providers.getProvider(choice.providerId);
     if (provider == null || !mounted) return true;
     final resolved = _resolver.resolve(provider, choice.modelId);
-    final caps = _capabilities(provider, resolved.preset);
+    final caps = AssistantSessionConfigResolver.capabilitiesFor(
+      provider,
+      resolved.preset,
+    );
     final l10n = context.l10n;
     final notes = <String>[];
     if (!caps.attachment) {
