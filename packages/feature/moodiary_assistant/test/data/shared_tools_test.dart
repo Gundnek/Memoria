@@ -182,6 +182,18 @@ void main() {
       summarize('web_search', {'query': 'x', 'results': []}),
       l10n.assistant.toolNoMatch,
     );
+    // Regression: search hits carry no `ok` field and must not be read as a
+    // batch of failed writes (this mislabelled 5 hits as "0 succeeded 5 failed").
+    expect(
+      summarize('web_search', {
+        'query': '今日国际新闻',
+        'results': [
+          for (var i = 0; i < 5; i++)
+            {'title': 't$i', 'url': 'https://e.com/$i', 'snippet': 's$i'},
+        ],
+      }),
+      l10n.assistant.toolWebResults(count: 5),
+    );
     expect(
       summarize('read_url', {
         'url': 'https://example.com',

@@ -154,6 +154,30 @@ void main() {
     });
   });
 
+  group('parseBingRss', () {
+    test('extracts items, unwraps CDATA, unescapes entities and dedupes', () {
+      const rss = '''
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0"><channel>
+<title>Bing: query</title>
+<item><title>Example &amp; A</title><link>https://example.com/a</link><description>First snippet &amp; more.</description></item>
+<item><title><![CDATA[Example B]]></title><link>https://example.com/b</link><description><![CDATA[Second &amp; snippet]]></description></item>
+<item><title>Duplicate</title><link>https://example.com/a</link><description>dup</description></item>
+<item><title>No link</title><description>skip me</description></item>
+</channel></rss>
+''';
+      final results = parseBingRss(rss, limit: 5);
+      expect(results, hasLength(2));
+      expect(results[0].title, 'Example & A');
+      expect(results[0].url, 'https://example.com/a');
+      expect(results[0].snippet, 'First snippet & more.');
+      expect(results[1].title, 'Example B');
+      expect(results[1].url, 'https://example.com/b');
+      expect(results[1].snippet, 'Second & snippet');
+      expect(parseBingRss(rss, limit: 1), hasLength(1));
+    });
+  });
+
   group('parseDuckDuckGoHtml', () {
     test('unwraps uddg redirects and skips ads', () {
       final target = Uri.encodeQueryComponent('https://example.com/page');
@@ -265,7 +289,21 @@ void main() {
       });
       final results = await PublicWebSearchProvider(http)
           .search('flutter', limit: 3);
-      expect(http.calls, hasLength(2));
+      // Both Bing variants fail, so the chain reaches DuckDuckGo: 3 requests.
+      expect(http.calls, hasLength(3));
+      expect(results.single.url, 'https://example.com/a');
+    });
+
+    test('prefers Bing RSS and stops once it yields hits', () async {
+      const rss =
+          '<rss><channel><item><title>A</title><link>https://example.com/a</link><description>s</description></item></channel></rss>';
+      final http = _StubHttp((url, query) async {
+        if (url.contains('bing.com') && query?['format'] == 'rss') return rss;
+        throw const HttpException(.connection, 'should not be reached');
+      });
+      final results = await PublicWebSearchProvider(http)
+          .search('flutter', limit: 3);
+      expect(http.calls, hasLength(1));
       expect(results.single.url, 'https://example.com/a');
     });
   });

@@ -12,6 +12,20 @@ import 'tool_call_data.dart';
 
 const String assistantToolMediaEnvelopeKey = '__moodiaryToolMedia';
 
+/// Tools whose output is a `batchOutputSchema` `results` array of
+/// `{ok, ...}` rows. Everything else that happens to key `results` (like
+/// `web_search`) is summarized by its own branch, not as batch rows.
+const Set<AssistantTool> _batchOutputTools = {
+  AssistantTool.createDiary,
+  AssistantTool.updateDiary,
+  AssistantTool.deleteDiary,
+  AssistantTool.createCategory,
+  AssistantTool.updateCategory,
+  AssistantTool.deleteCategory,
+  AssistantTool.rememberFact,
+  AssistantTool.forgetFact,
+};
+
 class AssistantToolSpec {
   AssistantToolSpec(this.definition)
     : tool = AssistantTool.values.firstWhere(
@@ -72,7 +86,11 @@ class AssistantToolSpec {
   }
 
   String _jsonSummary(Map<String, dynamic> data, Map<String, dynamic> input) {
-    final results = (data['results'] as List?)?.cast<Map>();
+    // Batch write tools report `results` rows keyed by `ok`; other tools that
+    // also use a `results` key (e.g. web_search hits) must not fall in here.
+    final results = _batchOutputTools.contains(tool)
+        ? (data['results'] as List?)?.cast<Map>()
+        : null;
     if (results != null) {
       final succeeded = results.where((row) => row['ok'] == true).toList();
       final failed = results.length - succeeded.length;

@@ -67,6 +67,17 @@ class PublicWebSearchProvider implements WebSearchProvider {
     for (final engine in _SearchEngine.values) {
       try {
         final results = switch (engine) {
+          // Bing RSS first: structured XML (stable parsing, clean target URLs,
+          // stronger hits) and reachable in regions where the HTML endpoint or
+          // DuckDuckGo is blocked or rewritten.
+          _SearchEngine.bingRss => parseBingRss(
+            await _fetch('https://www.bing.com/search', {
+              'format': 'rss',
+              'q': trimmed,
+              'count': '$bounded',
+            }),
+            limit: bounded,
+          ),
           _SearchEngine.bing => parseBingSearchHtml(
             await _fetch('https://www.bing.com/search', {
               'q': trimmed,
@@ -104,7 +115,7 @@ class PublicWebSearchProvider implements WebSearchProvider {
   }
 }
 
-enum _SearchEngine { bing, duckDuckGo }
+enum _SearchEngine { bingRss, bing, duckDuckGo }
 
 List<WebSearchResult> parseBingSearchHtml(String source, {required int limit}) {
   final document = html.parse(source);
@@ -159,6 +170,67 @@ List<WebSearchResult> parseDuckDuckGoHtml(String source, {required int limit}) {
   }
   return results;
 }
+
+/// Parses Bing's RSS endpoint (`?format=rss`): each `<item>` carries a clean
+/// `<link>` target (no redirect wrapper), a `<title>` and a `<description>`.
+/// Structured XML, so it survives HTML redesigns that break [parseBingSearchHtml].
+List<WebSearchResult> parseBingRss(String source, {required int limit}) {
+  final results = <WebSearchResult>[];
+  final seen = <String>{};
+  for (final item in _rssItems(source)) {
+    if (results.length >= limit) break;
+    final url = _normalizeResultUrl(
+      _unescapeXml(_firstTagBody(item, 'link') ?? ''),
+    );
+    if (url == null || !seen.add(url)) continue;
+    final title = _cleanText(
+      _unescapeXml(_firstTagBody(item, 'title') ?? ''),
+      maxChars: 300,
+    );
+    if (title.isEmpty) continue;
+    results.add(
+      WebSearchResult(
+        title: title,
+        url: url,
+        snippet: _cleanText(
+          _unescapeXml(_firstTagBody(item, 'description') ?? ''),
+          maxChars: 800,
+        ),
+      ),
+    );
+  }
+  return results;
+}
+
+Iterable<String> _rssItems(String source) => RegExp(
+  r'<item[^>]*>(.*?)</item>',
+  dotAll: true,
+  caseSensitive: false,
+).allMatches(source).map((m) => m.group(1) ?? '');
+
+String? _firstTagBody(String xml, String tag) {
+  final match = RegExp(
+    '<$tag[^>]*>(.*?)</$tag>',
+    dotAll: true,
+    caseSensitive: false,
+  ).firstMatch(xml);
+  if (match == null) return null;
+  var body = match.group(1) ?? '';
+  final cdata = RegExp(
+    r'^<!\[CDATA\[(.*)\]\]>$',
+    dotAll: true,
+  ).firstMatch(body.trim());
+  if (cdata != null) body = cdata.group(1) ?? '';
+  return body;
+}
+
+String _unescapeXml(String raw) => raw
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&#39;', "'")
+    .replaceAll('&apos;', "'")
+    .replaceAll('&amp;', '&');
 
 String _cleanText(String text, {required int maxChars}) {
   final cleaned = text.replaceAll(RegExp(r'\s+'), ' ').trim();
