@@ -343,8 +343,8 @@ class Translations$app$zh {
 	/// zh: '语音转写模型'
 	String get speechModelTitle => '语音转写模型';
 
-	/// zh: '下载后，AI 助手读取日记录音时会在本机转写成文字。录音本身不会上传；助手引用转写时，文本会随对话发送给你配置的模型服务。'
-	String get speechModelDesc => '下载后，AI 助手读取日记录音时会在本机转写成文字。录音本身不会上传；助手引用转写时，文本会随对话发送给你配置的模型服务。';
+	/// zh: '下载后，AI 助手读取日记录音以及笔记编辑页的音频转文本都会在本机转写成文字。录音本身不会上传；助手引用转写时，文本会随对话发送给你配置的模型服务。'
+	String get speechModelDesc => '下载后，AI 助手读取日记录音以及笔记编辑页的音频转文本都会在本机转写成文字。录音本身不会上传；助手引用转写时，文本会随对话发送给你配置的模型服务。';
 
 	/// zh: '下载模型'
 	String get speechDownload => '下载模型';
@@ -5315,6 +5315,21 @@ class Translations$editor$toolbar$zh {
 
 	/// zh: '插入失败'
 	String get insertFailed => '插入失败';
+
+	/// zh: '转文本'
+	String get transcribe => '转文本';
+
+	/// zh: '转文本中…'
+	String get transcribing => '转文本中…';
+
+	/// zh: '语音转文字失败'
+	String get transcribeFailed => '语音转文字失败';
+
+	/// zh: '请先在「设置 → AI → 语音转写」下载语音转写模型'
+	String get transcribeModelMissing => '请先在「设置 → AI → 语音转写」下载语音转写模型';
+
+	/// zh: '未识别到语音内容'
+	String get transcribeEmpty => '未识别到语音内容';
 }
 
 // Path: editor.content

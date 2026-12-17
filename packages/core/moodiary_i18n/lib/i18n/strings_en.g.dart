@@ -152,7 +152,7 @@ class _Translations$app$en extends Translations$app$zh {
 	@override String get servicesSaveFailed => 'Could not save, please try again';
 	@override String get speechTitle => 'Speech transcription';
 	@override String get speechModelTitle => 'Speech-to-text model';
-	@override String get speechModelDesc => 'Once downloaded, the AI assistant transcribes diary recordings to text on this device. Audio never leaves the device; when the assistant uses a transcript, that text is sent to the model provider you configured. The model is a one-time download, not bundled with the app.';
+	@override String get speechModelDesc => 'Once downloaded, the AI assistant and the note editor\'s audio-to-text both transcribe recordings to text on this device. Audio never leaves the device; when the assistant uses a transcript, that text is sent to the model provider you configured. The model is a one-time download, not bundled with the app.';
 	@override String get speechDownload => 'Download model';
 	@override String speechDownloading({required Object percent}) => 'Downloading ${percent}%';
 	@override String get speechDownloaded => 'Downloaded';
@@ -1946,6 +1946,11 @@ class _Translations$editor$toolbar$en extends Translations$editor$toolbar$zh {
 	@override String get addToToolbar => 'Add to toolbar';
 	@override String get attachmentFailed => 'Could not save the file';
 	@override String get insertFailed => 'Could not insert';
+	@override String get transcribe => 'Transcribe';
+	@override String get transcribing => 'Transcribing…';
+	@override String get transcribeFailed => 'Couldn\'t transcribe audio';
+	@override String get transcribeModelMissing => 'Download the speech-to-text model in Settings → AI → Speech transcription first';
+	@override String get transcribeEmpty => 'No speech was recognized';
 }
 
 // Path: editor.content

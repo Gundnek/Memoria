@@ -20,6 +20,7 @@ enum EditorCommand {
   insertImage,
   insertVideo,
   insertAudio,
+  insertAudioTranscript,
   insertAttachment,
   insertTable,
   insertHorizontalRule,

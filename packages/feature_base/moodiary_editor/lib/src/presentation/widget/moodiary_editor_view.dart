@@ -11,6 +11,7 @@ import 'package:moodiary_editor/src/data/markdown_media.dart';
 import 'package:moodiary_files/moodiary_files.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_logging/moodiary_logging.dart';
+import 'package:moodiary_ml/moodiary_ml.dart';
 import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_preferences/moodiary_preferences.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
@@ -267,6 +268,51 @@ class _MoodiaryEditorViewState extends ConsumerState<MoodiaryEditorView> {
     });
   }
 
+  Future<void> _transcribeAudio(String src) async {
+    if (src.isEmpty || isNetworkMedia(src)) {
+      toast.error(message: context.l10n.editor.toolbar.transcribeFailed);
+      return;
+    }
+    try {
+      final resolved = await appMediaResolver(src);
+      if (!mounted) return;
+      if (resolved == null) {
+        toast.error(message: context.l10n.editor.toolbar.transcribeFailed);
+        return;
+      }
+      final result = await ref
+          .read(speechTranscriberProvider)
+          .transcribeFile(resolved.path);
+      if (!mounted) return;
+      final failure = result.failure;
+      if (failure != null) {
+        logger.d(
+          'audio transcription failed for $src: ${result.detail ?? failure.name}',
+        );
+        toast.error(
+          message: failure == SpeechFailure.modelMissing
+              ? context.l10n.editor.toolbar.transcribeModelMissing
+              : context.l10n.editor.toolbar.transcribeFailed,
+        );
+        return;
+      }
+      final text = result.text.trim();
+      if (text.isEmpty) {
+        toast.info(message: context.l10n.editor.toolbar.transcribeEmpty);
+        return;
+      }
+      await _controller.exec(EditorCommand.insertAudioTranscript, {
+        'src': src,
+        'text': text,
+      });
+    } catch (e, s) {
+      logger.e('audio transcription failed', error: e, stackTrace: s);
+      if (mounted) {
+        toast.error(message: context.l10n.editor.toolbar.transcribeFailed);
+      }
+    }
+  }
+
   void _previewImages(List<String> images, int index, List<Object> heroTags) {
     final resolved = [
       for (final src in images)
@@ -317,6 +363,7 @@ class _MoodiaryEditorViewState extends ConsumerState<MoodiaryEditorView> {
       statusBar: widget.statusBar,
       onPickCategory: widget.onPickCategory,
       categoryName: _categoryName(),
+      onTranscribeAudio: _transcribeAudio,
       child: _buildEditor(),
     );
   }

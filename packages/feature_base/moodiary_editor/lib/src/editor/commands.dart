@@ -129,6 +129,9 @@ extension _HostCommands on MoodiaryEditorHost {
             },
           },
         });
+      case EditorCommand.insertAudioTranscript:
+        final src = a['src'], text = a['text'];
+        if (src is String && text is String) _insertAudioTranscript(src, text);
       case EditorCommand.toggleBold ||
           EditorCommand.toggleItalic ||
           EditorCommand.toggleUnderline ||
@@ -202,6 +205,48 @@ extension _HostCommands on MoodiaryEditorHost {
       EditorCommand.previewMediaWidth,
     };
     if (!_panelMode && !noFocus.contains(command)) await focus();
+  }
+
+  void _insertAudioTranscript(String src, String text) {
+    final lines = [
+      for (final line
+          in text.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n'))
+        if (line.trim().isNotEmpty) line.trim(),
+    ];
+    if (lines.isEmpty) return;
+    final doc = editor.state.doc, schema = doc.schema;
+    var position = -1;
+    doc.nodesBetween(0, doc.content.size, (node, pos, parent, index) {
+      if (node.type == 'audio' && node.attrs['src'] == src) {
+        position = pos;
+        return false;
+      }
+      return true;
+    });
+    if (position < 0) return;
+    final audio = doc.nodeAt(position);
+    if (audio == null || audio.type != 'audio') return;
+    final paragraphs = [
+      for (final line in lines)
+        schema.node('paragraph', content: [schema.node('text', text: line)]),
+    ];
+    final after = position + audio.nodeSize;
+    final next = doc.resolve(after).nodeAfter;
+    // 音频后面常留着一个空段落，直接写进去，不再多垫一行空白。
+    final end = next?.type == 'paragraph' && next!.content.isEmpty
+        ? after + next.nodeSize
+        : after;
+    final tr = editor.state.tr.replace(
+      after,
+      end,
+      ft.Slice(ft.Fragment(paragraphs), 0, 0),
+    );
+    final inserted = paragraphs.fold<int>(
+      0,
+      (sum, node) => sum + node.nodeSize,
+    );
+    tr.setSelection(ft.TextSelection(after + inserted - 1));
+    editor.apply(tr);
   }
 
   void _insertContainer(String type) {

@@ -362,6 +362,33 @@ void main() {
     expect(doc.child(1).attrs['widthPercent'], 75);
     expect(doc.child(2).attrs['widthPercent'], isNull);
   });
+  test('audio transcript is inserted after the matching audio block', () async {
+    final h = host(text: '');
+    await h.exec(EditorCommand.insertAudio, {
+      'name': 'audio-1.m4a',
+      'displayName': '录音',
+    });
+    await h.exec(EditorCommand.insertAudioTranscript, {
+      'src': 'audio-1.m4a',
+      'text': '你好，世界\n第二行',
+    });
+    final doc = h.editor.state.doc;
+    expect(doc.child(0).type, 'audio');
+    expect(doc.child(1).type, 'paragraph');
+    expect(doc.child(1).textContent, '你好，世界');
+    expect(doc.child(2).type, 'paragraph');
+    expect(doc.child(2).textContent, '第二行');
+    expect(h.editor.state.selection, ft.TextSelection(doc.content.size - 1));
+  });
+  test('audio transcript ignores an audio no longer in the document', () async {
+    final h = host(text: '正文');
+    final before = h.editor.json;
+    await h.exec(EditorCommand.insertAudioTranscript, {
+      'src': 'audio-gone.m4a',
+      'text': '转写',
+    });
+    expect(h.editor.json, before);
+  });
   test(
     'search, wraparound, CJK replacement and undo use the shared API',
     () async {

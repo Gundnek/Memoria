@@ -26,6 +26,7 @@ class EditorToolbarHost extends StatefulWidget {
   final Widget? statusBar;
   final VoidCallback? onPickCategory;
   final String? categoryName;
+  final Future<void> Function(String src)? onTranscribeAudio;
 
   const EditorToolbarHost({
     super.key,
@@ -36,6 +37,7 @@ class EditorToolbarHost extends StatefulWidget {
     this.statusBar,
     this.onPickCategory,
     this.categoryName,
+    this.onTranscribeAudio,
   });
 
   @override
@@ -45,6 +47,7 @@ class EditorToolbarHost extends StatefulWidget {
 class _EditorToolbarHostState extends State<EditorToolbarHost> {
   late List<ToolbarTool> _tools = ToolbarPrefs.load();
   ToolbarPopover? _popover;
+  final _transcribing = <String>{};
 
   MoodiaryEditorController get _c => widget.controller;
   ImePanelController<EditorPanel> get _panel => _c.panel;
@@ -177,6 +180,21 @@ class _EditorToolbarHostState extends State<EditorToolbarHost> {
     final name = input.isEmpty ? null : '$input$ext';
     if (name == current) return;
     await _c.exec(.setMediaName, {'name': name});
+  }
+
+  Future<void> _transcribeAudio() async {
+    final node = _state.node;
+    if (node == null || node.type != .audio) return;
+    final src = node.attrs['src'] as String? ?? '';
+    final transcribe = widget.onTranscribeAudio;
+    if (src.isEmpty || transcribe == null || !_transcribing.add(src)) return;
+    setState(() {});
+    try {
+      await transcribe(src);
+    } finally {
+      _transcribing.remove(src);
+      if (mounted) setState(() {});
+    }
   }
 
   void _onInsert(InsertItem item) {
@@ -392,6 +410,7 @@ class _EditorToolbarHostState extends State<EditorToolbarHost> {
           builder: (context, _) {
             if (!_editable) return const SizedBox.shrink();
             final inCode = _state.inCodeBlock;
+            final selectedSrc = _state.node?.attrs['src'] as String?;
             final toolbarContext = buildToolbarContext(
               context,
               state: _state,
@@ -399,6 +418,11 @@ class _EditorToolbarHostState extends State<EditorToolbarHost> {
               popover: _popover,
               onTogglePopover: _togglePopover,
               onRenameMedia: () => unawaited(_renameMedia()),
+              onTranscribeAudio: widget.onTranscribeAudio == null
+                  ? null
+                  : () => unawaited(_transcribeAudio()),
+              transcribing:
+                  selectedSrc != null && _transcribing.contains(selectedSrc),
             );
             return Column(
               mainAxisSize: MainAxisSize.min,

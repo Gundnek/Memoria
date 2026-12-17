@@ -93,7 +93,7 @@
   "servicesSaveFailed": "Could not save, please try again",
   "speechTitle": "Speech transcription",
   "speechModelTitle": "Speech-to-text model",
-  "speechModelDesc": "Once downloaded, the AI assistant transcribes diary recordings to text on this device. Audio never leaves the device; when the assistant uses a transcript, that text is sent to the model provider you configured. The model is a one-time download, not bundled with the app.",
+  "speechModelDesc": "Once downloaded, the AI assistant and the note editor's audio-to-text both transcribe recordings to text on this device. Audio never leaves the device; when the assistant uses a transcript, that text is sent to the model provider you configured. The model is a one-time download, not bundled with the app.",
   "speechDownload": "Download model",
   "speechDownloading": "Downloading {percent}%",
   "speechDownloaded": "Downloaded",

@@ -166,7 +166,12 @@
     "remove": "Remove",
     "addToToolbar": "Add to toolbar",
     "attachmentFailed": "Could not save the file",
-    "insertFailed": "Could not insert"
+    "insertFailed": "Could not insert",
+    "transcribe": "Transcribe",
+    "transcribing": "Transcribing…",
+    "transcribeFailed": "Couldn't transcribe audio",
+    "transcribeModelMissing": "Download the speech-to-text model in Settings → AI → Speech transcription first",
+    "transcribeEmpty": "No speech was recognized"
   },
   "content": {
     "audioProgress": "Audio progress",

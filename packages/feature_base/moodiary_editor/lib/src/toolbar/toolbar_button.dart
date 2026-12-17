@@ -83,7 +83,11 @@ class ToolbarLabelButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.theme.colors;
-    final foreground = pressed
+    final foreground = onTap == null
+        ? colors.onSurface.withValues(
+            alpha: context.theme.states.disabledOpacity,
+          )
+        : pressed
         ? panelSelectedForeground(context)
         : colors.onSurface;
     return MInkWell(
@@ -106,7 +110,9 @@ class ToolbarLabelButton extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: .ellipsis,
-                style: context.theme.typography.labelLarge.withColor(foreground),
+                style: context.theme.typography.labelLarge.withColor(
+                  foreground,
+                ),
               ),
             ),
           ],

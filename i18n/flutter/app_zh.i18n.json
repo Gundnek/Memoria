@@ -93,7 +93,7 @@
   "servicesSaveFailed": "保存失败，请重试",
   "speechTitle": "语音转写",
   "speechModelTitle": "语音转写模型",
-  "speechModelDesc": "下载后，AI 助手读取日记录音时会在本机转写成文字。录音本身不会上传；助手引用转写时，文本会随对话发送给你配置的模型服务。",
+  "speechModelDesc": "下载后，AI 助手读取日记录音以及笔记编辑页的音频转文本都会在本机转写成文字。录音本身不会上传；助手引用转写时，文本会随对话发送给你配置的模型服务。",
   "speechDownload": "下载模型",
   "speechDownloading": "下载中 {percent}%",
   "speechDownloaded": "已下载",

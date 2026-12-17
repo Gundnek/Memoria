@@ -27,6 +27,8 @@ ToolbarContext buildToolbarContext(
   required ToolbarPopover? popover,
   required ValueChanged<ToolbarPopover> onTogglePopover,
   required VoidCallback onRenameMedia,
+  VoidCallback? onTranscribeAudio,
+  bool transcribing = false,
 }) {
   final s = state;
   final t = context.l10n.editor.toolbar;
@@ -72,7 +74,16 @@ ToolbarContext buildToolbarContext(
       ...moveAndDelete,
     ],
     .video => [nameChip(LucideIcons.video, t.video), width(), ...moveAndDelete],
-    .audio => [nameChip(LucideIcons.music, t.audio), ...moveAndDelete],
+    .audio => [
+      nameChip(LucideIcons.music, t.audio),
+      if (onTranscribeAudio != null)
+        ToolbarLabelButton(
+          icon: transcribing ? LucideIcons.loaderCircle : LucideIcons.captions,
+          label: transcribing ? t.transcribing : t.transcribe,
+          onTap: transcribing ? null : onTranscribeAudio,
+        ),
+      ...moveAndDelete,
+    ],
     .attachment => [
       nameChip(LucideIcons.paperclip, t.attachment),
       button(LucideIcons.externalLink, t.open, () => exec(.openAttachment)),
