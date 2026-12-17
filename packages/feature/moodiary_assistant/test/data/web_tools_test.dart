@@ -273,7 +273,7 @@ void main() {
       final long = extractReadableHtml(
         '<html><head><title>${'x' * 500}</title></head><body><p>B</p></body></html>',
       );
-      expect(long.title.length, lessThanOrEqualTo(301));
+      expect(long.title.length, lessThanOrEqualTo(501));
     });
   });
 
@@ -361,6 +361,22 @@ void main() {
       final data = jsonDecode(out) as Map<String, dynamic>;
       expect(data['title'], '');
       expect(data['content'], 'Line one\n\nLine two');
+    });
+
+    test('read_url clamps maxChars and reports truncation', () async {
+      final body = 'a' * 5000;
+      final http = _StubHttp(
+        (_, _) async => body,
+        contentType: 'text/plain; charset=utf-8',
+      );
+      final out = await _dispatch('read_url', {
+        'url': 'https://example.com/long',
+        'maxChars': 10,
+      }, _context(http: http));
+      final data = jsonDecode(out) as Map<String, dynamic>;
+      expect(data['content'], hasLength(webPageMinChars));
+      expect(data['truncated'], true);
+      expect(data['fullLength'], body.length);
     });
 
     test('read_url rejects private addresses before any request', () async {

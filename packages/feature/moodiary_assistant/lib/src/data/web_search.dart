@@ -128,7 +128,7 @@ List<WebSearchResult> parseBingSearchHtml(String source, {required int limit}) {
     if (href == null) continue;
     final url = _normalizeResultUrl(href);
     if (url == null || !seen.add(url)) continue;
-    final title = _cleanText(anchor?.text ?? '', maxChars: 200);
+    final title = _cleanText(anchor?.text ?? '', maxChars: 300);
     if (title.isEmpty) continue;
     final snippetNode =
         item.querySelector('p') ?? item.querySelector('.b_caption');
@@ -136,7 +136,7 @@ List<WebSearchResult> parseBingSearchHtml(String source, {required int limit}) {
       WebSearchResult(
         title: title,
         url: url,
-        snippet: _cleanText(snippetNode?.text ?? '', maxChars: 400),
+        snippet: _cleanText(snippetNode?.text ?? '', maxChars: 800),
       ),
     );
   }
@@ -157,14 +157,14 @@ List<WebSearchResult> parseDuckDuckGoHtml(String source, {required int limit}) {
     if (href == null) continue;
     final url = _normalizeResultUrl(href, duckDuckGo: true);
     if (url == null || !seen.add(url)) continue;
-    final title = _cleanText(anchor?.text ?? '', maxChars: 200);
+    final title = _cleanText(anchor?.text ?? '', maxChars: 300);
     if (title.isEmpty) continue;
     final snippetNode = item.querySelector('.result__snippet');
     results.add(
       WebSearchResult(
         title: title,
         url: url,
-        snippet: _cleanText(snippetNode?.text ?? '', maxChars: 400),
+        snippet: _cleanText(snippetNode?.text ?? '', maxChars: 800),
       ),
     );
   }

@@ -6,8 +6,10 @@ import 'package:moodiary_http/moodiary_http.dart';
 
 import 'web_search.dart' show webBrowserHeaders;
 
-const int webPageMaxChars = 20000;
-const int _maxTitleChars = 300;
+const int webPageMaxChars = 50000;
+const int webPageMinChars = 2000;
+const int webPageLimitChars = 100000;
+const int _maxTitleChars = 500;
 const Duration webPageTimeout = Duration(seconds: 15);
 
 class WebPageException implements Exception {
