@@ -19,6 +19,13 @@ class AssistantSessionRegistry extends ChangeNotifier {
 
   final Map<AssistantSessionController, VoidCallback> _listeners = {};
 
+  /// In-flight loads keyed by session id, so warming a session up and opening
+  /// it share one database read instead of racing two.
+  final Map<String, Future<AssistantSessionController?>> _loads = {};
+
+  /// How long a warmed-up controller is kept when nothing opens it.
+  static const Duration _preloadGrace = Duration(seconds: 30);
+
   Set<String> _lastRunning = const {};
 
   bool _lastHasRunning = false;
@@ -44,44 +51,68 @@ class AssistantSessionRegistry extends ChangeNotifier {
   bool isRunning(String sessionId) => _sessions[sessionId]?.isRunning ?? false;
 
   Future<AssistantSessionController?> acquireSession(String sessionId) async {
-    final existing = _sessions[sessionId];
-    if (existing != null) {
-      existing.attach();
-      return existing;
-    }
-    final session = await _deps.chats.getSession(sessionId);
-    if (session == null || _disposed) return null;
-    final raced = _sessions[sessionId];
-    if (raced != null) {
-      raced.attach();
-      return raced;
-    }
-    final controller = AssistantSessionController(
-      deps: _deps,
-      initialSession: session,
-      onSessionBound: _bind,
-    );
-    try {
-      await controller.load();
-    } catch (_) {
-      controller.dispose();
-      rethrow;
-    }
-    if (_disposed) {
-      controller.dispose();
-      return null;
-    }
-    final winner = _sessions[sessionId];
-    if (winner != null) {
-      controller.dispose();
-      winner.attach();
-      return winner;
-    }
-    _sessions[sessionId] = controller;
+    final controller = await _ensureLoaded(sessionId);
+    if (controller == null) return null;
     _watch(controller);
     controller.attach();
-    _notifyRunning();
     return controller;
+  }
+
+  /// Warms [sessionId] up so a conversation opened right after this call
+  /// renders its history instead of waiting on the database load. Fire and
+  /// forget: the warmed controller is dropped again when nothing attaches to
+  /// it in time, keeping idle conversations out of the registry.
+  Future<void> preload(String sessionId) async {
+    try {
+      final controller = await _ensureLoaded(sessionId);
+      if (controller == null || _disposed) return;
+      Timer(_preloadGrace, () {
+        if (_disposed || !_owns(controller)) return;
+        if (controller.canRelease) _scheduleRelease(controller);
+      });
+    } catch (_) {
+      // Warming up is best effort; opening the page reports the real failure.
+    }
+  }
+
+  Future<AssistantSessionController?> _ensureLoaded(String sessionId) {
+    final existing = _sessions[sessionId];
+    if (existing != null) return Future.value(existing);
+    return _loads.putIfAbsent(sessionId, () => _loadController(sessionId));
+  }
+
+  Future<AssistantSessionController?> _loadController(String sessionId) async {
+    try {
+      final session = await _deps.chats.getSession(sessionId);
+      if (session == null || _disposed) return null;
+      final raced = _sessions[sessionId];
+      if (raced != null) return raced;
+      final controller = AssistantSessionController(
+        deps: _deps,
+        initialSession: session,
+        onSessionBound: _bind,
+      );
+      try {
+        await controller.load();
+      } catch (_) {
+        controller.dispose();
+        rethrow;
+      }
+      if (_disposed) {
+        controller.dispose();
+        return null;
+      }
+      final winner = _sessions[sessionId];
+      if (winner != null) {
+        controller.dispose();
+        return winner;
+      }
+      _sessions[sessionId] = controller;
+      _notifyRunning();
+      return controller;
+    } finally {
+      _loads.remove(sessionId);
+    }
   }
 
   AssistantSessionController acquireDraft({
@@ -126,6 +157,7 @@ class AssistantSessionRegistry extends ChangeNotifier {
   }
 
   void _watch(AssistantSessionController controller) {
+    if (_listeners.containsKey(controller)) return;
     void listener() {
       if (_disposed) return;
       _notifyRunning();

@@ -245,10 +245,17 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     }
     _attachController(controller);
     if (id != null) {
+      // Existing sessions are acquired asynchronously, so the first frame is
+      // already painted with the loading placeholder: rebuild right away to
+      // swap in the loaded history instead of waiting for the model/key
+      // resolution below. Drafts attach before the first build and don't need
+      // it (and must not call setState from `didChangeDependencies`).
       final session = controller.session;
-      if (session != null) {
-        _reasoningLevel = storedReasoningLevel(session.reasoningEffort);
-      }
+      setState(() {
+        if (session != null) {
+          _reasoningLevel = storedReasoningLevel(session.reasoningEffort);
+        }
+      });
     }
     await _refreshReady();
     if (!mounted) return;
@@ -682,7 +689,16 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
 
   Widget _buildChat() {
     final chat = _chat;
-    if (chat == null || (_session == null && chat.items.isEmpty)) {
+    if (chat == null) {
+      // The conversation runtime is still being acquired. An existing session
+      // is about to show its history, so never flash the new-conversation
+      // greeting here; a fresh draft is acquired synchronously and shows its
+      // greeting below once attached.
+      return widget.initialSessionId == null
+          ? _EmptyConversation(bottomInset: _composerHeight)
+          : const Center(child: CircularProgressIndicator());
+    }
+    if (_session == null && chat.items.isEmpty) {
       return _EmptyConversation(bottomInset: _composerHeight);
     }
     return AssistantChatList(
@@ -2078,10 +2094,19 @@ class AssistantSessionListPage extends ConsumerWidget {
         ],
       ),
       body: _SessionListView(
-        onSelect: (session) => AssistantConversationRoute(
-          sessionId: session.id,
-          title: session.title,
-        ).push(context),
+        onSelect: (session) {
+          // Warm the runtime up before pushing so the conversation opens with
+          // its history already loaded, the way a running session does.
+          unawaited(
+            ref.read(assistantSessionRegistryProvider).preload(session.id),
+          );
+          unawaited(
+            AssistantConversationRoute(
+              sessionId: session.id,
+              title: session.title,
+            ).push(context),
+          );
+        },
         onDelete: (session) => ref
             .read(assistantSessionRegistryProvider)
             .deleteSession(session.id),
