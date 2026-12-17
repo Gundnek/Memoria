@@ -237,5 +237,27 @@ void main() {
       expect(forModel, endsWith('怎么样'));
       expect(diaryCitationForModel('普通消息'), '普通消息');
     });
+
+    test('多篇引用往返、去重并保留顺序', () {
+      final cited = citeDiaries('这篇和那篇', ['d-2', 'd-1', 'd-2']);
+      expect(cited, startsWith('[diary:d-2,d-1]\n'));
+      final (:diaryIds, :text) = splitDiaryCitations(cited);
+      expect(diaryIds, ['d-2', 'd-1']);
+      expect(text, '这篇和那篇');
+      expect(splitDiaryCitation(cited), (diaryId: 'd-2', text: '这篇和那篇'));
+      final malformed = splitDiaryCitations('[diary: , ]x');
+      expect(malformed.diaryIds, isEmpty);
+      expect(malformed.text, '[diary: , ]x');
+    });
+
+    test('多篇引用给模型的版本提示一次批量读', () {
+      final forModel = diaryCitationForModel(
+        citeDiaries('对比一下', ['d-1', 'd-2']),
+      );
+      expect(forModel, contains('ids=d-1, d-2'));
+      expect(forModel, contains('get_diary'));
+      expect(forModel, contains('pass all ids in one call'));
+      expect(forModel, endsWith('对比一下'));
+    });
   });
 }

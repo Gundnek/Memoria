@@ -451,7 +451,6 @@ String buildTurnContext({
   required DateTime nowLocal,
   int? factCount,
   bool semanticSearch = false,
-  List<String> attachedDiaryIds = const [],
 }) {
   final buffer = StringBuffer()
     ..write("(Context for this turn — not part of the user's message.)\n")
@@ -466,20 +465,6 @@ String buildTurnContext({
       ..write(' · semantic diary search: ')
       ..write(semanticSearch ? 'on' : 'off (keyword search only)')
       ..write('.');
-  }
-  if (attachedDiaryIds.isNotEmpty) {
-    final one = attachedDiaryIds.length == 1;
-    buffer
-      ..write('\nThe user attached ')
-      ..write(attachedDiaryIds.length)
-      ..write(one ? ' diary' : ' diaries')
-      ..write(' to this conversation (ids: ')
-      ..write(attachedDiaryIds.join(', '))
-      ..write('). Read ')
-      ..write(one ? 'it' : 'them')
-      ..write(' with get_diary (pass all ids in one call) ')
-      ..write('before answering anything that may depend on ')
-      ..write(one ? 'it.' : 'them.');
   }
   return buffer.toString();
 }

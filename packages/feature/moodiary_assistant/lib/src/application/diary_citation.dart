@@ -38,22 +38,51 @@ List<DiaryCitation> diaryCitationsOf(Iterable<AssistantToolCall> calls) {
   return [for (final e in byId.entries) (id: e.key, kind: e.value)];
 }
 
-String citeDiary(String text, String diaryId) => '$_citePrefix$diaryId]\n$text';
+List<String> _normalizeIds(Iterable<String> ids) {
+  final seen = <String>{};
+  final out = <String>[];
+  for (final raw in ids) {
+    final id = raw.trim();
+    if (id.isNotEmpty && seen.add(id)) out.add(id);
+  }
+  return out;
+}
 
-({String? diaryId, String text}) splitDiaryCitation(String text) {
-  if (!text.startsWith(_citePrefix)) return (diaryId: null, text: text);
+String citeDiary(String text, String diaryId) => citeDiaries(text, [diaryId]);
+
+String citeDiaries(String text, Iterable<String> diaryIds) {
+  final ids = _normalizeIds(diaryIds);
+  if (ids.isEmpty) return text;
+  return '$_citePrefix${ids.join(',')}]\n$text';
+}
+
+({List<String> diaryIds, String text}) splitDiaryCitations(String text) {
+  if (!text.startsWith(_citePrefix)) {
+    return (diaryIds: const <String>[], text: text);
+  }
   final end = text.indexOf(']');
-  if (end == -1) return (diaryId: null, text: text);
-  final id = text.substring(_citePrefix.length, end);
-  if (id.isEmpty) return (diaryId: null, text: text);
+  if (end == -1) return (diaryIds: const <String>[], text: text);
+  final ids = _normalizeIds(text.substring(_citePrefix.length, end).split(','));
+  if (ids.isEmpty) return (diaryIds: const <String>[], text: text);
   var rest = text.substring(end + 1);
   if (rest.startsWith('\n')) rest = rest.substring(1);
-  return (diaryId: id, text: rest);
+  return (diaryIds: ids, text: rest);
+}
+
+({String? diaryId, String text}) splitDiaryCitation(String text) {
+  final (:diaryIds, text: body) = splitDiaryCitations(text);
+  return (diaryId: diaryIds.isEmpty ? null : diaryIds.first, text: body);
 }
 
 String diaryCitationForModel(String text) {
-  final (:diaryId, text: body) = splitDiaryCitation(text);
-  if (diaryId == null) return text;
-  return 'The user is asking about the diary with id=$diaryId. '
-      'Read it with get_diary before answering.\n\n$body';
+  final (:diaryIds, text: body) = splitDiaryCitations(text);
+  if (diaryIds.isEmpty) return text;
+  if (diaryIds.length == 1) {
+    return 'The user is asking about the diary with id=${diaryIds.single}. '
+        'Read it with get_diary before answering.\n\n$body';
+  }
+  return 'The user is asking about the diaries with '
+      'ids=${diaryIds.join(', ')}. '
+      'Read them with get_diary (pass all ids in one call) '
+      'before answering.\n\n$body';
 }

@@ -131,29 +131,6 @@ void main() {
       expect(text, contains('2026-09-13 14:05'));
       expect(text, contains('Sunday'));
     });
-
-    test('附带的笔记 id 一次列全并提示用 get_diary 批量读', () {
-      final text = buildTurnContext(
-        nowLocal: at,
-        attachedDiaryIds: const ['d1', 'd2'],
-      );
-      expect(text, contains('attached 2 diaries'));
-      expect(text, contains('ids: d1, d2'));
-      expect(text, contains('Read them with get_diary'));
-      expect(text, contains('in one call'));
-    });
-
-    test('单篇用单数，未附带时整段不出现', () {
-      final one = buildTurnContext(
-        nowLocal: at,
-        attachedDiaryIds: const ['d1'],
-      );
-      expect(one, contains('attached 1 diary '));
-      expect(one, contains('ids: d1'));
-      expect(one, contains('Read it with get_diary'));
-      final none = buildTurnContext(nowLocal: at);
-      expect(none.contains('attached'), isFalse);
-    });
   });
 
   test('记忆关闭时下发的工具集不含记忆工具', () {

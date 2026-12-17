@@ -733,13 +733,13 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     required bool last,
   }) {
     if (turn.fromUser) {
-      final (:diaryId, :text) = splitDiaryCitation(turn.text);
+      final (:diaryIds, :text) = splitDiaryCitations(turn.text);
       return _UserBubble(
         text: text == continueTurnMarker
             ? context.l10n.assistant.continueTurn
             : text,
         imageName: turn.imageName,
-        citedDiaryId: diaryId,
+        citedDiaryIds: diaryIds,
         onRetry: live ? _regenerate : null,
       );
     }
@@ -1650,13 +1650,13 @@ Widget _brokenImage(ColorScheme scheme, double size) => Container(
 class _UserBubble extends StatelessWidget {
   final String text;
   final String imageName;
-  final String? citedDiaryId;
+  final List<String> citedDiaryIds;
   final VoidCallback? onRetry;
 
   const _UserBubble({
     required this.text,
     this.imageName = '',
-    this.citedDiaryId,
+    this.citedDiaryIds = const [],
     this.onRetry,
   });
 
@@ -1668,11 +1668,11 @@ class _UserBubble extends StatelessWidget {
     final hasText = text.isNotEmpty;
 
     final parts = <Widget>[];
-    if (citedDiaryId case final cited?) {
+    if (citedDiaryIds.isNotEmpty) {
       parts.add(
         ConstrainedBox(
           constraints: BoxConstraints(maxWidth: maxWidth, minWidth: 180),
-          child: DiaryCitations(ids: [cited]),
+          child: DiaryCitations(ids: citedDiaryIds),
         ),
       );
       if (hasImage || hasText) parts.add(const SizedBox(height: 6));

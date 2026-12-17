@@ -208,6 +208,19 @@ class AssistantSessionController extends ChangeNotifier {
     _notify();
   }
 
+  /// 待发送的引用随消息一起落库，发送时消费掉，不再常驻输入区。
+  void _consumeAttachedDiaryIds() {
+    final session = _session;
+    if (session == null) {
+      _draftAttachedDiaryIds = const [];
+      return;
+    }
+    if (session.attachedDiaryIds.isEmpty) return;
+    final updated = session.copyWith(attachedDiaryIds: const []);
+    _session = updated;
+    unawaited(_deps.chats.upsertSession(updated));
+  }
+
   Future<AssistantSubmitResult> submit(
     String text, {
     String imageName = '',
@@ -226,12 +239,14 @@ class AssistantSessionController extends ChangeNotifier {
     final gen = ++_generation;
     _staleReplyIds = [];
     final base = DateTime.timestamp();
+    final citedIds = attachedDiaryIds;
     final userMsg = AssistantTurn.user(
-      text,
+      citedIds.isEmpty ? text : citeDiaries(text, citedIds),
       imageName: imageName,
       createdAt: base,
     );
     _chat.add(userMsg);
+    _consumeAttachedDiaryIds();
     _setRunning(true);
     final imageLabel = l10n.assistant.imageMessageLabel;
     unawaited(
@@ -279,7 +294,7 @@ class AssistantSessionController extends ChangeNotifier {
 
     await _generate(
       gen: gen,
-      sessionSeedText: splitDiaryCitation(userMsg.text).text,
+      sessionSeedText: splitDiaryCitations(userMsg.text).text,
       userMessage: userMsg,
       placeholderAt: DateTime.timestamp(),
       config: config,
@@ -382,7 +397,6 @@ class AssistantSessionController extends ChangeNotifier {
       nowLocal: DateTime.now(),
       factCount: factCount,
       semanticSearch: _deps.index.enabled,
-      attachedDiaryIds: toolsActive ? attachedDiaryIds : const [],
     );
 
     _resetThinkingState();
@@ -615,7 +629,6 @@ class AssistantSessionController extends ChangeNotifier {
       providerId: provider.id,
       model: config.modelId,
       reasoningEffort: config.reasoningLevel ?? reasoningFollowValue,
-      attachedDiaryIds: attachedDiaryIds,
     );
     await _deps.chats.upsertSession(session);
     if (_disposed || gen != _generation) return null;
