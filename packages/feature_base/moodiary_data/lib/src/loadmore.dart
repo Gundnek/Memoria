@@ -1,4 +1,5 @@
 import 'dart:collection';
+import 'dart:math' as math;
 
 import 'package:meta/meta.dart';
 import 'package:moodiary_logging/moodiary_logging.dart';
@@ -84,9 +85,14 @@ mixin LoadMoreMixin<ItemT, StateT extends PagedList<ItemT>>
           ),
         );
       }
+      // 整页重载沿用已加载深度：只取第一页会把长列表裁回 pageSize 条，
+      // 滚动位置越界后被滚动物理甩回顶部，用户得重新翻页。
+      final limit = previous == null
+          ? pageSize
+          : math.max(pageSize, previous.items.length);
       while (active()) {
         _missedEvent = false;
-        final rows = await load(limit: pageSize, offset: 0);
+        final rows = await load(limit: limit, offset: 0);
         if (!active()) break;
         final _ = state;
         if (!active()) break;
@@ -94,7 +100,7 @@ mixin LoadMoreMixin<ItemT, StateT extends PagedList<ItemT>>
         final items = rows?.toList() ?? <ItemT>[];
         final page = buildPageState(
           items: items,
-          hasMore: items.length >= pageSize,
+          hasMore: items.length >= limit,
           isLoadingMore: false,
         );
         if (refresh) state = .data(page);
