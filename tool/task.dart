@@ -44,13 +44,16 @@ Future<String> _branchBase() async {
 }
 
 Future<Map<String, String>> _packageDirs() async {
-  final root = Directory.current.path;
+  // 统一成正斜杠再比前缀：Windows 上 melos 输出反斜杠路径，git 输出正斜杠。
+  final root = Directory.current.path.replaceAll(r'\', '/');
   final packages = (jsonDecode(
     (await _capture('melos', ['list', '--json'])).join(),
   ) as List).cast<Map<String, dynamic>>();
   return {
     for (final p in packages)
-      p['name'] as String: (p['location'] as String).substring(root.length + 1),
+      p['name'] as String: (p['location'] as String)
+          .replaceAll(r'\', '/')
+          .substring(root.length + 1),
   };
 }
 
