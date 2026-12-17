@@ -19,6 +19,7 @@ fvm dart run melos bs                  # melos bootstrap (syncs shared deps + pu
 
 # Run & Build (mobile app)
 fvm dart tool/task.dart run -- --flavor production # Android
+#   r / R in the run console = hot reload / hot restart (Dart only; impact table: doc/热重载说明.md)
 fvm dart tool/task.dart run            # iOS; select an iOS device
 fvm dart tool/task.dart build-apk      # defaults to the production flavor
 fvm dart tool/task.dart build-ios
@@ -52,6 +53,8 @@ For full verification, use `test --all` alongside the analysis and Rust commands
 
 - The root dev-depends on `moodiary_data` (to pull `sqlite3_simple` / `sqlite3_vec` into the hook tree) and `mui` (to pull `material_ui` shaders and `mui` test assets into `build/unit_test_assets`): hooks and test assets only build for the cwd package's deps.
 - cwd is the repo root, so tests read repo files through `repoRoot` (`moodiary_lint/testing.dart`), never a relative path, and write only into their own `createTempSync` directory.
+
+**Iteration (hot reload)**: `r`/`R` in the run console reload Dart only (UI, Riverpod logic, slang after `task.dart i18n`). It never re-runs `main()` or one-shot init (`appStartupProvider` bootstrap, `KVStore`/`AppLogger.configure`/`Fast*Runtime.init`) — hot restart (`R`) for those; long-lived `Isolate.spawn` workers keep old code until restart. Rust (`gen-rust` first), pigeon (`pigeon` first) and native assets require a full rebuild, as do `@riverpod`/`@freezed`/drift definition changes before `build-runner` regen. Debug builds install as `cn.yooss.moodiary.debug` (separate empty app) — release-APK install stays the acceptance loop for real data. Agent verification remains analyze + layer/generated checks + tests; hot reload is human-in-the-loop, not an automated check. Impact table and machine constraints: [doc/热重载说明.md](doc/热重载说明.md).
 
 **Melos**: `melos bootstrap` (`fvm dart run melos bs`) syncs shared dependencies and SDK constraints from `melos.command.bootstrap` in the root `pubspec.yaml`, runs `pub get`, and regenerates IDE module files; it runs no codegen. `melos list` / `melos run <script> --category <layer>` filter by layer.
 
