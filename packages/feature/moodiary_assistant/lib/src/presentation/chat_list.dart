@@ -271,6 +271,11 @@ class AssistantChatListState extends State<AssistantChatList> {
 
   bool _userDragging = false;
 
+  // False only for the first layout of a populated list: the provisional
+  // center paints the wrong slice until the post-frame snap lands, so the
+  // first frame stays transparent instead of visibly jumping.
+  bool _revealed = true;
+
   final Map<String, int> _holds = {};
   final Map<String, bool> _expanded = {};
 
@@ -323,7 +328,10 @@ class AssistantChatListState extends State<AssistantChatList> {
         if (_following.value) _requestSnap(double.infinity);
       },
     );
-    if (_newestFirst.isNotEmpty) _requestSnap(double.infinity);
+    if (_newestFirst.isNotEmpty) {
+      _revealed = false;
+      _requestSnap(double.infinity);
+    }
   }
 
   @override
@@ -574,6 +582,7 @@ class AssistantChatListState extends State<AssistantChatList> {
         );
       }
       _syncAtBottom();
+      if (!_revealed) setState(() => _revealed = true);
       _scheduleMaintainCenter();
     });
     WidgetsBinding.instance.ensureVisualUpdate();
@@ -939,39 +948,42 @@ class AssistantChatListState extends State<AssistantChatList> {
       child: Stack(
         children: [
           Positioned.fill(
-            child: Listener(
-              behavior: HitTestBehavior.translucent,
-              onPointerDown: (_) => widget.onPointerDown?.call(),
-              child: NotificationListener<Notification>(
-                onNotification: _onScrollNotification,
-                child: CustomScrollView(
-                  controller: widget.scrollController,
-                  physics: _physics,
-                  anchor: 0,
-                  center: _centerKey,
-                  slivers: [
-                    SliverList(
-                      key: _beforeCenterKey,
-                      delegate: _ExtentDelegate(
-                        (context, i) => _buildItem(context, center + 1 + i),
-                        childCount: math.max(0, total - 1 - center),
-                        findChildIndexCallback: _findBeforeCenter,
-                        extentOf: (i) => _extentOfIndex(center + 1 + i),
+            child: Opacity(
+              opacity: _revealed ? 1 : 0,
+              child: Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: (_) => widget.onPointerDown?.call(),
+                child: NotificationListener<Notification>(
+                  onNotification: _onScrollNotification,
+                  child: CustomScrollView(
+                    controller: widget.scrollController,
+                    physics: _physics,
+                    anchor: 0,
+                    center: _centerKey,
+                    slivers: [
+                      SliverList(
+                        key: _beforeCenterKey,
+                        delegate: _ExtentDelegate(
+                          (context, i) => _buildItem(context, center + 1 + i),
+                          childCount: math.max(0, total - 1 - center),
+                          findChildIndexCallback: _findBeforeCenter,
+                          extentOf: (i) => _extentOfIndex(center + 1 + i),
+                        ),
                       ),
-                    ),
-                    SliverList(
-                      key: _centerKey,
-                      delegate: _ExtentDelegate(
-                        (context, i) => _buildItem(context, center - i),
-                        childCount: math.min(center + 1, total),
-                        findChildIndexCallback: _findCenter,
-                        extentOf: (i) => _extentOfIndex(center - i),
+                      SliverList(
+                        key: _centerKey,
+                        delegate: _ExtentDelegate(
+                          (context, i) => _buildItem(context, center - i),
+                          childCount: math.min(center + 1, total),
+                          findChildIndexCallback: _findCenter,
+                          extentOf: (i) => _extentOfIndex(center - i),
+                        ),
                       ),
-                    ),
-                    SliverToBoxAdapter(
-                      child: SizedBox(height: widget.bottomPadding),
-                    ),
-                  ],
+                      SliverToBoxAdapter(
+                        child: SizedBox(height: widget.bottomPadding),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -58,6 +58,19 @@ class AssistantSessionRegistry extends ChangeNotifier {
     return controller;
   }
 
+  /// Attaches to the already-loaded runtime for [sessionId] synchronously.
+  ///
+  /// Returns null when nothing is loaded yet so the caller can fall back to
+  /// [acquireSession]. A warm hit lets the conversation page render its
+  /// history in the very first frame instead of flashing a placeholder.
+  AssistantSessionController? tryAcquire(String sessionId) {
+    final existing = _sessions[sessionId];
+    if (existing == null) return null;
+    _watch(existing);
+    existing.attach();
+    return existing;
+  }
+
   /// Warms [sessionId] up so a conversation opened right after this call
   /// renders its history instead of waiting on the database load. Fire and
   /// forget: the warmed controller is dropped again when nothing attaches to

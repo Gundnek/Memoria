@@ -581,6 +581,22 @@ void main() {
     expect(find.byKey(const ValueKey<String>('box-n39')), findsOneWidget);
   });
 
+  testWidgets('初次挂载的长会话首帧不画错位内容，落位后才显示', (tester) async {
+    seed(30);
+    await tester.pumpWidget(host());
+    final hidden = find.byWidgetPredicate(
+      (w) => w is Opacity && w.opacity < 1,
+    );
+    expect(hidden, findsOneWidget, reason: '首帧应透明等待落位');
+
+    await tester.pump();
+    expect(hidden, findsNothing, reason: '落位后应恢复显示');
+    expect(
+      scroll.position.pixels,
+      moreOrLessEquals(scroll.position.maxScrollExtent, epsilon: 1),
+    );
+  });
+
   testWidgets('清空会话立即回到顶对齐空态', (tester) async {
     seed(30);
     await tester.pumpWidget(host());

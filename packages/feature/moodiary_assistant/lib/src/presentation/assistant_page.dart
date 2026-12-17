@@ -221,6 +221,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     _registry = registry;
     final id = widget.initialSessionId;
     AssistantSessionController? controller;
+    var synchronous = false;
     try {
       if (id == null) {
         controller = registry.acquireDraft(
@@ -229,7 +230,11 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
               : const [],
         );
       } else {
-        controller = await registry.acquireSession(id);
+        // Warm sessions attach before the first build, so the history paints
+        // in the very first frame with no loading placeholder flash.
+        controller = registry.tryAcquire(id);
+        synchronous = controller != null;
+        controller ??= await registry.acquireSession(id);
       }
     } catch (_) {
       controller = null;
@@ -245,17 +250,24 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     }
     _attachController(controller);
     if (id != null) {
-      // Existing sessions are acquired asynchronously, so the first frame is
-      // already painted with the loading placeholder: rebuild right away to
-      // swap in the loaded history instead of waiting for the model/key
-      // resolution below. Drafts attach before the first build and don't need
-      // it (and must not call setState from `didChangeDependencies`).
       final session = controller.session;
-      setState(() {
+      if (synchronous) {
+        // Attached from `didChangeDependencies` before the first build: set
+        // the field in place; the coming build already sees the controller
+        // (and must not setState from `didChangeDependencies`).
         if (session != null) {
           _reasoningLevel = storedReasoningLevel(session.reasoningEffort);
         }
-      });
+      } else {
+        // Acquired asynchronously: the loading placeholder is on screen, so
+        // rebuild right away to swap in the history instead of waiting for
+        // the model/key resolution below.
+        setState(() {
+          if (session != null) {
+            _reasoningLevel = storedReasoningLevel(session.reasoningEffort);
+          }
+        });
+      }
     }
     await _refreshReady();
     if (!mounted) return;
@@ -2237,16 +2249,32 @@ class _SessionListViewState extends ConsumerState<_SessionListView> {
           itemCount: entries.length,
           itemBuilder: (context, index) => switch (entries[index]) {
             _HistoryHeader(:final bucket) => _HistoryGroupLabel(bucket),
-            _HistoryRow(:final session, :final bucket) => _SessionTile(
-              session: session,
-              bucket: bucket,
-              running: registry.isRunning(session.id),
-              onTap: () => widget.onSelect(session),
-              onDelete: () => widget.onDelete(session),
+            _HistoryRow(:final session, :final bucket) => _sessionRow(
+              registry,
+              session,
+              bucket,
             ),
           },
         );
       },
+    );
+  }
+
+  Widget _sessionRow(
+    AssistantSessionRegistry registry,
+    ChatSession session,
+    SessionHistoryBucket bucket,
+  ) {
+    // Warm the runtime as soon as the row is built (visible or within the
+    // cache extent) so a tap opens with the history already in memory; the
+    // registry drops warm-but-unopened controllers again after a grace.
+    unawaited(registry.preload(session.id));
+    return _SessionTile(
+      session: session,
+      bucket: bucket,
+      running: registry.isRunning(session.id),
+      onTap: () => widget.onSelect(session),
+      onDelete: () => widget.onDelete(session),
     );
   }
 }
