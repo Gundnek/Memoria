@@ -44,10 +44,14 @@ SpeechBackend speechBackend(Ref ref) {
 }
 
 @Riverpod(keepAlive: true)
+SpeechTranscriptStore? speechTranscriptStore(Ref ref) => null;
+
+@Riverpod(keepAlive: true)
 SpeechTranscriber speechTranscriber(Ref ref) {
   final transcriber = SpeechTranscriber(
     ref.watch(speechModelManagerProvider),
     ref.watch(speechBackendProvider),
+    store: ref.watch(speechTranscriptStoreProvider),
     decodeAudio: (path) async {
       final decoded = await AudioDecoderApi().decodeToPcm16k(path);
       return (pcm: decoded?.pcm, truncated: decoded?.truncated ?? false);

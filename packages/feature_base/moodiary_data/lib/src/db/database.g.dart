@@ -1167,6 +1167,911 @@ class DiaryLinksCompanion extends UpdateCompanion<DiaryLinkRow> {
   }
 }
 
+class AudioMeta extends Table with TableInfo<AudioMeta, AudioMetaRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  AudioMeta(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _fileNameMeta = const VerificationMeta(
+    'fileName',
+  );
+  late final GeneratedColumn<String> fileName = GeneratedColumn<String>(
+    'file_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL PRIMARY KEY',
+  );
+  static const VerificationMeta _durationMsMeta = const VerificationMeta(
+    'durationMs',
+  );
+  late final GeneratedColumn<int> durationMs = GeneratedColumn<int>(
+    'duration_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _sizeBytesMeta = const VerificationMeta(
+    'sizeBytes',
+  );
+  late final GeneratedColumn<int> sizeBytes = GeneratedColumn<int>(
+    'size_bytes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    fileName,
+    durationMs,
+    sizeBytes,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'audio_meta';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AudioMetaRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('file_name')) {
+      context.handle(
+        _fileNameMeta,
+        fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileNameMeta);
+    }
+    if (data.containsKey('duration_ms')) {
+      context.handle(
+        _durationMsMeta,
+        durationMs.isAcceptableOrUnknown(data['duration_ms']!, _durationMsMeta),
+      );
+    }
+    if (data.containsKey('size_bytes')) {
+      context.handle(
+        _sizeBytesMeta,
+        sizeBytes.isAcceptableOrUnknown(data['size_bytes']!, _sizeBytesMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {fileName};
+  @override
+  AudioMetaRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AudioMetaRow(
+      fileName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_name'],
+      )!,
+      durationMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_ms'],
+      ),
+      sizeBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}size_bytes'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  AudioMeta createAlias(String alias) {
+    return AudioMeta(attachedDatabase, alias);
+  }
+
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class AudioMetaRow extends DataClass implements Insertable<AudioMetaRow> {
+  final String fileName;
+  final int? durationMs;
+  final int? sizeBytes;
+  final int updatedAt;
+  const AudioMetaRow({
+    required this.fileName,
+    this.durationMs,
+    this.sizeBytes,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['file_name'] = Variable<String>(fileName);
+    if (!nullToAbsent || durationMs != null) {
+      map['duration_ms'] = Variable<int>(durationMs);
+    }
+    if (!nullToAbsent || sizeBytes != null) {
+      map['size_bytes'] = Variable<int>(sizeBytes);
+    }
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  AudioMetaCompanion toCompanion(bool nullToAbsent) {
+    return AudioMetaCompanion(
+      fileName: Value(fileName),
+      durationMs: durationMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(durationMs),
+      sizeBytes: sizeBytes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sizeBytes),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory AudioMetaRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AudioMetaRow(
+      fileName: serializer.fromJson<String>(json['file_name']),
+      durationMs: serializer.fromJson<int?>(json['duration_ms']),
+      sizeBytes: serializer.fromJson<int?>(json['size_bytes']),
+      updatedAt: serializer.fromJson<int>(json['updated_at']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'file_name': serializer.toJson<String>(fileName),
+      'duration_ms': serializer.toJson<int?>(durationMs),
+      'size_bytes': serializer.toJson<int?>(sizeBytes),
+      'updated_at': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  AudioMetaRow copyWith({
+    String? fileName,
+    Value<int?> durationMs = const Value.absent(),
+    Value<int?> sizeBytes = const Value.absent(),
+    int? updatedAt,
+  }) => AudioMetaRow(
+    fileName: fileName ?? this.fileName,
+    durationMs: durationMs.present ? durationMs.value : this.durationMs,
+    sizeBytes: sizeBytes.present ? sizeBytes.value : this.sizeBytes,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  AudioMetaRow copyWithCompanion(AudioMetaCompanion data) {
+    return AudioMetaRow(
+      fileName: data.fileName.present ? data.fileName.value : this.fileName,
+      durationMs: data.durationMs.present
+          ? data.durationMs.value
+          : this.durationMs,
+      sizeBytes: data.sizeBytes.present ? data.sizeBytes.value : this.sizeBytes,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AudioMetaRow(')
+          ..write('fileName: $fileName, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(fileName, durationMs, sizeBytes, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AudioMetaRow &&
+          other.fileName == this.fileName &&
+          other.durationMs == this.durationMs &&
+          other.sizeBytes == this.sizeBytes &&
+          other.updatedAt == this.updatedAt);
+}
+
+class AudioMetaCompanion extends UpdateCompanion<AudioMetaRow> {
+  final Value<String> fileName;
+  final Value<int?> durationMs;
+  final Value<int?> sizeBytes;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const AudioMetaCompanion({
+    this.fileName = const Value.absent(),
+    this.durationMs = const Value.absent(),
+    this.sizeBytes = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AudioMetaCompanion.insert({
+    required String fileName,
+    this.durationMs = const Value.absent(),
+    this.sizeBytes = const Value.absent(),
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : fileName = Value(fileName),
+       updatedAt = Value(updatedAt);
+  static Insertable<AudioMetaRow> custom({
+    Expression<String>? fileName,
+    Expression<int>? durationMs,
+    Expression<int>? sizeBytes,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (fileName != null) 'file_name': fileName,
+      if (durationMs != null) 'duration_ms': durationMs,
+      if (sizeBytes != null) 'size_bytes': sizeBytes,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AudioMetaCompanion copyWith({
+    Value<String>? fileName,
+    Value<int?>? durationMs,
+    Value<int?>? sizeBytes,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return AudioMetaCompanion(
+      fileName: fileName ?? this.fileName,
+      durationMs: durationMs ?? this.durationMs,
+      sizeBytes: sizeBytes ?? this.sizeBytes,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (fileName.present) {
+      map['file_name'] = Variable<String>(fileName.value);
+    }
+    if (durationMs.present) {
+      map['duration_ms'] = Variable<int>(durationMs.value);
+    }
+    if (sizeBytes.present) {
+      map['size_bytes'] = Variable<int>(sizeBytes.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AudioMetaCompanion(')
+          ..write('fileName: $fileName, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class AudioTranscripts extends Table
+    with TableInfo<AudioTranscripts, AudioTranscriptRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  AudioTranscripts(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _fileNameMeta = const VerificationMeta(
+    'fileName',
+  );
+  late final GeneratedColumn<String> fileName = GeneratedColumn<String>(
+    'file_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL PRIMARY KEY',
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _text$Meta = const VerificationMeta('text\$');
+  late final GeneratedColumn<String> text$ = GeneratedColumn<String>(
+    'text',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _segmentsJsonMeta = const VerificationMeta(
+    'segmentsJson',
+  );
+  late final GeneratedColumn<String> segmentsJson = GeneratedColumn<String>(
+    'segments_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _languageMeta = const VerificationMeta(
+    'language',
+  );
+  late final GeneratedColumn<String> language = GeneratedColumn<String>(
+    'language',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _modelIdMeta = const VerificationMeta(
+    'modelId',
+  );
+  late final GeneratedColumn<String> modelId = GeneratedColumn<String>(
+    'model_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _summaryJsonMeta = const VerificationMeta(
+    'summaryJson',
+  );
+  late final GeneratedColumn<String> summaryJson = GeneratedColumn<String>(
+    'summary_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _errorMeta = const VerificationMeta('error');
+  late final GeneratedColumn<String> error = GeneratedColumn<String>(
+    'error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    fileName,
+    status,
+    text$,
+    segmentsJson,
+    language,
+    modelId,
+    summaryJson,
+    error,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'audio_transcripts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AudioTranscriptRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('file_name')) {
+      context.handle(
+        _fileNameMeta,
+        fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileNameMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('text')) {
+      context.handle(
+        _text$Meta,
+        text$.isAcceptableOrUnknown(data['text']!, _text$Meta),
+      );
+    }
+    if (data.containsKey('segments_json')) {
+      context.handle(
+        _segmentsJsonMeta,
+        segmentsJson.isAcceptableOrUnknown(
+          data['segments_json']!,
+          _segmentsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('language')) {
+      context.handle(
+        _languageMeta,
+        language.isAcceptableOrUnknown(data['language']!, _languageMeta),
+      );
+    }
+    if (data.containsKey('model_id')) {
+      context.handle(
+        _modelIdMeta,
+        modelId.isAcceptableOrUnknown(data['model_id']!, _modelIdMeta),
+      );
+    }
+    if (data.containsKey('summary_json')) {
+      context.handle(
+        _summaryJsonMeta,
+        summaryJson.isAcceptableOrUnknown(
+          data['summary_json']!,
+          _summaryJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('error')) {
+      context.handle(
+        _errorMeta,
+        error.isAcceptableOrUnknown(data['error']!, _errorMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {fileName};
+  @override
+  AudioTranscriptRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AudioTranscriptRow(
+      fileName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_name'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      text$: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}text'],
+      ),
+      segmentsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}segments_json'],
+      ),
+      language: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}language'],
+      ),
+      modelId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}model_id'],
+      ),
+      summaryJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}summary_json'],
+      ),
+      error: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}error'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  AudioTranscripts createAlias(String alias) {
+    return AudioTranscripts(attachedDatabase, alias);
+  }
+
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class AudioTranscriptRow extends DataClass
+    implements Insertable<AudioTranscriptRow> {
+  final String fileName;
+  final String status;
+  final String? text$;
+  final String? segmentsJson;
+  final String? language;
+  final String? modelId;
+  final String? summaryJson;
+  final String? error;
+  final int updatedAt;
+  const AudioTranscriptRow({
+    required this.fileName,
+    required this.status,
+    this.text$,
+    this.segmentsJson,
+    this.language,
+    this.modelId,
+    this.summaryJson,
+    this.error,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['file_name'] = Variable<String>(fileName);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || text$ != null) {
+      map['text'] = Variable<String>(text$);
+    }
+    if (!nullToAbsent || segmentsJson != null) {
+      map['segments_json'] = Variable<String>(segmentsJson);
+    }
+    if (!nullToAbsent || language != null) {
+      map['language'] = Variable<String>(language);
+    }
+    if (!nullToAbsent || modelId != null) {
+      map['model_id'] = Variable<String>(modelId);
+    }
+    if (!nullToAbsent || summaryJson != null) {
+      map['summary_json'] = Variable<String>(summaryJson);
+    }
+    if (!nullToAbsent || error != null) {
+      map['error'] = Variable<String>(error);
+    }
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  AudioTranscriptsCompanion toCompanion(bool nullToAbsent) {
+    return AudioTranscriptsCompanion(
+      fileName: Value(fileName),
+      status: Value(status),
+      text$: text$ == null && nullToAbsent
+          ? const Value.absent()
+          : Value(text$),
+      segmentsJson: segmentsJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(segmentsJson),
+      language: language == null && nullToAbsent
+          ? const Value.absent()
+          : Value(language),
+      modelId: modelId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(modelId),
+      summaryJson: summaryJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(summaryJson),
+      error: error == null && nullToAbsent
+          ? const Value.absent()
+          : Value(error),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory AudioTranscriptRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AudioTranscriptRow(
+      fileName: serializer.fromJson<String>(json['file_name']),
+      status: serializer.fromJson<String>(json['status']),
+      text$: serializer.fromJson<String?>(json['text']),
+      segmentsJson: serializer.fromJson<String?>(json['segments_json']),
+      language: serializer.fromJson<String?>(json['language']),
+      modelId: serializer.fromJson<String?>(json['model_id']),
+      summaryJson: serializer.fromJson<String?>(json['summary_json']),
+      error: serializer.fromJson<String?>(json['error']),
+      updatedAt: serializer.fromJson<int>(json['updated_at']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'file_name': serializer.toJson<String>(fileName),
+      'status': serializer.toJson<String>(status),
+      'text': serializer.toJson<String?>(text$),
+      'segments_json': serializer.toJson<String?>(segmentsJson),
+      'language': serializer.toJson<String?>(language),
+      'model_id': serializer.toJson<String?>(modelId),
+      'summary_json': serializer.toJson<String?>(summaryJson),
+      'error': serializer.toJson<String?>(error),
+      'updated_at': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  AudioTranscriptRow copyWith({
+    String? fileName,
+    String? status,
+    Value<String?> text$ = const Value.absent(),
+    Value<String?> segmentsJson = const Value.absent(),
+    Value<String?> language = const Value.absent(),
+    Value<String?> modelId = const Value.absent(),
+    Value<String?> summaryJson = const Value.absent(),
+    Value<String?> error = const Value.absent(),
+    int? updatedAt,
+  }) => AudioTranscriptRow(
+    fileName: fileName ?? this.fileName,
+    status: status ?? this.status,
+    text$: text$.present ? text$.value : this.text$,
+    segmentsJson: segmentsJson.present ? segmentsJson.value : this.segmentsJson,
+    language: language.present ? language.value : this.language,
+    modelId: modelId.present ? modelId.value : this.modelId,
+    summaryJson: summaryJson.present ? summaryJson.value : this.summaryJson,
+    error: error.present ? error.value : this.error,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  AudioTranscriptRow copyWithCompanion(AudioTranscriptsCompanion data) {
+    return AudioTranscriptRow(
+      fileName: data.fileName.present ? data.fileName.value : this.fileName,
+      status: data.status.present ? data.status.value : this.status,
+      text$: data.text$.present ? data.text$.value : this.text$,
+      segmentsJson: data.segmentsJson.present
+          ? data.segmentsJson.value
+          : this.segmentsJson,
+      language: data.language.present ? data.language.value : this.language,
+      modelId: data.modelId.present ? data.modelId.value : this.modelId,
+      summaryJson: data.summaryJson.present
+          ? data.summaryJson.value
+          : this.summaryJson,
+      error: data.error.present ? data.error.value : this.error,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AudioTranscriptRow(')
+          ..write('fileName: $fileName, ')
+          ..write('status: $status, ')
+          ..write('text\$: ${text$}, ')
+          ..write('segmentsJson: $segmentsJson, ')
+          ..write('language: $language, ')
+          ..write('modelId: $modelId, ')
+          ..write('summaryJson: $summaryJson, ')
+          ..write('error: $error, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    fileName,
+    status,
+    text$,
+    segmentsJson,
+    language,
+    modelId,
+    summaryJson,
+    error,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AudioTranscriptRow &&
+          other.fileName == this.fileName &&
+          other.status == this.status &&
+          other.text$ == this.text$ &&
+          other.segmentsJson == this.segmentsJson &&
+          other.language == this.language &&
+          other.modelId == this.modelId &&
+          other.summaryJson == this.summaryJson &&
+          other.error == this.error &&
+          other.updatedAt == this.updatedAt);
+}
+
+class AudioTranscriptsCompanion extends UpdateCompanion<AudioTranscriptRow> {
+  final Value<String> fileName;
+  final Value<String> status;
+  final Value<String?> text$;
+  final Value<String?> segmentsJson;
+  final Value<String?> language;
+  final Value<String?> modelId;
+  final Value<String?> summaryJson;
+  final Value<String?> error;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const AudioTranscriptsCompanion({
+    this.fileName = const Value.absent(),
+    this.status = const Value.absent(),
+    this.text$ = const Value.absent(),
+    this.segmentsJson = const Value.absent(),
+    this.language = const Value.absent(),
+    this.modelId = const Value.absent(),
+    this.summaryJson = const Value.absent(),
+    this.error = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AudioTranscriptsCompanion.insert({
+    required String fileName,
+    required String status,
+    this.text$ = const Value.absent(),
+    this.segmentsJson = const Value.absent(),
+    this.language = const Value.absent(),
+    this.modelId = const Value.absent(),
+    this.summaryJson = const Value.absent(),
+    this.error = const Value.absent(),
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : fileName = Value(fileName),
+       status = Value(status),
+       updatedAt = Value(updatedAt);
+  static Insertable<AudioTranscriptRow> custom({
+    Expression<String>? fileName,
+    Expression<String>? status,
+    Expression<String>? text$,
+    Expression<String>? segmentsJson,
+    Expression<String>? language,
+    Expression<String>? modelId,
+    Expression<String>? summaryJson,
+    Expression<String>? error,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (fileName != null) 'file_name': fileName,
+      if (status != null) 'status': status,
+      if (text$ != null) 'text': text$,
+      if (segmentsJson != null) 'segments_json': segmentsJson,
+      if (language != null) 'language': language,
+      if (modelId != null) 'model_id': modelId,
+      if (summaryJson != null) 'summary_json': summaryJson,
+      if (error != null) 'error': error,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AudioTranscriptsCompanion copyWith({
+    Value<String>? fileName,
+    Value<String>? status,
+    Value<String?>? text$,
+    Value<String?>? segmentsJson,
+    Value<String?>? language,
+    Value<String?>? modelId,
+    Value<String?>? summaryJson,
+    Value<String?>? error,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return AudioTranscriptsCompanion(
+      fileName: fileName ?? this.fileName,
+      status: status ?? this.status,
+      text$: text$ ?? this.text$,
+      segmentsJson: segmentsJson ?? this.segmentsJson,
+      language: language ?? this.language,
+      modelId: modelId ?? this.modelId,
+      summaryJson: summaryJson ?? this.summaryJson,
+      error: error ?? this.error,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (fileName.present) {
+      map['file_name'] = Variable<String>(fileName.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (text$.present) {
+      map['text'] = Variable<String>(text$.value);
+    }
+    if (segmentsJson.present) {
+      map['segments_json'] = Variable<String>(segmentsJson.value);
+    }
+    if (language.present) {
+      map['language'] = Variable<String>(language.value);
+    }
+    if (modelId.present) {
+      map['model_id'] = Variable<String>(modelId.value);
+    }
+    if (summaryJson.present) {
+      map['summary_json'] = Variable<String>(summaryJson.value);
+    }
+    if (error.present) {
+      map['error'] = Variable<String>(error.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AudioTranscriptsCompanion(')
+          ..write('fileName: $fileName, ')
+          ..write('status: $status, ')
+          ..write('text\$: ${text$}, ')
+          ..write('segmentsJson: $segmentsJson, ')
+          ..write('language: $language, ')
+          ..write('modelId: $modelId, ')
+          ..write('summaryJson: $summaryJson, ')
+          ..write('error: $error, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class DiaryChunks extends Table with TableInfo<DiaryChunks, DiaryChunkRow> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -7631,6 +8536,12 @@ abstract class _$MoodiaryDatabase extends GeneratedDatabase {
   $MoodiaryDatabaseManager get managers => $MoodiaryDatabaseManager(this);
   late final Diaries diaries = Diaries(this);
   late final DiaryLinks diaryLinks = DiaryLinks(this);
+  late final AudioMeta audioMeta = AudioMeta(this);
+  late final AudioTranscripts audioTranscripts = AudioTranscripts(this);
+  late final Index idxAudioTranscriptsStatus = Index(
+    'idx_audio_transcripts_status',
+    'CREATE INDEX idx_audio_transcripts_status ON audio_transcripts (status)',
+  );
   late final DiaryChunks diaryChunks = DiaryChunks(this);
   late final Index idxDiaryChunksDiary = Index(
     'idx_diary_chunks_diary',
@@ -7811,6 +8722,9 @@ abstract class _$MoodiaryDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     diaries,
     diaryLinks,
+    audioMeta,
+    audioTranscripts,
+    idxAudioTranscriptsStatus,
     diaryChunks,
     idxDiaryChunksDiary,
     embedQueue,
@@ -8986,6 +9900,492 @@ typedef $DiaryLinksProcessedTableManager =
       (DiaryLinkRow, $DiaryLinksReferences),
       DiaryLinkRow,
       PrefetchHooks Function({bool srcId})
+    >;
+typedef $AudioMetaCreateCompanionBuilder = AudioMetaCompanion Function({
+  required String fileName,
+  Value<int?> durationMs,
+  Value<int?> sizeBytes,
+  required int updatedAt,
+  Value<int> rowid,
+});
+typedef $AudioMetaUpdateCompanionBuilder = AudioMetaCompanion Function({
+  Value<String> fileName,
+  Value<int?> durationMs,
+  Value<int?> sizeBytes,
+  Value<int> updatedAt,
+  Value<int> rowid,
+});
+
+class $AudioMetaFilterComposer extends Composer<_$MoodiaryDatabase, AudioMeta> {
+  $AudioMetaFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $AudioMetaOrderingComposer
+    extends Composer<_$MoodiaryDatabase, AudioMeta> {
+  $AudioMetaOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $AudioMetaAnnotationComposer
+    extends Composer<_$MoodiaryDatabase, AudioMeta> {
+  $AudioMetaAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get fileName =>
+      $composableBuilder(column: $table.fileName, builder: (column) => column);
+
+  GeneratedColumn<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sizeBytes =>
+      $composableBuilder(column: $table.sizeBytes, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $AudioMetaTableManager
+    extends
+        RootTableManager<
+          _$MoodiaryDatabase,
+          AudioMeta,
+          AudioMetaRow,
+          $AudioMetaFilterComposer,
+          $AudioMetaOrderingComposer,
+          $AudioMetaAnnotationComposer,
+          $AudioMetaCreateCompanionBuilder,
+          $AudioMetaUpdateCompanionBuilder,
+          (
+            AudioMetaRow,
+            BaseReferences<_$MoodiaryDatabase, AudioMeta, AudioMetaRow>,
+          ),
+          AudioMetaRow,
+          PrefetchHooks Function()
+        > {
+  $AudioMetaTableManager(_$MoodiaryDatabase db, AudioMeta table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $AudioMetaFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $AudioMetaOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $AudioMetaAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> fileName = const Value.absent(),
+                Value<int?> durationMs = const Value.absent(),
+                Value<int?> sizeBytes = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AudioMetaCompanion(
+                fileName: fileName,
+                durationMs: durationMs,
+                sizeBytes: sizeBytes,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String fileName,
+                Value<int?> durationMs = const Value.absent(),
+                Value<int?> sizeBytes = const Value.absent(),
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => AudioMetaCompanion.insert(
+                fileName: fileName,
+                durationMs: durationMs,
+                sizeBytes: sizeBytes,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<AudioMeta, AudioMetaRow>(table),
+                  BaseReferences<_$MoodiaryDatabase, AudioMeta, AudioMetaRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $AudioMetaProcessedTableManager =
+    ProcessedTableManager<
+      _$MoodiaryDatabase,
+      AudioMeta,
+      AudioMetaRow,
+      $AudioMetaFilterComposer,
+      $AudioMetaOrderingComposer,
+      $AudioMetaAnnotationComposer,
+      $AudioMetaCreateCompanionBuilder,
+      $AudioMetaUpdateCompanionBuilder,
+      (
+        AudioMetaRow,
+        BaseReferences<_$MoodiaryDatabase, AudioMeta, AudioMetaRow>,
+      ),
+      AudioMetaRow,
+      PrefetchHooks Function()
+    >;
+typedef $AudioTranscriptsCreateCompanionBuilder =
+    AudioTranscriptsCompanion Function({
+      required String fileName,
+      required String status,
+      Value<String?> text$,
+      Value<String?> segmentsJson,
+      Value<String?> language,
+      Value<String?> modelId,
+      Value<String?> summaryJson,
+      Value<String?> error,
+      required int updatedAt,
+      Value<int> rowid,
+    });
+typedef $AudioTranscriptsUpdateCompanionBuilder =
+    AudioTranscriptsCompanion Function({
+      Value<String> fileName,
+      Value<String> status,
+      Value<String?> text$,
+      Value<String?> segmentsJson,
+      Value<String?> language,
+      Value<String?> modelId,
+      Value<String?> summaryJson,
+      Value<String?> error,
+      Value<int> updatedAt,
+      Value<int> rowid,
+    });
+
+class $AudioTranscriptsFilterComposer
+    extends Composer<_$MoodiaryDatabase, AudioTranscripts> {
+  $AudioTranscriptsFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get text$ => $composableBuilder(
+    column: $table.text$,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get segmentsJson => $composableBuilder(
+    column: $table.segmentsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get language => $composableBuilder(
+    column: $table.language,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get modelId => $composableBuilder(
+    column: $table.modelId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get summaryJson => $composableBuilder(
+    column: $table.summaryJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get error => $composableBuilder(
+    column: $table.error,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $AudioTranscriptsOrderingComposer
+    extends Composer<_$MoodiaryDatabase, AudioTranscripts> {
+  $AudioTranscriptsOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get text$ => $composableBuilder(
+    column: $table.text$,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get segmentsJson => $composableBuilder(
+    column: $table.segmentsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get language => $composableBuilder(
+    column: $table.language,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get modelId => $composableBuilder(
+    column: $table.modelId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get summaryJson => $composableBuilder(
+    column: $table.summaryJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get error => $composableBuilder(
+    column: $table.error,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $AudioTranscriptsAnnotationComposer
+    extends Composer<_$MoodiaryDatabase, AudioTranscripts> {
+  $AudioTranscriptsAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get fileName =>
+      $composableBuilder(column: $table.fileName, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get text$ =>
+      $composableBuilder(column: $table.text$, builder: (column) => column);
+
+  GeneratedColumn<String> get segmentsJson => $composableBuilder(
+    column: $table.segmentsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get language =>
+      $composableBuilder(column: $table.language, builder: (column) => column);
+
+  GeneratedColumn<String> get modelId =>
+      $composableBuilder(column: $table.modelId, builder: (column) => column);
+
+  GeneratedColumn<String> get summaryJson => $composableBuilder(
+    column: $table.summaryJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get error =>
+      $composableBuilder(column: $table.error, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $AudioTranscriptsTableManager
+    extends
+        RootTableManager<
+          _$MoodiaryDatabase,
+          AudioTranscripts,
+          AudioTranscriptRow,
+          $AudioTranscriptsFilterComposer,
+          $AudioTranscriptsOrderingComposer,
+          $AudioTranscriptsAnnotationComposer,
+          $AudioTranscriptsCreateCompanionBuilder,
+          $AudioTranscriptsUpdateCompanionBuilder,
+          (
+            AudioTranscriptRow,
+            BaseReferences<
+              _$MoodiaryDatabase,
+              AudioTranscripts,
+              AudioTranscriptRow
+            >,
+          ),
+          AudioTranscriptRow,
+          PrefetchHooks Function()
+        > {
+  $AudioTranscriptsTableManager(_$MoodiaryDatabase db, AudioTranscripts table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $AudioTranscriptsFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $AudioTranscriptsOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $AudioTranscriptsAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> fileName = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> text$ = const Value.absent(),
+                Value<String?> segmentsJson = const Value.absent(),
+                Value<String?> language = const Value.absent(),
+                Value<String?> modelId = const Value.absent(),
+                Value<String?> summaryJson = const Value.absent(),
+                Value<String?> error = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AudioTranscriptsCompanion(
+                fileName: fileName,
+                status: status,
+                text$: text$,
+                segmentsJson: segmentsJson,
+                language: language,
+                modelId: modelId,
+                summaryJson: summaryJson,
+                error: error,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String fileName,
+                required String status,
+                Value<String?> text$ = const Value.absent(),
+                Value<String?> segmentsJson = const Value.absent(),
+                Value<String?> language = const Value.absent(),
+                Value<String?> modelId = const Value.absent(),
+                Value<String?> summaryJson = const Value.absent(),
+                Value<String?> error = const Value.absent(),
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => AudioTranscriptsCompanion.insert(
+                fileName: fileName,
+                status: status,
+                text$: text$,
+                segmentsJson: segmentsJson,
+                language: language,
+                modelId: modelId,
+                summaryJson: summaryJson,
+                error: error,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<AudioTranscripts, AudioTranscriptRow>(table),
+                  BaseReferences<
+                    _$MoodiaryDatabase,
+                    AudioTranscripts,
+                    AudioTranscriptRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $AudioTranscriptsProcessedTableManager =
+    ProcessedTableManager<
+      _$MoodiaryDatabase,
+      AudioTranscripts,
+      AudioTranscriptRow,
+      $AudioTranscriptsFilterComposer,
+      $AudioTranscriptsOrderingComposer,
+      $AudioTranscriptsAnnotationComposer,
+      $AudioTranscriptsCreateCompanionBuilder,
+      $AudioTranscriptsUpdateCompanionBuilder,
+      (
+        AudioTranscriptRow,
+        BaseReferences<
+          _$MoodiaryDatabase,
+          AudioTranscripts,
+          AudioTranscriptRow
+        >,
+      ),
+      AudioTranscriptRow,
+      PrefetchHooks Function()
     >;
 typedef $DiaryChunksCreateCompanionBuilder = DiaryChunksCompanion Function({
   Value<int> rid,
@@ -13247,6 +14647,10 @@ class $MoodiaryDatabaseManager {
   $DiariesTableManager get diaries => $DiariesTableManager(_db, _db.diaries);
   $DiaryLinksTableManager get diaryLinks =>
       $DiaryLinksTableManager(_db, _db.diaryLinks);
+  $AudioMetaTableManager get audioMeta =>
+      $AudioMetaTableManager(_db, _db.audioMeta);
+  $AudioTranscriptsTableManager get audioTranscripts =>
+      $AudioTranscriptsTableManager(_db, _db.audioTranscripts);
   $DiaryChunksTableManager get diaryChunks =>
       $DiaryChunksTableManager(_db, _db.diaryChunks);
   $EmbedQueueTableManager get embedQueue =>

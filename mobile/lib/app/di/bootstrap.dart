@@ -84,6 +84,7 @@ void runStartupMaintenance(Ref ref) {
     if (!ref.mounted) return;
     unawaited(purgeExpiredTombstones(ref.read(tombstoneRepositoryProvider)));
     unawaited(ref.read(syncOperationGuardProvider).tryRun(purgeSyncMediaTemp));
+    unawaited(ref.read(audioRepositoryProvider).backfillMissingMeta());
     unawaited(ref.read(embedIndexServiceProvider).drain());
     // 预热知识图谱缓存：首次进图谱页也直接显示
     ref.read(diaryGraphProvider.future).ignore();

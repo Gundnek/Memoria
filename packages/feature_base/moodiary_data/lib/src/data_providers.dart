@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'audio_repository.dart';
 import 'backup_archive.dart';
 import 'category_repository.dart';
 import 'database_provider.dart';
@@ -14,6 +15,10 @@ import 'tag_repository.dart';
 import 'tombstone_repository.dart';
 
 part 'data_providers.g.dart';
+
+@Riverpod(keepAlive: true)
+AudioRepository audioRepository(Ref ref) =>
+    AudioRepository(ref.watch(moodiaryDatabaseProvider));
 
 @Riverpod(keepAlive: true)
 DiaryRepository diaryRepository(Ref ref) {

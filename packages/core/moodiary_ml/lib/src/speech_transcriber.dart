@@ -38,6 +38,36 @@ typedef SpeechDecodedAudio = ({Uint8List? pcm, bool truncated});
 
 typedef SpeechAudioDecoder = Future<SpeechDecodedAudio> Function(String path);
 
+/// Persisted, local-only transcript cache entry keyed by audio file.
+class SpeechTranscriptCache {
+  const SpeechTranscriptCache({required this.text, this.language = ''});
+
+  final String text;
+  final String language;
+}
+
+/// Local derivation storage for transcripts. Implemented outside the core
+/// package (drift tables in moodiary_data) so `moodiary_ml` stays storage-free.
+abstract interface class SpeechTranscriptStore {
+  Future<SpeechTranscriptCache?> readReady({
+    required String audioPath,
+    required String modelId,
+  });
+
+  Future<void> writeReady({
+    required String audioPath,
+    required String modelId,
+    required String text,
+    required String language,
+  });
+
+  Future<void> writeFailed({
+    required String audioPath,
+    required String modelId,
+    required String error,
+  });
+}
+
 /// Transcribes one audio file on-device: decode to 16 kHz mono PCM, run the
 /// configured speech backend, and cache by path + file stat.
 class SpeechTranscriber {
@@ -45,8 +75,10 @@ class SpeechTranscriber {
     this._models,
     this._backend, {
     required SpeechAudioDecoder decodeAudio,
+    SpeechTranscriptStore? store,
     int maxChars = defaultMaxChars,
   }) : _decodeAudio = decodeAudio,
+       _store = store,
        _maxChars = maxChars {
     _models.revision.addListener(_onModelRevision);
   }
@@ -57,6 +89,7 @@ class SpeechTranscriber {
   final SpeechModelManager _models;
   final SpeechBackend _backend;
   final SpeechAudioDecoder _decodeAudio;
+  final SpeechTranscriptStore? _store;
   final int _maxChars;
 
   final LinkedHashMap<String, _CachedTranscript> _cache = LinkedHashMap();
@@ -106,6 +139,21 @@ class SpeechTranscriber {
         cached.maxChars == maxChars) {
       return cached.result;
     }
+    if (!force) {
+      final stored = await _readStored(path, spec.id);
+      if (stored != null) {
+        final clipped = stored.text.length > maxChars
+            ? _clipText(stored.text, maxChars)
+            : stored.text;
+        final result = SpeechTranscriptionResult.transcribed(
+          clipped,
+          language: stored.language,
+          truncated: stored.text.length > maxChars,
+        );
+        _remember(path, stat.modified, stat.size, maxChars, result);
+        return result;
+      }
+    }
     try {
       final totalWatch = Stopwatch()..start();
       final decoded = await _decodeAudio(path);
@@ -115,6 +163,7 @@ class SpeechTranscriber {
           'speech decode failed (type ${_fileType(path)},'
           ' decode ${totalWatch.elapsedMilliseconds}ms): empty audio',
         );
+        await _writeFailed(path, spec.id, 'empty audio');
         return const SpeechTranscriptionResult.failed(
           SpeechFailure.audioUnreadable,
           'the recording could not be decoded or contains no audio',
@@ -126,6 +175,7 @@ class SpeechTranscriber {
           'speech decode failed (type ${_fileType(path)},'
           ' decode ${totalWatch.elapsedMilliseconds}ms): no samples',
         );
+        await _writeFailed(path, spec.id, 'no audio samples');
         return const SpeechTranscriptionResult.failed(
           SpeechFailure.audioUnreadable,
           'the recording could not be decoded or contains no audio',
@@ -149,6 +199,7 @@ class SpeechTranscriber {
         ' decode ${decodeMs}ms, total ${totalWatch.elapsedMilliseconds}ms,'
         ' ${result.text.length} chars, truncated=${result.truncated})',
       );
+      await _writeReady(path, spec.id, text, transcript.language);
       _remember(path, stat.modified, stat.size, maxChars, result);
       return result;
     } catch (e, s) {
@@ -157,10 +208,55 @@ class SpeechTranscriber {
         error: e,
         stackTrace: s,
       );
+      await _writeFailed(path, spec.id, 'engine failed');
       return SpeechTranscriptionResult.failed(
         SpeechFailure.engineFailed,
         'on-device speech-to-text failed',
       );
+    }
+  }
+
+  Future<SpeechTranscriptCache?> _readStored(
+    String path,
+    String modelId,
+  ) async {
+    final store = _store;
+    if (store == null) return null;
+    try {
+      return await store.readReady(audioPath: path, modelId: modelId);
+    } catch (e, s) {
+      logger.e('speech transcript cache read failed', error: e, stackTrace: s);
+      return null;
+    }
+  }
+
+  Future<void> _writeReady(
+    String path,
+    String modelId,
+    String text,
+    String language,
+  ) async {
+    final store = _store;
+    if (store == null) return;
+    try {
+      await store.writeReady(
+        audioPath: path,
+        modelId: modelId,
+        text: text,
+        language: language,
+      );
+    } catch (e, s) {
+      logger.e('speech transcript cache write failed', error: e, stackTrace: s);
+    }
+  }
+
+  Future<void> _writeFailed(String path, String modelId, String error) async {
+    final store = _store;
+    if (store == null) return;
+    try {
+      await store.writeFailed(audioPath: path, modelId: modelId, error: error);
+    } catch (e, s) {
+      logger.e('speech transcript cache write failed', error: e, stackTrace: s);
     }
   }
 

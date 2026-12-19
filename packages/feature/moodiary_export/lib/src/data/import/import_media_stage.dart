@@ -16,9 +16,14 @@ abstract interface class ImportMediaStore {
 }
 
 class AppImportMediaStore implements ImportMediaStore {
-  const AppImportMediaStore(this.decoder);
+  const AppImportMediaStore(this.decoder, {this.onAudioSaved});
 
   final IHeifDecoder decoder;
+
+  /// Called after an imported audio file is available locally, so callers can
+  /// record its metadata row without coupling the importer to the database.
+  final Future<void> Function(String fileName, Duration? duration)?
+  onAudioSaved;
 
   @override
   Future<String?> save(String path, ImportMediaKind kind) async {
@@ -57,6 +62,7 @@ class AppImportMediaStore implements ImportMediaStore {
             ? name
             : null;
       case .audio:
+        await onAudioSaved?.call(name, null);
         return name;
     }
   }
@@ -105,6 +111,7 @@ class AppImportMediaStore implements ImportMediaStore {
         await AppFiles.deleteFile(target);
         return null;
       }
+      await onAudioSaved?.call(name, duration);
       return name;
     } catch (e, st) {
       logger.e('导入音频失败：$path', error: e, stackTrace: st);

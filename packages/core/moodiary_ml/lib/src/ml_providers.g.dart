@@ -236,7 +236,55 @@ final class SpeechBackendProvider
   }
 }
 
-String _$speechBackendHash() => r'7913f3c101695b07cb70f2e828ccafd5778abe2f';
+String _$speechBackendHash() => r'ff1e54a8e8202d00bbf8da69415eee34268be38a';
+
+@ProviderFor(speechTranscriptStore)
+final speechTranscriptStoreProvider = SpeechTranscriptStoreProvider._();
+
+final class SpeechTranscriptStoreProvider
+    extends
+        $FunctionalProvider<
+          SpeechTranscriptStore?,
+          SpeechTranscriptStore?,
+          SpeechTranscriptStore?
+        >
+    with $Provider<SpeechTranscriptStore?> {
+  SpeechTranscriptStoreProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'speechTranscriptStoreProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$speechTranscriptStoreHash();
+
+  @$internal
+  @override
+  $ProviderElement<SpeechTranscriptStore?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  SpeechTranscriptStore? create(Ref ref) {
+    return speechTranscriptStore(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SpeechTranscriptStore? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SpeechTranscriptStore?>(value),
+    );
+  }
+}
+
+String _$speechTranscriptStoreHash() =>
+    r'a32cf78761f03c03015cc427335f81d46d305a7e';
 
 @ProviderFor(speechTranscriber)
 final speechTranscriberProvider = SpeechTranscriberProvider._();
@@ -283,4 +331,4 @@ final class SpeechTranscriberProvider
   }
 }
 
-String _$speechTranscriberHash() => r'6aaee4ffd11544a9edf04d44bdb9eb7efe98a4a3';
+String _$speechTranscriberHash() => r'd6df227b2172ffdf62b4edec1c167f88e8ad27ee';

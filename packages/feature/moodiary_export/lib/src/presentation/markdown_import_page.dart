@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_data/moodiary_data.dart';
@@ -251,7 +253,22 @@ class _MarkdownImportPageState extends ConsumerState<MarkdownImportPage> {
         categories: ref.read(categoryRepositoryProvider),
         places: ref.read(placeRepositoryProvider),
         tags: ref.read(tagRepositoryProvider),
-        media: AppImportMediaStore(ref.read(heifDecoderProvider)),
+        media: AppImportMediaStore(
+          ref.read(heifDecoderProvider),
+          onAudioSaved: (name, duration) async {
+            try {
+              final size = await File(AppFiles.getRealPath('audio', name))
+                  .length();
+              await ref
+                  .read(audioRepositoryProvider)
+                  .rememberMeta(
+                    fileName: name,
+                    duration: duration,
+                    sizeBytes: size,
+                  );
+            } catch (_) {}
+          },
+        ),
       );
       final report = await importer.run(
         source,

@@ -4,6 +4,7 @@ import 'package:moodiary_export/moodiary_export.dart';
 import 'package:moodiary_files/moodiary_files.dart';
 import 'package:moodiary_http/moodiary_http.dart';
 import 'package:moodiary_migration/moodiary_migration.dart';
+import 'package:moodiary_ml/moodiary_ml.dart';
 import 'package:moodiary_mobile/app/media/mobile_heif_decoder.dart';
 import 'package:moodiary_mobile/app/media/video_ambient_port_impl.dart';
 import 'package:moodiary_mobile/app/media/video_player_port_impl.dart';
@@ -35,4 +36,7 @@ List<Override> buildMobilePortOverrides() => [
     ),
   ),
   diaryShareHandlerProvider.overrideWithValue(showDiaryShareSheet),
+  speechTranscriptStoreProvider.overrideWith(
+    (ref) => AudioTranscriptStore(ref.watch(audioRepositoryProvider)),
+  ),
 ];

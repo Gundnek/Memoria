@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -116,6 +117,7 @@ class _BackupSection extends ConsumerWidget {
     toast.loading(message: l10n.export.restoring);
     try {
       final result = await ref.read(backupArchiveProvider).import(file.path);
+      unawaited(ref.read(audioRepositoryProvider).backfillMissingMeta());
       await toast.dismiss();
       final base = l10n.export.restoreSummary(
         diary: result.diaryCount,

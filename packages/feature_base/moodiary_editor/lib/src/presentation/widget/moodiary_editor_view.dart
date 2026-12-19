@@ -225,6 +225,18 @@ class _MoodiaryEditorViewState extends ConsumerState<MoodiaryEditorView> {
     if (name != null) await _controller.exec(.insertVideo, {'name': name});
   }
 
+  Future<void> _rememberAudioMeta(String name, {Duration? duration}) async {
+    try {
+      final file = File(AppFiles.getRealPath('audio', name));
+      final size = await file.length();
+      await ref
+          .read(audioRepositoryProvider)
+          .rememberMeta(fileName: name, duration: duration, sizeBytes: size);
+    } catch (e, s) {
+      logger.e('remember audio meta failed for $name', error: e, stackTrace: s);
+    }
+  }
+
   Future<void> _pickAudioFile() async {
     String? name;
     try {
@@ -246,6 +258,7 @@ class _MoodiaryEditorViewState extends ConsumerState<MoodiaryEditorView> {
         'name': name,
         'displayName': title,
       });
+      await _rememberAudioMeta(name, duration: duration);
     } catch (_) {
       if (name != null) {
         await AppFiles.deleteFile(AppFiles.getRealPath('audio', name));
@@ -266,6 +279,7 @@ class _MoodiaryEditorViewState extends ConsumerState<MoodiaryEditorView> {
       'name': result.fileName,
       'displayName': result.name,
     });
+    await _rememberAudioMeta(result.fileName, duration: result.duration);
   }
 
   Future<void> _transcribeAudio(String src) async {

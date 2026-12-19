@@ -9,6 +9,48 @@ part of 'data_providers.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 
+@ProviderFor(audioRepository)
+final audioRepositoryProvider = AudioRepositoryProvider._();
+
+final class AudioRepositoryProvider
+    extends
+        $FunctionalProvider<AudioRepository, AudioRepository, AudioRepository>
+    with $Provider<AudioRepository> {
+  AudioRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'audioRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$audioRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<AudioRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  AudioRepository create(Ref ref) {
+    return audioRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AudioRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AudioRepository>(value),
+    );
+  }
+}
+
+String _$audioRepositoryHash() => r'60c76c9776d964a5c022799dfe73ae5df005907d';
+
 @ProviderFor(diaryRepository)
 final diaryRepositoryProvider = DiaryRepositoryProvider._();
 

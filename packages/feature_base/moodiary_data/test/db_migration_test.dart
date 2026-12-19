@@ -17,6 +17,7 @@ import 'drift/moodiary/generated/schema_v1.dart' as v1;
 import 'drift/moodiary/generated/schema_v2.dart' as v2;
 import 'drift/moodiary/generated/schema_v3.dart' as v3;
 import 'drift/moodiary/generated/schema_v4.dart' as v4;
+import 'drift/moodiary/generated/schema_v5.dart' as v5;
 
 String marked(String word) => '$searchHitStart$word$searchHitEnd';
 
@@ -65,15 +66,61 @@ void main() {
     placeName: Value(placeName),
   );
 
-  test('新库直接建到 v5，且与 v5 快照一致', () async {
+  test('新库直接建到 v6，且与 v6 快照一致', () async {
     final db = MoodiaryDatabase.forTesting(
       NativeDatabase.memory(
         setup: (raw) => raw.execute('PRAGMA foreign_keys = ON'),
       ),
     );
-    await verifier.migrateAndValidate(db, 5);
-    expect(await userVersion(db), 5);
+    await verifier.migrateAndValidate(db, 6);
+    expect(await userVersion(db), 6);
     await expectCategoryLastModifiedIndex(db);
+    await db.close();
+  });
+
+  test('v5 → v6：新增音频派生表，旧数据保留', () async {
+    final schema = await verifier.schemaAt(5);
+    final old = v5.DatabaseAtV5(schema.newConnection());
+    await old
+        .into(old.memories)
+        .insert(
+          v5.MemoriesCompanion.insert(
+            id: 'm1',
+            category: 'c',
+            content: 'keep',
+            createdAt: 0,
+            updatedAt: 0,
+          ),
+        );
+    final db = MoodiaryDatabase.forTesting(schema.newConnection());
+    await verifier.migrateAndValidate(db, 6);
+    final kept = await db
+        .customSelect("SELECT content FROM memories WHERE id = 'm1'")
+        .getSingle();
+    expect(kept.read<String>('content'), 'keep');
+    await db
+        .into(db.audioTranscripts)
+        .insert(
+          AudioTranscriptsCompanion.insert(
+            fileName: 'audio-1.m4a',
+            status: 'ready',
+            updatedAt: 0,
+            text$: const Value('hello'),
+          ),
+        );
+    final row = await db
+        .customSelect(
+          "SELECT text, status FROM audio_transcripts WHERE file_name = 'audio-1.m4a'",
+        )
+        .getSingle();
+    expect(row.read<String>('text'), 'hello');
+    expect(row.read<String>('status'), 'ready');
+    final index = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_audio_transcripts_status'",
+        )
+        .get();
+    expect(index, hasLength(1));
     await db.close();
   });
 
@@ -92,7 +139,7 @@ void main() {
           ),
         );
     final db = MoodiaryDatabase.forTesting(schema.newConnection());
-    await verifier.migrateAndValidate(db, 5);
+    await verifier.migrateAndValidate(db, 6);
     final row = await db
         .customSelect(
           "SELECT attached_diary_ids FROM chat_sessions WHERE id = 's1'",
@@ -154,7 +201,7 @@ void main() {
     await old.close();
 
     final db = MoodiaryDatabase.forTesting(schema.newConnection());
-    await verifier.migrateAndValidate(db, 5);
+    await verifier.migrateAndValidate(db, 6);
     final message = await db
         .customSelect("SELECT provider_id FROM chat_messages WHERE id = 'm1'")
         .getSingle();
@@ -189,7 +236,7 @@ void main() {
     await old.close();
 
     final db = MoodiaryDatabase.forTesting(schema.newConnection());
-    await verifier.migrateAndValidate(db, 5);
+    await verifier.migrateAndValidate(db, 6);
     final places = await PlaceRepository(
       db,
       DiaryRepository(db),
@@ -233,7 +280,7 @@ void main() {
     await old.close();
 
     final db = MoodiaryDatabase.forTesting(schema.newConnection());
-    await verifier.migrateAndValidate(db, 5);
+    await verifier.migrateAndValidate(db, 6);
     final hit = (await DiaryRepository(db).searchDiaries(query: '苹果')).single;
     expect(hit.diary.id, 'd1', reason: "'rebuild' 从 diaries 重灌了整个索引");
     expect(hit.excerpt, contains(marked('苹果')));
@@ -311,7 +358,7 @@ void main() {
     await old.close();
 
     final db = MoodiaryDatabase.forTesting(schema.newConnection());
-    await verifier.migrateAndValidate(db, 5);
+    await verifier.migrateAndValidate(db, 6);
     final row = await db
         .customSelect(
           "SELECT content, last_modified FROM diaries WHERE id = 'd1'",
@@ -395,7 +442,7 @@ void main() {
           );
       await old.close();
       final db = MoodiaryDatabase.forTesting(schema.newConnection());
-      await verifier.migrateAndValidate(db, 5);
+      await verifier.migrateAndValidate(db, 6);
       final columns = await db.customSelect('PRAGMA table_info(diaries)').get();
       expect(
         columns.map((r) => r.read<String>('name')),
@@ -532,7 +579,7 @@ void main() {
       await old.close();
       final db = MoodiaryDatabase.forTesting(schema.newConnection());
       addTearDown(db.close);
-      await verifier.migrateAndValidate(db, 5);
+      await verifier.migrateAndValidate(db, 6);
       final migrated = {
         for (final row in await db.select(db.diaries).get()) row.id: row,
       };
@@ -647,7 +694,7 @@ void main() {
     await old.close();
     final db = MoodiaryDatabase.forTesting(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 5);
+    await verifier.migrateAndValidate(db, 6);
     expect(
       await TagRepository(db).getAllTags(),
       unorderedEquals([Tag.legacy('Voyager'), Tag.legacy('two words')]),

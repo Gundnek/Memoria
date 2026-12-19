@@ -1,5 +1,6 @@
 library;
 
+export 'src/audio_repository.dart';
 export 'src/backup_archive.dart';
 export 'src/category_controller.dart';
 export 'src/category_repository.dart';

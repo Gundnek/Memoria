@@ -1,0 +1,23 @@
+-- 音频域派生表（录音元数据与转写缓存）。全部为可重建数据，不进备份/同步；
+-- 物理文件名为主键，重命名显示名不影响。全库约定见 database.dart 类注释。
+
+CREATE TABLE audio_meta (
+  file_name   TEXT NOT NULL PRIMARY KEY,
+  duration_ms INTEGER,
+  size_bytes  INTEGER,
+  updated_at  INTEGER NOT NULL
+) AS AudioMetaRow;
+
+CREATE TABLE audio_transcripts (
+  file_name     TEXT NOT NULL PRIMARY KEY,
+  status        TEXT NOT NULL,
+  text          TEXT,
+  segments_json TEXT,
+  language      TEXT,
+  model_id      TEXT,
+  summary_json  TEXT,
+  error         TEXT,
+  updated_at    INTEGER NOT NULL
+) AS AudioTranscriptRow;
+
+CREATE INDEX idx_audio_transcripts_status ON audio_transcripts (status);

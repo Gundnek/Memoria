@@ -12,7 +12,7 @@
 |---|---|
 | [产品调研-2026-12-16.md](产品调研-2026-12-16.md) | 同类产品/服务与开源仓库调研：AI 日记、随身采集硬件（含 Looki L1、OPPO 心力球）、智能眼镜、屏幕记忆、国内语音笔记；含价格、规模、隐私做法、空白位与对本项目的建议。 |
 | [开源仓库调研-2026-12-16.md](开源仓库调研-2026-12-16.md) | 相关开源仓库逐项调研（链接、星数、许可证、技术栈、最近推送）：桌面记忆/时间线、时序记忆层、端侧语音、相册与端侧视觉、笔记/日记、本地模型与向量检索；含选型三档清单、AGPL-3.0 许可兼容速查与模型权重风险。 |
-| [录音与音频扩展方案.md](录音与音频扩展方案.md) | **当前 2.0（2026-12-19 修订版）**：已落地 AI 读音频现状基线、端侧 SenseVoice + 原生解码架构；**§3.0 修订后范围**只保留 A 常驻转写 worker、B `audio_meta`/`audio_transcripts` 两表（schema v6）、C 最小转写面板（编辑器+详情页）、D 模型下载取消/重试、E 低风险收尾；原 P0–P3 其余项（语义索引、VAD/队列、自动转写、摘要、MCP、附件库整理）暂缓或不做；1.0 原文归档于 [录音与音频扩展方案-v1.0.md](录音与音频扩展方案-v1.0.md)。 |
+| [录音与音频扩展方案.md](录音与音频扩展方案.md) | **当前 2.0（2026-12-19 修订版）**：§3.0 收敛后的 A 常驻转写 worker、B `audio_meta`/`audio_transcripts` 两表（schema v6）、C 最小转写面板（编辑器+详情页）、D 模型下载取消/重试、E 低风险收尾 **已全部落地**（实施记录 #60–#64）；原 P0–P3 其余项（语义索引、VAD/队列、自动转写、摘要、MCP、附件库整理）暂缓或不做；1.0 原文归档于 [录音与音频扩展方案-v1.0.md](录音与音频扩展方案-v1.0.md)。 |
 | [录音与音频扩展方案-v1.0.md](录音与音频扩展方案-v1.0.md) | 旧版方案归档（2026-12-16）：初始选型、四阶段计划与待确认项。 |
 | [AI读日记媒体实现记录.md](AI读日记媒体实现记录.md) | 助手读取日记媒体（图片 + 音频）的落地记录：数据流、模块改动、SenseVoice 端侧转写接入、两套 onnxruntime 共存修复、构建与真机验证、未完成项。 |
 | [AI后台生成方案.md](AI后台生成方案.md) | **已落地（2026-12-17）**：AI 对话后台生成与多会话并行：需求与验收、页面/控制器/注册表所有权拆分、工具审批后台挂起与回页放行、Android 前台服务/iOS 宽限期平台边界、分阶段提交计划与风险；阶段 0–7 已实施，逐条记录见实施记录第 50 条。 |
@@ -38,7 +38,7 @@
 | `tool/layer_baseline.txt` | 分层依赖基线 | `tool/check_layers.dart` 中硬编码路径 |
 | `packages/foundation/mui/assets/fonts/Dosis-OFL.txt` | 字体许可证 | 必须与字体文件同目录 |
 | `packages/foundation/flutter_tiptap/third_party.json` | 第三方来源与许可清单 | 构建与许可核查 |
-| `packages/feature_base/moodiary_data/drift_schemas/moodiary/*.json` | 数据库 schema 快照（v1–v5） | drift 迁移代码生成，不可手改 |
+| `packages/feature_base/moodiary_data/drift_schemas/moodiary/*.json` | 数据库 schema 快照（v1–v6） | drift 迁移代码生成，不可手改 |
 | `i18n/**/*.json`、`packages/foundation/mui/lib/src/i18n/*.json` | 翻译资源 | slang 代码生成 |
 | `mobile/fastlane/metadata/**/*.txt` | 应用商店发布元数据 | fastlane 发布流程 |
 | `.github/ISSUE_TEMPLATE/*.md` | GitHub issue 模板（4 个） | GitHub 只识别该路径 |

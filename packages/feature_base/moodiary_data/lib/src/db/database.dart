@@ -24,6 +24,7 @@ part 'database.g.dart';
     'sync_tables.drift',
     'assistant_tables.drift',
     'rag_tables.drift',
+    'audio_tables.drift',
     'diary.drift',
   },
 )
@@ -81,7 +82,7 @@ class MoodiaryDatabase extends _$MoodiaryDatabase {
   }
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -250,6 +251,11 @@ ON CONFLICT(id) DO UPDATE SET deleted = 1, last_modified = excluded.last_modifie
                 schema.chatSessions,
                 schema.chatSessions.attachedDiaryIds,
               );
+            },
+            from5To6: (m, schema) async {
+              await m.createTable(schema.audioMeta);
+              await m.createTable(schema.audioTranscripts);
+              await m.create(schema.idxAudioTranscriptsStatus);
             },
           ),
         ),

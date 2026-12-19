@@ -10,6 +10,7 @@ import 'package:moodiary_files/moodiary_files.dart';
 import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_storage/moodiary_storage.dart';
 
+import 'audio_repository.dart';
 import 'db/database.dart';
 import 'db/db_codec.dart';
 import 'diary_content.dart';
@@ -489,7 +490,7 @@ class DiaryRepository {
     return true;
   }
 
-  static Future<void> _cleanLocalMedia(Diary diary) async {
+  Future<void> _cleanLocalMedia(Diary diary) async {
     for (final name in diary.imageName) {
       try {
         await AppFiles.deleteImage(name);
@@ -512,6 +513,11 @@ class DiaryRepository {
     for (final name in diary.fileName) {
       try {
         await AppFiles.deleteFile(AppFiles.getRealPath('file', name));
+      } catch (_) {}
+    }
+    if (diary.audioName.isNotEmpty) {
+      try {
+        await AudioRepository(_db).deleteFiles(diary.audioName);
       } catch (_) {}
     }
   }
