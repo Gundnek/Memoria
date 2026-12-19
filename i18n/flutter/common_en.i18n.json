@@ -51,5 +51,7 @@
   "moodOkay": "Okay",
   "moodGood": "Good",
   "moodGreat": "Great",
-  "moodUnset": "Not recorded"
+  "moodUnset": "Not recorded",
+  "copy": "Copy",
+  "retranscribe": "Transcribe again"
 }

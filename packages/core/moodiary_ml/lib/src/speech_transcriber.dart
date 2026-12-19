@@ -65,9 +65,10 @@ class SpeechTranscriber {
   Future<SpeechTranscriptionResult> transcribeFile(
     String path, {
     int? maxChars,
+    bool force = false,
   }) {
     final task = _chain.then(
-      (_) => _transcribe(path, maxChars: maxChars ?? _maxChars),
+      (_) => _transcribe(path, maxChars: maxChars ?? _maxChars, force: force),
     );
     _chain = task.then<void>((_) {}, onError: (_) {});
     return task;
@@ -76,6 +77,7 @@ class SpeechTranscriber {
   Future<SpeechTranscriptionResult> _transcribe(
     String path, {
     required int maxChars,
+    required bool force,
   }) async {
     final spec = _models.spec;
     if (!_models.isDownloaded(spec)) {
@@ -97,7 +99,8 @@ class SpeechTranscriber {
       );
     }
     final cached = _cache[path];
-    if (cached != null &&
+    if (!force &&
+        cached != null &&
         cached.modified == stat.modified &&
         cached.size == stat.size &&
         cached.maxChars == maxChars) {

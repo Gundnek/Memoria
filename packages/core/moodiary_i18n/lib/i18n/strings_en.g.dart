@@ -658,6 +658,8 @@ class _Translations$common$en extends Translations$common$zh {
 	@override String get moodGood => 'Good';
 	@override String get moodGreat => 'Great';
 	@override String get moodUnset => 'Not recorded';
+	@override String get copy => 'Copy';
+	@override String get retranscribe => 'Transcribe again';
 }
 
 // Path: diary
@@ -1954,6 +1956,7 @@ class _Translations$editor$toolbar$en extends Translations$editor$toolbar$zh {
 	@override String get transcribeFailed => 'Couldn\'t transcribe audio';
 	@override String get transcribeModelMissing => 'Download the speech-to-text model in Settings → AI → Speech transcription first';
 	@override String get transcribeEmpty => 'No speech was recognized';
+	@override String get viewTranscript => 'View transcript';
 }
 
 // Path: editor.content

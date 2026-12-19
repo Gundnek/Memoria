@@ -171,7 +171,8 @@
     "transcribing": "Transcribing…",
     "transcribeFailed": "Couldn't transcribe audio",
     "transcribeModelMissing": "Download the speech-to-text model in Settings → AI → Speech transcription first",
-    "transcribeEmpty": "No speech was recognized"
+    "transcribeEmpty": "No speech was recognized",
+    "viewTranscript": "View transcript"
   },
   "content": {
     "audioProgress": "Audio progress",

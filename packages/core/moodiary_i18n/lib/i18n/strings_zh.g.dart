@@ -1824,6 +1824,12 @@ class Translations$common$zh {
 
 	/// zh: '未记录'
 	String get moodUnset => '未记录';
+
+	/// zh: '复制'
+	String get copy => '复制';
+
+	/// zh: '重新转写'
+	String get retranscribe => '重新转写';
 }
 
 // Path: diary
@@ -5339,6 +5345,9 @@ class Translations$editor$toolbar$zh {
 
 	/// zh: '未识别到语音内容'
 	String get transcribeEmpty => '未识别到语音内容';
+
+	/// zh: '查看转写'
+	String get viewTranscript => '查看转写';
 }
 
 // Path: editor.content

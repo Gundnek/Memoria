@@ -51,5 +51,7 @@
   "moodOkay": "一般",
   "moodGood": "不错",
   "moodGreat": "很棒",
-  "moodUnset": "未记录"
+  "moodUnset": "未记录",
+  "copy": "复制",
+  "retranscribe": "重新转写"
 }

@@ -162,6 +162,12 @@ class _MediaDetailPageState extends ConsumerState<MediaDetailPage> {
     if (anchor.mounted) await _share(anchor, file, displayName, mime);
   }
 
+  Future<void> _openTranscript(String title) async {
+    final file = await _localFile();
+    if (!mounted || file == null) return;
+    await showTranscriptSheet(context, audioPath: file.path, title: title);
+  }
+
   @override
   Widget build(BuildContext context) {
     final type = widget.type;
@@ -211,10 +217,24 @@ class _MediaDetailPageState extends ConsumerState<MediaDetailPage> {
       rename: () => _rename(context, ref, type, widget.name, label),
       meta: meta,
       action: _audio
-          ? _AudioAction(
-              key: ValueKey(widget.name),
-              duration: duration,
-              localFile: _localFile,
+          ? Column(
+              mainAxisSize: .min,
+              children: [
+                _AudioAction(
+                  key: ValueKey(widget.name),
+                  duration: duration,
+                  localFile: _localFile,
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: 220,
+                  child: OutlinedButton.icon(
+                    onPressed: () => _openTranscript(title),
+                    icon: const Icon(LucideIcons.fileText),
+                    label: Text(context.l10n.editor.toolbar.viewTranscript),
+                  ),
+                ),
+              ],
             )
           : SizedBox(
               width: 220,

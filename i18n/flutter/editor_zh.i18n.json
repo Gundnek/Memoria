@@ -171,7 +171,8 @@
     "transcribing": "转文本中…",
     "transcribeFailed": "语音转文字失败",
     "transcribeModelMissing": "请先在「设置 → AI → 语音转写」下载语音转写模型",
-    "transcribeEmpty": "未识别到语音内容"
+    "transcribeEmpty": "未识别到语音内容",
+    "viewTranscript": "查看转写"
   },
   "content": {
     "audioProgress": "音频进度",

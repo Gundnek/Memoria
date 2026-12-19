@@ -313,6 +313,27 @@ class _MoodiaryEditorViewState extends ConsumerState<MoodiaryEditorView> {
     }
   }
 
+  Future<void> _viewTranscript(String src) async {
+    if (src.isEmpty || isNetworkMedia(src)) {
+      toast.error(message: context.l10n.editor.toolbar.transcribeFailed);
+      return;
+    }
+    try {
+      final resolved = await appMediaResolver(src);
+      if (!mounted) return;
+      if (resolved == null) {
+        toast.error(message: context.l10n.editor.toolbar.transcribeFailed);
+        return;
+      }
+      await showTranscriptSheet(context, audioPath: resolved.path);
+    } catch (e, s) {
+      logger.e('audio transcript sheet failed', error: e, stackTrace: s);
+      if (mounted) {
+        toast.error(message: context.l10n.editor.toolbar.transcribeFailed);
+      }
+    }
+  }
+
   void _previewImages(List<String> images, int index, List<Object> heroTags) {
     final resolved = [
       for (final src in images)
@@ -364,6 +385,7 @@ class _MoodiaryEditorViewState extends ConsumerState<MoodiaryEditorView> {
       onPickCategory: widget.onPickCategory,
       categoryName: _categoryName(),
       onTranscribeAudio: _transcribeAudio,
+      onViewTranscript: _viewTranscript,
       child: _buildEditor(),
     );
   }

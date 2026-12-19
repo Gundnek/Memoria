@@ -29,6 +29,7 @@ ToolbarContext buildToolbarContext(
   required VoidCallback onRenameMedia,
   VoidCallback? onTranscribeAudio,
   bool transcribing = false,
+  VoidCallback? onViewTranscript,
 }) {
   final s = state;
   final t = context.l10n.editor.toolbar;
@@ -81,6 +82,12 @@ ToolbarContext buildToolbarContext(
           icon: transcribing ? LucideIcons.loaderCircle : LucideIcons.captions,
           label: transcribing ? t.transcribing : t.transcribe,
           onTap: transcribing ? null : onTranscribeAudio,
+        ),
+      if (onViewTranscript != null)
+        ToolbarLabelButton(
+          icon: LucideIcons.fileText,
+          label: t.viewTranscript,
+          onTap: onViewTranscript,
         ),
       ...moveAndDelete,
     ],

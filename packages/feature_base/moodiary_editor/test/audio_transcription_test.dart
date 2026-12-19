@@ -43,6 +43,7 @@ class _FakeSpeechTranscriber implements SpeechTranscriber {
   Future<SpeechTranscriptionResult> transcribeFile(
     String path, {
     int? maxChars,
+    bool force = false,
   }) {
     calls.add(path);
     return pending?.future ?? Future.value(result);
