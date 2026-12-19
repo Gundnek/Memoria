@@ -104,9 +104,14 @@ class SpeechTranscriber {
       return cached.result;
     }
     try {
+      final totalWatch = Stopwatch()..start();
       final decoded = await _decodeAudio(path);
       final pcm = decoded.pcm;
       if (pcm == null || pcm.length < 4) {
+        logger.d(
+          'speech decode failed (type ${_fileType(path)},'
+          ' decode ${totalWatch.elapsedMilliseconds}ms): empty audio',
+        );
         return const SpeechTranscriptionResult.failed(
           SpeechFailure.audioUnreadable,
           'the recording could not be decoded or contains no audio',
@@ -114,11 +119,16 @@ class SpeechTranscriber {
       }
       final samples = _floatSamples(pcm);
       if (samples.isEmpty) {
+        logger.d(
+          'speech decode failed (type ${_fileType(path)},'
+          ' decode ${totalWatch.elapsedMilliseconds}ms): no samples',
+        );
         return const SpeechTranscriptionResult.failed(
           SpeechFailure.audioUnreadable,
           'the recording could not be decoded or contains no audio',
         );
       }
+      final decodeMs = totalWatch.elapsedMilliseconds;
       final transcript = await _backend.transcribe(
         modelPath: _models.modelPathOf(spec),
         tokensPath: _models.tokensPathOf(spec),
@@ -131,10 +141,19 @@ class SpeechTranscriber {
         language: transcript.language,
         truncated: decoded.truncated || text.length > maxChars,
       );
+      logger.d(
+        'speech transcribed (type ${_fileType(path)},'
+        ' decode ${decodeMs}ms, total ${totalWatch.elapsedMilliseconds}ms,'
+        ' ${result.text.length} chars, truncated=${result.truncated})',
+      );
       _remember(path, stat.modified, stat.size, maxChars, result);
       return result;
     } catch (e, s) {
-      logger.e('speech transcription failed', error: e, stackTrace: s);
+      logger.e(
+        'speech transcription failed (type ${_fileType(path)})',
+        error: e,
+        stackTrace: s,
+      );
       return SpeechTranscriptionResult.failed(
         SpeechFailure.engineFailed,
         'on-device speech-to-text failed',
@@ -175,6 +194,15 @@ class SpeechTranscriber {
     _cache.clear();
     await _backend.dispose();
   }
+}
+
+String _fileType(String path) {
+  final slash = path.lastIndexOf('/');
+  final backslash = path.lastIndexOf(r'\');
+  final sep = slash > backslash ? slash : backslash;
+  final dot = path.lastIndexOf('.');
+  if (dot <= sep + 1 || dot == path.length - 1) return 'unknown';
+  return path.substring(dot + 1).toLowerCase();
 }
 
 String _clipText(String text, int maxChars) {
