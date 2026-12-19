@@ -127,5 +127,6 @@
   "importStopped": "Import stopped (incomplete): {summary}",
   "importRunFailed": "Import failed: {error}",
   "importEmpty": "No .md files found in the package",
+  "importUnsupportedFile": "Choose a .md file or a .zip archive",
   "importMissingMedia": "{count} media files could not be imported (missing or unreadable) and were kept as plain links"
 }

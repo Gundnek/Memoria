@@ -81,6 +81,12 @@ class MarkdownImportSource {
     return files;
   }
 
+  /// 导入页可接受的文件：单个 Markdown 文档或 zip 压缩包。
+  static bool supports(String path) {
+    final ext = p.extension(path).toLowerCase();
+    return ext == '.md' || ext == '.markdown' || ext == '.zip';
+  }
+
   static bool _isMarkdown(String path) {
     final ext = p.extension(path).toLowerCase();
     return ext == '.md' || ext == '.markdown';

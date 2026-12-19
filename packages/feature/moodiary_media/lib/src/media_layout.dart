@@ -44,11 +44,18 @@ class MediaFlat {
   final List<DateTime> dates;
   final List<List<String>> groups;
   final List<List<String?>> labels;
+  final List<List<String>> diaryIds;
   final List<Key> keys;
   final Map<Key, int> _indexOf;
 
-  MediaFlat._(this.entries, this.dates, this.groups, this.labels, this.keys)
-    : _indexOf = {for (var i = 0; i < keys.length; i++) keys[i]: i};
+  MediaFlat._(
+    this.entries,
+    this.dates,
+    this.groups,
+    this.labels,
+    this.diaryIds,
+    this.keys,
+  ) : _indexOf = {for (var i = 0; i < keys.length; i++) keys[i]: i};
 
   bool get isEmpty => entries.isEmpty;
 
@@ -59,6 +66,7 @@ class MediaFlat {
     final dates = <DateTime>[];
     final groups = <List<String>>[];
     final labels = <List<String?>>[];
+    final diaryIds = <List<String>>[];
     final keys = <Key>[];
     DateTime? current;
     for (final item in items) {
@@ -69,16 +77,18 @@ class MediaFlat {
         dates.add(day);
         groups.add(<String>[]);
         labels.add(<String?>[]);
+        diaryIds.add(<String>[]);
         entries.add(MediaHeader(groups.length - 1));
         keys.add(ValueKey('h:${day.millisecondsSinceEpoch}'));
       }
       final g = groups.length - 1;
       groups[g].add(item.fileName);
       labels[g].add(item.name);
+      diaryIds[g].add(item.diaryId);
       entries.add(MediaCell(g, groups[g].length - 1, item.diaryId));
       keys.add(ValueKey('${item.diaryId}:${item.fileName}'));
     }
-    return MediaFlat._(entries, dates, groups, labels, keys);
+    return MediaFlat._(entries, dates, groups, labels, diaryIds, keys);
   }
 }
 

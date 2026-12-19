@@ -1118,6 +1118,7 @@ class _Translations$export$en extends Translations$export$zh {
 	@override String importStopped({required Object summary}) => 'Import stopped (incomplete): ${summary}';
 	@override String importRunFailed({required Object error}) => 'Import failed: ${error}';
 	@override String get importEmpty => 'No .md files found in the package';
+	@override String get importUnsupportedFile => 'Choose a .md file or a .zip archive';
 	@override String importMissingMedia({required Object count}) => '${count} media files could not be imported (missing or unreadable) and were kept as plain links';
 }
 
@@ -1826,10 +1827,8 @@ class _Translations$ui$en extends Translations$ui$zh {
 	final TranslationsEn _root; // ignore: unused_field
 
 	// Translations
-	@override String get imageBrowserSave => 'Save to gallery';
-	@override String get imageBrowserSaved => 'Saved to gallery';
-	@override String get imageBrowserSaveFailed => 'Save failed';
 	@override String get imageBrowserInfo => 'Image info';
+	@override String get openNote => 'View original note';
 	@override String get imageBrowserInfoUrl => 'URL';
 	@override String get imageBrowserInfoResolution => 'Resolution';
 	@override String get imageBrowserInfoSize => 'Size';

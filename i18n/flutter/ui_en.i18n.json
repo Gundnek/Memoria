@@ -1,8 +1,6 @@
 {
-  "imageBrowserSave": "Save to gallery",
-  "imageBrowserSaved": "Saved to gallery",
-  "imageBrowserSaveFailed": "Save failed",
   "imageBrowserInfo": "Image info",
+  "openNote": "View original note",
   "imageBrowserInfoUrl": "URL",
   "imageBrowserInfoResolution": "Resolution",
   "imageBrowserInfoSize": "Size",

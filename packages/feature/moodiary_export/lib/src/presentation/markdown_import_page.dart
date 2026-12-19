@@ -147,10 +147,22 @@ class _MarkdownImportPageState extends ConsumerState<MarkdownImportPage> {
 
   Future<void> _pickFile() async {
     final l10n = context.l10n;
+    // Android 的系统选择器按 MIME 过滤，而 .md 没有稳定 MIME（系统或文件提供方
+    // 常报成 text/plain / application/octet-stream），传 ['zip', 'md'] 会只剩
+    // zip 可选。Android 放开选择器，选完再按扩展名校验；其他平台仍收窄过滤。
     final file = await ref
         .read(filePickerProvider)
-        .pickFile(allowedExtensions: ['zip', 'md']);
+        .pickFile(
+          allowedExtensions: Platform.isAndroid
+              ? null
+              : const ['zip', 'md', 'markdown'],
+        );
     if (file == null || !mounted) return;
+
+    if (!MarkdownImportSource.supports(file.name)) {
+      toast.error(message: l10n.export.importUnsupportedFile);
+      return;
+    }
 
     final previous = _source;
     setState(() {

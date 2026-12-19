@@ -6,7 +6,6 @@ import 'package:dismissible_page/dismissible_page.dart';
 import 'package:fast_image/fast_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:moodiary_files/moodiary_files.dart';
-import 'package:moodiary_http/moodiary_http.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_logging/moodiary_logging.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
@@ -160,6 +159,9 @@ class MImageBrowser extends ConsumerStatefulWidget {
 
   final FastImageTier? placeholderTier;
 
+  /// 打开当前图片所属的原笔记；为空时不显示入口，回调在浏览器关闭后触发。
+  final ValueChanged<int>? onOpenNote;
+
   @visibleForTesting
   final Future<FastTileSource?> Function(String)? regionResolver;
 
@@ -173,6 +175,7 @@ class MImageBrowser extends ConsumerStatefulWidget {
     this.heroPrefix,
     this.heroTags,
     this.placeholderTier,
+    this.onOpenNote,
     this.regionResolver,
     this.imageProviderBuilder,
   }) : assert(heroPrefix == null || heroTags == null);
@@ -184,6 +187,7 @@ class MImageBrowser extends ConsumerStatefulWidget {
     String? heroPrefix,
     List<Object>? heroTags,
     FastImageTier? placeholderTier,
+    ValueChanged<int>? onOpenNote,
     @visibleForTesting Future<FastTileSource?> Function(String)? regionResolver,
     @visibleForTesting
     ImageProvider Function(String, FastImageTier?)? imageProviderBuilder,
@@ -212,6 +216,7 @@ class MImageBrowser extends ConsumerStatefulWidget {
           heroPrefix: heroPrefix,
           heroTags: heroTags,
           placeholderTier: placeholderTier,
+          onOpenNote: onOpenNote,
           regionResolver: regionResolver,
           imageProviderBuilder: imageProviderBuilder,
         ),
@@ -230,7 +235,6 @@ class _MImageBrowserState extends ConsumerState<MImageBrowser> {
   late int _current = widget.initialIndex;
 
   double _chrome = 1.0;
-  bool _saving = false;
 
   final _zoomedPages = <int>{};
 
@@ -302,6 +306,17 @@ class _MImageBrowserState extends ConsumerState<MImageBrowser> {
     if (route?.isCurrent == false) return;
     _closing = true;
     Navigator.of(context).pop();
+  }
+
+  void _openNote() {
+    final onOpenNote = widget.onOpenNote;
+    if (!mounted || _closing || onOpenNote == null) return;
+    final route = ModalRoute.of(context);
+    if (route?.isCurrent == false) return;
+    _closing = true;
+    final index = _current;
+    Navigator.of(context).pop();
+    onOpenNote(index);
   }
 
   @override
@@ -417,17 +432,18 @@ class _MImageBrowserState extends ConsumerState<MImageBrowser> {
                           !FastTileImageView.debugOverlay.value,
                     ),
                   ),
-                  IconButton(
-                    tooltip: context.l10n.ui.imageBrowserSave,
-                    icon: const Icon(
-                      LucideIcons.imageDown,
-                      color: Colors.white,
+                  if (widget.onOpenNote != null)
+                    IconButton(
+                      tooltip: context.l10n.ui.openNote,
+                      icon: const Icon(
+                        LucideIcons.bookOpenText,
+                        color: Colors.white,
+                      ),
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.black38,
+                      ),
+                      onPressed: _openNote,
                     ),
-                    style: IconButton.styleFrom(
-                      backgroundColor: Colors.black38,
-                    ),
-                    onPressed: _save,
-                  ),
                 ],
               ),
             ),
@@ -565,52 +581,6 @@ class _MImageBrowserState extends ConsumerState<MImageBrowser> {
     }
     return widget.imageProviderBuilder?.call(image, tier) ??
         FastImage(image, tier: tier);
-  }
-
-  Future<void> _save() async {
-    if (_saving) return;
-    _saving = true;
-    final l10n = context.l10n;
-    final image = widget.images[_current];
-    var path = image;
-    String? tempPath;
-    try {
-      if (isNetworkMedia(image)) {
-        toast.loading();
-        try {
-          final resp = await ref
-              .read(httpClientProvider)
-              .requestBytes(.get, image, silent: true);
-          final bytes = resp.data;
-          if (bytes == null || bytes.isEmpty) {
-            throw const FormatException('empty body');
-          }
-          tempPath = AppFiles.getCachePath('save-${uuidV7()}${_extOf(image)}');
-          await File(tempPath).writeAsBytes(bytes);
-          path = tempPath;
-        } finally {
-          await toast.dismiss();
-        }
-      }
-      final ok = await MediaManager.saveToGallery(path: path, type: .image);
-      ok
-          ? toast.success(message: l10n.ui.imageBrowserSaved)
-          : toast.error(message: l10n.ui.imageBrowserSaveFailed);
-    } catch (_) {
-      toast.error(message: l10n.ui.imageBrowserSaveFailed);
-    } finally {
-      if (tempPath != null) {
-        try {
-          await File(tempPath).delete();
-        } catch (_) {}
-      }
-      _saving = false;
-    }
-  }
-
-  static String _extOf(String url) {
-    final ext = p.extension(Uri.tryParse(url)?.path ?? url);
-    return ext.isEmpty ? '.jpg' : ext;
   }
 
   Future<void> _showInfo() async {

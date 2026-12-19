@@ -290,6 +290,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('0:00'), findsOneWidget);
+    expect(find.text(l10n.editor.toolbar.viewTranscript), findsNothing);
     expect(find.byTooltip(l10n.ui.pause), findsNothing);
     expect(playerCalls, isEmpty);
     final play = find.byTooltip(l10n.ui.play);

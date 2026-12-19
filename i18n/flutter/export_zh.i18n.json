@@ -127,5 +127,6 @@
   "importStopped": "导入已停止（未完成）：{summary}",
   "importRunFailed": "导入失败：{error}",
   "importEmpty": "包里没有找到 .md 文件",
+  "importUnsupportedFile": "请选择 .md 文件或 .zip 压缩包",
   "importMissingMedia": "{count} 个媒体文件无法导入（缺失或无法读取），已按普通链接保留"
 }

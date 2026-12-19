@@ -383,6 +383,76 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('note button closes the browser then reports the current page', (
+    tester,
+  ) async {
+    final image = await _image(tester);
+    final provider = _CountingImage(image, _Work());
+    late BuildContext origin;
+    await tester.pumpWidget(
+      muiTestApp(
+        Builder(
+          builder: (context) {
+            origin = context;
+            return const Text('origin');
+          },
+        ),
+      ),
+    );
+    final opened = <int>[];
+    unawaited(
+      MImageBrowser.show(
+        origin,
+        images: const ['/note-a.png', '/note-b.png'],
+        onOpenNote: opened.add,
+        imageProviderBuilder: (_, _) => provider,
+        regionResolver: (_) => SynchronousFuture(null),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byIcon(LucideIcons.bookOpenText), findsOneWidget);
+    expect(find.byIcon(LucideIcons.imageDown), findsNothing);
+    await tester.drag(find.byType(PageView), const Offset(-800, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(LucideIcons.bookOpenText));
+    await tester.pumpAndSettle();
+    expect(opened, [1]);
+    expect(find.byType(MImageBrowser), findsNothing);
+    expect(find.text('origin'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('note entry stays hidden without an open-note callback', (
+    tester,
+  ) async {
+    final image = await _image(tester);
+    final provider = _CountingImage(image, _Work());
+    late BuildContext origin;
+    await tester.pumpWidget(
+      muiTestApp(
+        Builder(
+          builder: (context) {
+            origin = context;
+            return const Text('origin');
+          },
+        ),
+      ),
+    );
+    unawaited(
+      MImageBrowser.show(
+        origin,
+        images: const ['/plain.png'],
+        imageProviderBuilder: (_, _) => provider,
+        regionResolver: (_) => SynchronousFuture(null),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byIcon(LucideIcons.bookOpenText), findsNothing);
+    expect(find.byIcon(LucideIcons.imageDown), findsNothing);
+    expect(find.byIcon(LucideIcons.info), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a second show while preparing opens no second browser', (
     tester,
   ) async {

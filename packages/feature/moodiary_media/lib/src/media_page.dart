@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:fast_image/fast_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:moodiary_components/moodiary_components.dart';
+import 'package:moodiary_data/moodiary_data.dart';
 import 'package:moodiary_files/moodiary_files.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
+import 'package:moodiary_logging/moodiary_logging.dart';
 import 'package:moodiary_router/moodiary_router.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
 
@@ -10,6 +14,38 @@ import 'attachment_details.dart';
 import 'media_controller.dart';
 import 'media_layout.dart';
 import 'media_video_viewer.dart';
+
+bool _openingNote = false;
+
+/// 打开图片所属的原笔记（只读）；已删除或已移入回收站时只提示、不跳转。
+Future<void> _openOwningNote(
+  BuildContext context,
+  WidgetRef ref,
+  String diaryId,
+) async {
+  if (_openingNote) return;
+  _openingNote = true;
+  try {
+    final diary = await ref
+        .read(diaryRepositoryProvider)
+        .getDiaryByBusinessId(diaryId);
+    if (!context.mounted) return;
+    if (diary == null) {
+      toast.info(message: context.l10n.diary.linkNotFound);
+      return;
+    }
+    if (!diary.show) {
+      toast.info(message: context.l10n.diary.citationRecycled);
+      return;
+    }
+    await DiaryRoute(diaryId: diary.id).push<void>(context);
+  } catch (e, s) {
+    logger.e('open owning note failed: $diaryId', error: e, stackTrace: s);
+    if (context.mounted) toast.error(message: context.l10n.common.openFailed);
+  } finally {
+    _openingNote = false;
+  }
+}
 
 class MediaPage extends StatefulWidget {
   final MediaType initialType;
@@ -175,7 +211,7 @@ class _MediaBody extends ConsumerWidget {
                         : null,
                   ),
                   delegate: SliverChildBuilderDelegate(
-                    (context, i) => _buildEntry(flat, i),
+                    (_, i) => _buildEntry(context, ref, flat, i),
                     childCount: flat.entries.length,
                     findChildIndexCallback: flat.indexOfKey,
                   ),
@@ -199,7 +235,12 @@ class _MediaBody extends ConsumerWidget {
     );
   }
 
-  Widget _buildEntry(MediaFlat flat, int i) {
+  Widget _buildEntry(
+    BuildContext context,
+    WidgetRef ref,
+    MediaFlat flat,
+    int i,
+  ) {
     final key = flat.keys[i];
     switch (flat.entries[i]) {
       case MediaHeader(:final group):
@@ -220,9 +261,21 @@ class _MediaBody extends ConsumerWidget {
             date: flat.dates[group].millisecondsSinceEpoch,
           ),
         );
+        void openNote(String targetId) =>
+            unawaited(_openOwningNote(context, ref, targetId));
         return switch (type) {
-          .image => _ImageTile(key: key, names: names, index: index),
-          .video => _VideoTile(key: key, name: names[index]),
+          .image => _ImageTile(
+            key: key,
+            names: names,
+            diaryIds: flat.diaryIds[group],
+            index: index,
+            onOpenNote: openNote,
+          ),
+          .video => _VideoTile(
+            key: key,
+            name: names[index],
+            onOpenNote: () => openNote(diaryId),
+          ),
           .audio => _AudioTile(
             key: key,
             name: names[index],
@@ -483,9 +536,17 @@ const String _kImageHeroPrefix = 'media';
 
 class _ImageTile extends StatelessWidget {
   final List<String> names;
+  final List<String> diaryIds;
   final int index;
+  final ValueChanged<String> onOpenNote;
 
-  const _ImageTile({super.key, required this.names, required this.index});
+  const _ImageTile({
+    super.key,
+    required this.names,
+    required this.diaryIds,
+    required this.index,
+    required this.onOpenNote,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -497,6 +558,7 @@ class _ImageTile extends StatelessWidget {
         initialIndex: index,
         heroPrefix: _kImageHeroPrefix,
         placeholderTier: .s,
+        onOpenNote: (current) => onOpenNote(diaryIds[current]),
       ),
       child: Hero(
         tag: '$_kImageHeroPrefix-$path',
@@ -508,14 +570,16 @@ class _ImageTile extends StatelessWidget {
 
 class _VideoTile extends StatelessWidget {
   final String name;
+  final VoidCallback onOpenNote;
 
-  const _VideoTile({super.key, required this.name});
+  const _VideoTile({super.key, required this.name, required this.onOpenNote});
 
   @override
   Widget build(BuildContext context) {
     final scheme = context.theme.colors;
     return GestureDetector(
-      onTap: () => MediaVideoViewer.show(context, name: name),
+      onTap: () =>
+          MediaVideoViewer.show(context, name: name, onOpenNote: onOpenNote),
       child: _Thumb(
         // 海报走 decodeWidth 而非 tier：走 tier 会被孤儿扫描当 stale 派生物删掉。
         image: FastImage(

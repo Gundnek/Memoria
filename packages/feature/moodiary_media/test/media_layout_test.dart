@@ -48,6 +48,18 @@ void main() {
       ]);
     });
 
+    test('diaryIds 与 groups 对齐，图片浏览器按页取所属笔记', () {
+      final flat = MediaFlat.of([
+        _item('a', 'x', d1),
+        _item('b', 'y', d1),
+        _item('c', 'y', d2),
+      ]);
+      expect(flat.diaryIds, [
+        ['x', 'y'],
+        ['y'],
+      ]);
+    });
+
     test('key 能反查 index（插入 / 删除后按 key 找回 element）', () {
       final flat = MediaFlat.of([_item('a', 'x', d1)]);
       expect(flat.indexOfKey(flat.keys[1]), 1);

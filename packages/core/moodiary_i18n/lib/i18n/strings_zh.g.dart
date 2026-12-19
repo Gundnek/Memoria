@@ -3111,6 +3111,9 @@ class Translations$export$zh {
 	/// zh: '包里没有找到 .md 文件'
 	String get importEmpty => '包里没有找到 .md 文件';
 
+	/// zh: '请选择 .md 文件或 .zip 压缩包'
+	String get importUnsupportedFile => '请选择 .md 文件或 .zip 压缩包';
+
 	/// zh: '{count} 个媒体文件无法导入（缺失或无法读取），已按普通链接保留'
 	String importMissingMedia({required Object count}) => '${count} 个媒体文件无法导入（缺失或无法读取），已按普通链接保留';
 }
@@ -4974,17 +4977,11 @@ class Translations$ui$zh {
 
 	// Translations
 
-	/// zh: '保存到相册'
-	String get imageBrowserSave => '保存到相册';
-
-	/// zh: '已保存到相册'
-	String get imageBrowserSaved => '已保存到相册';
-
-	/// zh: '保存失败'
-	String get imageBrowserSaveFailed => '保存失败';
-
 	/// zh: '图片信息'
 	String get imageBrowserInfo => '图片信息';
+
+	/// zh: '查看原笔记'
+	String get openNote => '查看原笔记';
 
 	/// zh: '链接'
 	String get imageBrowserInfoUrl => '链接';

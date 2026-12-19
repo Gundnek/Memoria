@@ -1,8 +1,6 @@
 {
-  "imageBrowserSave": "保存到相册",
-  "imageBrowserSaved": "已保存到相册",
-  "imageBrowserSaveFailed": "保存失败",
   "imageBrowserInfo": "图片信息",
+  "openNote": "查看原笔记",
   "imageBrowserInfoUrl": "链接",
   "imageBrowserInfoResolution": "分辨率",
   "imageBrowserInfoSize": "大小",

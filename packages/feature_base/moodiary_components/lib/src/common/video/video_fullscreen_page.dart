@@ -36,6 +36,7 @@ class MVideoPlayerPage extends ConsumerStatefulWidget {
     this.surfaceBuilder,
     this.portFactory,
     this.ambientPorts,
+    this.onOpenNote,
   });
 
   final String videoPath;
@@ -54,6 +55,9 @@ class MVideoPlayerPage extends ConsumerStatefulWidget {
 
   final Map<VideoAmbientChannel, VideoAmbientChannelPort>? ambientPorts;
 
+  /// 打开视频所属笔记；为空时不显示入口，回调在播放器关闭并恢复系统 UI 后触发。
+  final VoidCallback? onOpenNote;
+
   static Future<void> show(
     BuildContext context, {
     required String videoPath,
@@ -64,6 +68,7 @@ class MVideoPlayerPage extends ConsumerStatefulWidget {
     VideoPlaybackPortFactory? portFactory,
     VideoSurfaceBuilder? surfaceBuilder,
     Map<VideoAmbientChannel, VideoAmbientChannelPort>? ambientPorts,
+    VoidCallback? onOpenNote,
   }) {
     final callerScope =
         portFactory == null || surfaceBuilder == null || ambientPorts == null
@@ -90,6 +95,7 @@ class MVideoPlayerPage extends ConsumerStatefulWidget {
           portFactory: resolvedPortFactory,
           surfaceBuilder: resolvedSurfaceBuilder,
           ambientPorts: resolvedAmbientPorts,
+          onOpenNote: onOpenNote,
         ),
         transitionsBuilder: (_, animation, _, child) =>
             FadeTransition(opacity: animation, child: child),
@@ -107,6 +113,7 @@ class MVideoPlayerPage extends ConsumerStatefulWidget {
     VideoPlaybackPortFactory? portFactory,
     VideoSurfaceBuilder? surfaceBuilder,
     Map<VideoAmbientChannel, VideoAmbientChannelPort>? ambientPorts,
+    VoidCallback? onOpenNote,
   }) async {
     if (_opening) return;
     _opening = true;
@@ -140,6 +147,7 @@ class MVideoPlayerPage extends ConsumerStatefulWidget {
       portFactory: portFactory,
       surfaceBuilder: surfaceBuilder,
       ambientPorts: ambientPorts,
+      onOpenNote: onOpenNote,
     );
   }
 
@@ -379,6 +387,7 @@ class _MVideoPlayerPageState extends ConsumerState<MVideoPlayerPage>
   void _hideHud() => _hud.value = null;
 
   bool _exitRequested = false;
+  VoidCallback? _afterExit;
 
   void _reportExit() {
     if (_exitReported) return;
@@ -388,11 +397,18 @@ class _MVideoPlayerPageState extends ConsumerState<MVideoPlayerPage>
 
   void _close() => _requestExit();
 
-  void _requestExit() {
-    if (_exiting) return;
+  void _requestExit({VoidCallback? after}) {
+    if (_exiting || _exitRequested) return;
+    _afterExit = after;
     _exitRequested = true;
     if (_rotationInFlight) return;
     _beginExit();
+  }
+
+  void _openNote() {
+    final onOpenNote = widget.onOpenNote;
+    if (onOpenNote == null || _exiting || _exitRequested) return;
+    _requestExit(after: onOpenNote);
   }
 
   Future<void> _beginExit() async {
@@ -413,7 +429,10 @@ class _MVideoPlayerPageState extends ConsumerState<MVideoPlayerPage>
     _releaseImmersive?.call();
     _releaseImmersive = null;
     if (!mounted) return;
+    final after = _afterExit;
+    _afterExit = null;
     Navigator.of(context).pop();
+    after?.call();
   }
 
   void _onTapUp(TapUpDetails d) => _chrome.toggle();
@@ -605,6 +624,9 @@ class _MVideoPlayerPageState extends ConsumerState<MVideoPlayerPage>
       valueListenable: _chrome,
       builder: (context, visible0, _) {
         final visible = visible0 && !_exiting;
+        final size = MediaQuery.sizeOf(context);
+        final inset = MediaQuery.paddingOf(context);
+        final barHeight = size.width > size.height ? 78.0 : 104.0;
         return IgnorePointer(
           ignoring: !visible,
           child: AnimatedOpacity(
@@ -627,6 +649,16 @@ class _MVideoPlayerPageState extends ConsumerState<MVideoPlayerPage>
                   bottom: 0,
                   child: _buildBottomBar(l10n),
                 ),
+                if (widget.onOpenNote != null)
+                  Positioned(
+                    right: 8 + inset.right,
+                    bottom: inset.bottom + (barHeight + 36) / 2 + 8,
+                    child: _RoundIcon(
+                      icon: LucideIcons.bookOpenText,
+                      tooltip: l10n.ui.openNote,
+                      onTap: _openNote,
+                    ),
+                  ),
               ],
             ),
           ),
