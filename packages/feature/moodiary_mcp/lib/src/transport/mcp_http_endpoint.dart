@@ -14,7 +14,6 @@ class McpHttpEndpoint {
   McpHttpEndpoint({
     required this.serverFactory,
     DateTime Function()? now,
-    InternetAddress? Function(HttpRequest)? remoteAddress,
     Future<List<String>> Function()? listLanHosts,
   }) : _now = now ?? DateTime.now,
        _listLanHosts =
@@ -22,23 +21,16 @@ class McpHttpEndpoint {
            (() async {
              final host = await NetworkStatus.getDeviceIP();
              return [?host];
-           }),
-       _remoteAddress =
-           remoteAddress ??
-           ((request) => request.connectionInfo?.remoteAddress);
+           });
 
   static const maxIncomingMessageBytes = 24 * 1024 * 1024;
 
   static const _maxSessions = 32;
-  static const _maxAuthFailures = 5;
-  static const _lockoutDuration = Duration(minutes: 15);
   static const _hostRefreshInterval = Duration(seconds: 5);
   final McpServer Function(Uri iconUri) serverFactory;
   final DateTime Function() _now;
   final Future<List<String>> Function() _listLanHosts;
-  final InternetAddress? Function(HttpRequest) _remoteAddress;
   void Function(List<Uri>)? onEndpointsChanged;
-  final Map<String, _AuthFailures> _authFailures = {};
   final Map<String, _Connection> _sessions = {};
   final Set<_Connection> _connections = {};
   final Set<String> _allowedHosts = {};
@@ -157,39 +149,10 @@ class McpHttpEndpoint {
     ]);
     _connections.clear();
     _sessions.clear();
-    _authFailures.clear();
   }
 
   Future<bool> _checkAuth(HttpRequest request) async {
-    final address = _remoteAddress(request);
-    final key = address != null && !address.isLoopback ? address.address : null;
-    final now = _now();
-    final failures = _authFailures[key];
-    final blockedUntil = failures?.blockedUntil;
-    if (blockedUntil != null) {
-      if (now.isBefore(blockedUntil)) {
-        request.response.statusCode = HttpStatus.tooManyRequests;
-        request.response.headers.set(
-          HttpHeaders.retryAfterHeader,
-          (blockedUntil.difference(now).inMicroseconds /
-                  Duration.microsecondsPerSecond)
-              .ceil(),
-        );
-        await request.response.close();
-        return false;
-      }
-      _authFailures.remove(key);
-    }
-    if (hasValidBearerToken(request, _token)) {
-      _authFailures.remove(key);
-      return true;
-    }
-    if (key != null) {
-      final failures = _authFailures.putIfAbsent(key, _AuthFailures.new);
-      if (++failures.count >= _maxAuthFailures) {
-        failures.blockedUntil = now.add(_lockoutDuration);
-      }
-    }
+    if (hasValidBearerToken(request, _token)) return true;
     request.response.statusCode = HttpStatus.unauthorized;
     request.response.headers.set(HttpHeaders.wwwAuthenticateHeader, 'Bearer');
     await request.response.close();
@@ -340,11 +303,6 @@ class McpPortInUseException implements Exception {
 
   @override
   String toString() => 'MCP port $port is already in use';
-}
-
-class _AuthFailures {
-  int count = 0;
-  DateTime? blockedUntil;
 }
 
 class _Connection {

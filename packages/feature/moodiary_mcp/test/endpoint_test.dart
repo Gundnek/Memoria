@@ -25,7 +25,6 @@ void main() {
   late McpHttpEndpoint endpoint;
   late HttpClient http;
   late DateTime now;
-  InternetAddress? remoteAddress;
   final servers = <McpServer>[];
 
   setUp(() {
@@ -37,7 +36,6 @@ void main() {
 
   setUp(() async {
     now = DateTime.utc(2026);
-    remoteAddress = InternetAddress.loopbackIPv4;
     servers.clear();
     db = MoodiaryDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
@@ -46,7 +44,6 @@ void main() {
     endpoint = McpHttpEndpoint(
       now: () => now,
       listLanHosts: () async => ['192.168.1.2'],
-      remoteAddress: (_) => remoteAddress,
       serverFactory: (iconUri) {
         final server = buildMoodiaryServer(
           diaries: diaries,
@@ -345,46 +342,21 @@ void main() {
     await response.drain<void>();
   }
 
-  test('five failures lock an address for fifteen minutes', () async {
-    remoteAddress = InternetAddress('192.0.2.1');
-    await failAuth(5);
-    for (final token in ['secret', 'wrong']) {
-      final response = await request(token: token);
-      expect(response.statusCode, HttpStatus.tooManyRequests);
-      expect(response.headers.value(HttpHeaders.retryAfterHeader), '900');
-      await response.drain<void>();
-    }
-    remoteAddress = InternetAddress('192.0.2.2');
-    await expectAuthenticated();
-    remoteAddress = InternetAddress('192.0.2.1');
-    now = now.add(
-      const Duration(minutes: 15) - const Duration(milliseconds: 1),
-    );
-    final blocked = await request();
-    expect(blocked.statusCode, HttpStatus.tooManyRequests);
-    expect(blocked.headers.value(HttpHeaders.retryAfterHeader), '1');
-    await blocked.drain<void>();
-    now = now.add(const Duration(milliseconds: 1));
-    await expectAuthenticated();
-    await failAuth(4);
-    await expectAuthenticated();
-  });
-
-  test('successful authentication resets consecutive failures', () async {
-    remoteAddress = InternetAddress('192.0.2.1');
-    await failAuth(4);
-    await expectAuthenticated();
-    await failAuth(4);
-    await expectAuthenticated();
-  });
-
-  for (final address in ['127.0.0.1', '::1']) {
-    test('loopback $address is never locked out', () async {
-      remoteAddress = InternetAddress(address);
-      await failAuth(10);
+  test('repeated auth failures never lock out the client', () async {
+    // LAN mode is not rate-limited, and loopback is bound by default, so
+    // neither configuration may ever return 429.
+    for (final lan in [false, true]) {
+      await endpoint.stop();
+      await endpoint.start(port: 0, allowLan: lan, token: 'secret');
+      await failAuth(25);
       await expectAuthenticated();
-    });
-  }
+      expect(
+        (await request(token: 'wrong')).statusCode,
+        HttpStatus.unauthorized,
+      );
+      await expectAuthenticated();
+    }
+  });
 
   test('the 33rd legacy session closes and evicts the oldest', () async {
     final sessionIds = <String>[];
