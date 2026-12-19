@@ -17,8 +17,13 @@ class SpeechModelPage extends ConsumerStatefulWidget {
 }
 
 class _SpeechModelPageState extends ConsumerState<SpeechModelPage> {
+  CancelToken? _cancel;
+  bool _cancelRequested = false;
+  bool _failed = false;
+
   Future<void> _download(SpeechModelSpec spec) async {
     final manager = ref.read(speechModelManagerProvider);
+    if (manager.isDownloading) return;
     final sizeMb = (spec.sizeBytes / (1024 * 1024)).round();
     final confirmed = await MAlert.confirm(
       context,
@@ -27,17 +32,57 @@ class _SpeechModelPageState extends ConsumerState<SpeechModelPage> {
       confirmLabel: l10n.app.speechDownload,
     );
     if (!confirmed || !mounted) return;
+    final token = CancelToken();
+    setState(() {
+      _cancel = token;
+      _cancelRequested = false;
+      _failed = false;
+    });
     try {
-      await manager.download(spec);
+      await manager.download(spec, cancel: token);
+      if (!mounted) return;
       toast.success(message: l10n.app.speechDownloadDone);
     } catch (e, s) {
-      logger.e('download speech model failed', error: e, stackTrace: s);
-      toast.error(
-        message: e is HttpException
-            ? l10n.app.servicesModelDownloadFailed
-            : l10n.app.speechDownloadFailed,
-      );
+      if (_cancelRequested) {
+        if (mounted) {
+          toast.info(message: l10n.app.speechDownloadCancelled);
+        }
+      } else {
+        logger.e('download speech model failed', error: e, stackTrace: s);
+        if (mounted) {
+          setState(() => _failed = true);
+          toast.error(
+            message: e is HttpException
+                ? l10n.app.servicesModelDownloadFailed
+                : l10n.app.speechDownloadFailed,
+          );
+        }
+      }
+    } finally {
+      token.dispose();
+      if (mounted && identical(_cancel, token)) {
+        setState(() {
+          _cancel = null;
+          _cancelRequested = false;
+        });
+      }
     }
+  }
+
+  Future<void> _cancelDownload() async {
+    final token = _cancel;
+    final manager = ref.read(speechModelManagerProvider);
+    if (token == null || !manager.isDownloading) return;
+    final confirmed = await MAlert.confirm(
+      context,
+      title: l10n.app.speechCancelDownloadTitle,
+      message: l10n.app.speechCancelDownloadMessage,
+      confirmLabel: l10n.common.cancel,
+      isDestructive: true,
+    );
+    if (!confirmed || !mounted) return;
+    _cancelRequested = true;
+    token.cancel();
   }
 
   Future<void> _delete(SpeechModelSpec spec) async {
@@ -91,10 +136,25 @@ class _SpeechModelPageState extends ConsumerState<SpeechModelPage> {
                       title: spec.displayName,
                       subtitle: subtitle,
                       trailing: downloading
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                          ? Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: l10n.common.cancel,
+                                  icon: Icon(
+                                    LucideIcons.x,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                  onPressed: _cancelDownload,
+                                ),
+                              ],
                             )
                           : downloaded
                           ? IconButton(
@@ -106,9 +166,13 @@ class _SpeechModelPageState extends ConsumerState<SpeechModelPage> {
                               onPressed: () => _delete(spec),
                             )
                           : IconButton(
-                              tooltip: l10n.app.speechDownload,
+                              tooltip: _failed
+                                  ? l10n.common.retry
+                                  : l10n.app.speechDownload,
                               icon: Icon(
-                                LucideIcons.download,
+                                _failed
+                                    ? LucideIcons.refreshCw
+                                    : LucideIcons.download,
                                 color: scheme.primary,
                               ),
                               onPressed: () => _download(spec),

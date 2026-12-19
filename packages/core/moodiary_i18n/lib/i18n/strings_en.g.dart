@@ -164,6 +164,9 @@ class _Translations$app$en extends Translations$app$zh {
 	@override String get speechDeleteTitle => 'Delete speech model';
 	@override String get speechDeleteMessage => 'Deleting it means downloading again before recordings can be transcribed.';
 	@override String get speechDeleteConfirm => 'Delete';
+	@override String get speechCancelDownloadTitle => 'Cancel download';
+	@override String get speechCancelDownloadMessage => 'Downloaded partial files will be removed. You will need to download the whole model again next time.';
+	@override String get speechDownloadCancelled => 'Download cancelled';
 	@override String get semanticTitle => 'Semantic search';
 	@override String get semanticStateOff => 'Not enabled';
 	@override String get semanticModelTitle => 'Embedding model';

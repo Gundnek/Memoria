@@ -379,6 +379,15 @@ class Translations$app$zh {
 	/// zh: '删除'
 	String get speechDeleteConfirm => '删除';
 
+	/// zh: '取消下载'
+	String get speechCancelDownloadTitle => '取消下载';
+
+	/// zh: '已下载的临时文件会被清理，之后需要重新下载整个模型。'
+	String get speechCancelDownloadMessage => '已下载的临时文件会被清理，之后需要重新下载整个模型。';
+
+	/// zh: '已取消下载'
+	String get speechDownloadCancelled => '已取消下载';
+
 	/// zh: '语义检索'
 	String get semanticTitle => '语义检索';
 
