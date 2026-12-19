@@ -186,7 +186,8 @@ class _SpeechWorker {
       rethrow;
     }
     try {
-      final port = await ready.first as SendPort;
+      final port =
+          await ready.first.timeout(const Duration(seconds: 10)) as SendPort;
       final worker = _SpeechWorker._(isolate, port, incoming, exited);
       incoming.listen(worker._onMessage, onDone: worker._onClosed);
       exited.listen((_) {
