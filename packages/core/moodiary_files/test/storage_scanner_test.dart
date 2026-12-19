@@ -423,4 +423,73 @@ void main() {
     expect(left.candidates.keys, [StorageCleanupKind.cache]);
     expect(left.complete, isTrue);
   });
+
+  test(
+    'scanStorageArea lists model and file entries with cleanup kinds',
+    () async {
+      write('support/model/live.onnx', 10);
+      write('support/model/unknown.bin', 3);
+      write('support/model/old.onnx', 4);
+      write('support/model/old.tokenizer.json', 2);
+      write('support/model/stale.part', 5);
+      write('support/model/fresh.part', 6);
+      File(
+        '${root.path}/support/model/stale.part',
+      ).setLastModifiedSync(DateTime.now().subtract(const Duration(hours: 2)));
+      write('support/file/live.txt', 7);
+      write('support/file/orphan.txt', 8);
+      write('support/file/nested/extra.txt', 9);
+      final input = StorageScanInput(
+        referencedMedia: (
+          images: const {},
+          audios: const {},
+          videos: const {},
+          files: const {'live.txt'},
+        ),
+        liveModelFiles: const {'live.onnx'},
+        retiredModelStems: const {'old'},
+      );
+      final models = await scanStorageArea(
+        StorageArea.model,
+        input: input,
+        supportPath: '${root.path}/support',
+      );
+      expect(models.area, StorageArea.model);
+      expect(models.bytes, 30);
+      final modelKinds = {
+        for (final file in models.files) file.name: file.kind,
+      };
+      expect(modelKinds, {
+        'live.onnx': null,
+        'unknown.bin': StorageCleanupKind.unusedModel,
+        'old.onnx': StorageCleanupKind.retiredModel,
+        'old.tokenizer.json': StorageCleanupKind.retiredModel,
+        'stale.part': StorageCleanupKind.partialDownload,
+        'fresh.part': null,
+      });
+
+      final files = await scanStorageArea(
+        StorageArea.file,
+        input: input,
+        supportPath: '${root.path}/support',
+      );
+      expect(files.area, StorageArea.file);
+      expect(files.bytes, 24);
+      final fileKinds = {for (final file in files.files) file.path: file.kind};
+      expect(fileKinds, {
+        '${root.path}/support/file/live.txt': null,
+        '${root.path}/support/file/orphan.txt': StorageCleanupKind.unusedMedia,
+        '${root.path}/support/file/nested/extra.txt': null,
+      });
+
+      await expectLater(
+        scanStorageArea(
+          StorageArea.cache,
+          input: input,
+          supportPath: '${root.path}/support',
+        ),
+        throwsArgumentError,
+      );
+    },
+  );
 }

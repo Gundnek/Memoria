@@ -1430,6 +1430,12 @@ class _Translations$storage$en extends Translations$storage$zh {
 	@override String get retry => 'Retry';
 	@override String get cleanFailed => 'Could not clean. Try again.';
 	@override String get listSeparator => ', ';
+	@override String get modelManage => 'Model settings';
+	@override String get breakdown => 'Used space';
+	@override String get unusedFile => 'Not referenced by any diary';
+	@override String get downloading => 'Downloading';
+	@override String get empty => 'No files here';
+	@override String get loadFailed => 'Could not read';
 }
 
 // Path: sync

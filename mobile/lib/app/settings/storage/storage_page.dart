@@ -12,12 +12,8 @@ import 'package:mui/mui.dart';
 
 import 'storage_bar.dart';
 import 'storage_controller.dart';
+import 'storage_format.dart';
 import 'storage_palette.dart';
-
-String storageSize(num bytes) {
-  final value = AppFiles.bytesToUnits(bytes.round());
-  return '${value['size']} ${value['unit']}';
-}
 
 const _areas = <List<StorageArea>>[
   [.model],
@@ -354,11 +350,10 @@ class _Category extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final route = switch (index) {
-      // 模型下载源在「设置 → AI → 语义检索」页里
-      0 => const SemanticSearchRoute(),
+      0 => const ModelStorageRoute(),
       1 => const MediaRoute(),
       5 => const FontRoute(),
-      6 => const MediaRoute(type: 'file'),
+      6 => const FileStorageRoute(),
       _ => null,
     };
     // 可清理量叠在尺寸正下方，两行都右对齐，共用单行行高

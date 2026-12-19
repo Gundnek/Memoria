@@ -1,3 +1,4 @@
+import 'package:moodiary_files/moodiary_files.dart';
 import 'package:moodiary_mobile/app/settings/presentation/about_page.dart';
 import 'package:moodiary_mobile/app/settings/presentation/accent_page.dart';
 import 'package:moodiary_mobile/app/settings/presentation/editor_setting_page.dart';
@@ -8,12 +9,23 @@ import 'package:moodiary_mobile/app/settings/presentation/setting_page.dart';
 import 'package:moodiary_mobile/app/settings/presentation/speech_model_page.dart';
 import 'package:moodiary_mobile/app/settings/presentation/theme_color_page.dart';
 import 'package:moodiary_mobile/app/settings/presentation/weather_location_page.dart';
+import 'package:moodiary_mobile/app/settings/storage/storage_detail_page.dart';
 import 'package:moodiary_mobile/app/settings/storage/storage_page.dart';
 import 'package:moodiary_router/moodiary_router.dart';
 
 class StorageRoute extends MoodiaryRouteBase {
   static const String path = '/setting/storage';
   const StorageRoute() : super(path);
+}
+
+class ModelStorageRoute extends MoodiaryRouteBase {
+  static const String path = '/setting/storage/models';
+  const ModelStorageRoute() : super(path);
+}
+
+class FileStorageRoute extends MoodiaryRouteBase {
+  static const String path = '/setting/storage/files';
+  const FileStorageRoute() : super(path);
 }
 
 class FontRoute extends MoodiaryRouteBase {
@@ -72,6 +84,14 @@ class SpeechModelRoute extends MoodiaryRouteBase {
 
 List<RouteBase> settingRoutes() => [
   GoRoute(path: StorageRoute.path, builder: (_, _) => const StoragePage()),
+  GoRoute(
+    path: ModelStorageRoute.path,
+    builder: (_, _) => const StorageDetailPage(area: StorageArea.model),
+  ),
+  GoRoute(
+    path: FileStorageRoute.path,
+    builder: (_, _) => const StorageDetailPage(area: StorageArea.file),
+  ),
   GoRoute(path: SettingRoute.path, builder: (_, _) => const SettingPage()),
   GoRoute(
     path: EditorSettingRoute.path,

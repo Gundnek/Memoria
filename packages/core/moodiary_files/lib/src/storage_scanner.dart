@@ -485,3 +485,115 @@ void _scan((SendPort, String, String, StorageScanInput) args) {
     port.send(null);
   }
 }
+
+/// One on-disk file inside a storage area, with the same cleanup
+/// classification the storage overview uses.
+class StorageAreaFile {
+  final String path;
+  final String name;
+  final int bytes;
+  final DateTime? modified;
+  final StorageCleanupKind? kind;
+
+  const StorageAreaFile({
+    required this.path,
+    required this.name,
+    required this.bytes,
+    this.modified,
+    this.kind,
+  });
+}
+
+class StorageAreaListing {
+  final StorageArea area;
+  final List<StorageAreaFile> files;
+
+  StorageAreaListing({
+    required this.area,
+    required Iterable<StorageAreaFile> files,
+  }) : files = List.unmodifiable(files);
+
+  int get bytes => files.fold(0, (sum, file) => sum + file.bytes);
+}
+
+/// Lists every file in [area] for the storage detail screen. Only the two
+/// areas that have no dedicated library page (model and file) are supported.
+Future<StorageAreaListing> scanStorageArea(
+  StorageArea area, {
+  required StorageScanInput input,
+  String? supportPath,
+}) async {
+  if (area != StorageArea.model && area != StorageArea.file) {
+    throw ArgumentError.value(area, 'area', 'Unsupported storage area');
+  }
+  final support = supportPath ?? AppFiles.getRealPath('', '');
+  return Isolate.run(() => _scanArea(area, support, input));
+}
+
+StorageAreaListing _scanArea(
+  StorageArea area,
+  String support,
+  StorageScanInput input,
+) {
+  final files = <StorageAreaFile>[];
+  final root = Directory(p.join(support, area.name));
+  final now = DateTime.now();
+
+  void walk(FileSystemEntity entity) {
+    try {
+      if (FileSystemEntity.isLinkSync(entity.path)) return;
+      final stat = entity.statSync();
+      if (stat.type == FileSystemEntityType.file) {
+        final name = p.basename(entity.path);
+        StorageCleanupKind? kind;
+        if (area == StorageArea.model) {
+          if (name.endsWith('.part')) {
+            if (now.difference(stat.modified) > AppFiles.partialDownloadGrace) {
+              kind = .partialDownload;
+            }
+          } else if (input.retiredModelStems.any(
+            (stem) => name == stem || name.startsWith('$stem.'),
+          )) {
+            kind = .retiredModel;
+          } else if (!input.liveModelFiles.contains(name)) {
+            kind = .unusedModel;
+          }
+        } else if (area == StorageArea.file) {
+          final relative = p.relative(
+            entity.path,
+            from: p.join(support, area.name),
+          );
+          if (p.dirname(relative) == '.') {
+            final candidate = StorageCandidate(
+              path: entity.path,
+              bytes: stat.size,
+              area: area,
+              mediaName: name,
+            );
+            if (!input.references(candidate)) kind = .unusedMedia;
+          }
+        }
+        files.add(
+          StorageAreaFile(
+            path: entity.path,
+            name: name,
+            bytes: stat.size,
+            modified: stat.modified,
+            kind: kind,
+          ),
+        );
+      } else if (stat.type == FileSystemEntityType.directory) {
+        for (final child in Directory(
+          entity.path,
+        ).listSync(followLinks: false)) {
+          walk(child);
+        }
+      }
+    } on PathNotFoundException {
+      // Files may disappear during a concurrent download or cleanup.
+    }
+  }
+
+  walk(root);
+  return StorageAreaListing(area: area, files: files);
+}

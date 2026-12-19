@@ -3849,6 +3849,24 @@ class Translations$storage$zh {
 
 	/// zh: '、'
 	String get listSeparator => '、';
+
+	/// zh: '模型管理'
+	String get modelManage => '模型管理';
+
+	/// zh: '占用明细'
+	String get breakdown => '占用明细';
+
+	/// zh: '未被日记引用'
+	String get unusedFile => '未被日记引用';
+
+	/// zh: '下载中'
+	String get downloading => '下载中';
+
+	/// zh: '这里还没有文件'
+	String get empty => '这里还没有文件';
+
+	/// zh: '读取失败'
+	String get loadFailed => '读取失败';
 }
 
 // Path: sync

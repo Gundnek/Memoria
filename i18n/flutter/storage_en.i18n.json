@@ -37,5 +37,11 @@
   "failed": "Could not count storage",
   "retry": "Retry",
   "cleanFailed": "Could not clean. Try again.",
-  "listSeparator": ", "
+  "listSeparator": ", ",
+  "modelManage": "Model settings",
+  "breakdown": "Used space",
+  "unusedFile": "Not referenced by any diary",
+  "downloading": "Downloading",
+  "empty": "No files here",
+  "loadFailed": "Could not read"
 }

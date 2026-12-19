@@ -37,5 +37,11 @@
   "failed": "统计失败",
   "retry": "重试",
   "cleanFailed": "清理失败，请重试",
-  "listSeparator": "、"
+  "listSeparator": "、",
+  "modelManage": "模型管理",
+  "breakdown": "占用明细",
+  "unusedFile": "未被日记引用",
+  "downloading": "下载中",
+  "empty": "这里还没有文件",
+  "loadFailed": "读取失败"
 }
