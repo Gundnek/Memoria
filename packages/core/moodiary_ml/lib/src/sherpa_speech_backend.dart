@@ -148,6 +148,13 @@ class _TranscribeResponse {
   final int inferMs;
 }
 
+class _WorkerFailure {
+  const _WorkerFailure(this.message, this.stack);
+
+  final String message;
+  final String stack;
+}
+
 class _SpeechWorker {
   _SpeechWorker._(this._isolate, this._port, this._incoming, this._exited);
 
@@ -157,23 +164,43 @@ class _SpeechWorker {
   final ReceivePort _exited;
 
   final List<Completer<Object?>> _pending = [];
+  final Completer<void> _exitCompleter = Completer<void>();
   bool _closed = false;
 
   static Future<_SpeechWorker> spawn() async {
     final ready = ReceivePort();
+    final incoming = ReceivePort();
     final exited = ReceivePort();
-    final isolate = await Isolate.spawn(
-      _speechWorkerMain,
-      ready.sendPort,
-      onExit: exited.sendPort,
-      debugName: 'speech-worker',
-    );
+    final Isolate isolate;
+    try {
+      isolate = await Isolate.spawn(
+        _speechWorkerMain,
+        (ready.sendPort, incoming.sendPort),
+        onExit: exited.sendPort,
+        debugName: 'speech-worker',
+      );
+    } catch (_) {
+      ready.close();
+      incoming.close();
+      exited.close();
+      rethrow;
+    }
     try {
       final port = await ready.first as SendPort;
-      final incoming = ReceivePort();
       final worker = _SpeechWorker._(isolate, port, incoming, exited);
       incoming.listen(worker._onMessage, onDone: worker._onClosed);
+      exited.listen((_) {
+        if (!worker._exitCompleter.isCompleted) {
+          worker._exitCompleter.complete();
+        }
+        worker._onClosed();
+      });
       return worker;
+    } catch (_) {
+      incoming.close();
+      exited.close();
+      isolate.kill(priority: Isolate.immediate);
+      rethrow;
     } finally {
       ready.close();
     }
@@ -215,9 +242,11 @@ class _SpeechWorker {
       completer.complete(message);
       return;
     }
-    if (message is (String, String)) {
-      final (error, stack) = message;
-      completer.completeError(StateError(error), StackTrace.fromString(stack));
+    if (message is _WorkerFailure) {
+      completer.completeError(
+        StateError(message.message),
+        StackTrace.fromString(message.stack),
+      );
       return;
     }
     if (message is List && message.length >= 2) {
@@ -248,7 +277,7 @@ class _SpeechWorker {
     _closed = true;
     try {
       _port.send(const _DisposeRequest());
-      await _exited.first.timeout(const Duration(milliseconds: 1500));
+      await _exitCompleter.future.timeout(const Duration(milliseconds: 1500));
     } catch (_) {
       // The worker may already be gone; killing it below is still safe.
     } finally {
@@ -264,7 +293,8 @@ class _SpeechWorker {
   }
 }
 
-void _speechWorkerMain(SendPort ready) {
+void _speechWorkerMain((SendPort, SendPort) args) {
+  final (ready, responses) = args;
   final requests = ReceivePort();
   ready.send(requests.sendPort);
   sherpa.OfflineRecognizer? recognizer;
@@ -304,7 +334,7 @@ void _speechWorkerMain(SendPort ready) {
             sampleRate: request.sampleRate,
             chunkSeconds: request.chunkSeconds,
           );
-          ready.send(
+          responses.send(
             _TranscribeResponse(
               text: transcript.text,
               language: transcript.language,
@@ -314,7 +344,7 @@ void _speechWorkerMain(SendPort ready) {
             ),
           );
         } catch (e, s) {
-          ready.send((e.toString(), s.toString()));
+          responses.send(_WorkerFailure(e.toString(), s.toString()));
         }
     }
   });
