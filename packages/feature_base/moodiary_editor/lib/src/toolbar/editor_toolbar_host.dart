@@ -27,7 +27,6 @@ class EditorToolbarHost extends StatefulWidget {
   final VoidCallback? onPickCategory;
   final String? categoryName;
   final Future<void> Function(String src)? onTranscribeAudio;
-  final Future<void> Function(String src)? onViewTranscript;
 
   const EditorToolbarHost({
     super.key,
@@ -39,7 +38,6 @@ class EditorToolbarHost extends StatefulWidget {
     this.onPickCategory,
     this.categoryName,
     this.onTranscribeAudio,
-    this.onViewTranscript,
   });
 
   @override
@@ -197,15 +195,6 @@ class _EditorToolbarHostState extends State<EditorToolbarHost> {
       _transcribing.remove(src);
       if (mounted) setState(() {});
     }
-  }
-
-  Future<void> _viewTranscript() async {
-    final node = _state.node;
-    if (node == null || node.type != .audio) return;
-    final src = node.attrs['src'] as String? ?? '';
-    final view = widget.onViewTranscript;
-    if (src.isEmpty || view == null) return;
-    await view(src);
   }
 
   void _onInsert(InsertItem item) {
@@ -434,9 +423,6 @@ class _EditorToolbarHostState extends State<EditorToolbarHost> {
                   : () => unawaited(_transcribeAudio()),
               transcribing:
                   selectedSrc != null && _transcribing.contains(selectedSrc),
-              onViewTranscript: widget.onViewTranscript == null
-                  ? null
-                  : () => unawaited(_viewTranscript()),
             );
             return Column(
               mainAxisSize: MainAxisSize.min,

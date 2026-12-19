@@ -71,6 +71,7 @@ class ToolbarLabelButton extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
   final bool pressed;
+  final bool loading;
 
   const ToolbarLabelButton({
     super.key,
@@ -78,6 +79,7 @@ class ToolbarLabelButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.pressed = false,
+    this.loading = false,
   });
 
   @override
@@ -104,7 +106,17 @@ class ToolbarLabelButton extends StatelessWidget {
           mainAxisSize: .min,
           spacing: 6,
           children: [
-            Icon(icon, size: 16, color: foreground),
+            if (loading)
+              SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: foreground,
+                ),
+              )
+            else
+              Icon(icon, size: 16, color: foreground),
             Flexible(
               child: Text(
                 label,
