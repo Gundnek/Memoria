@@ -160,7 +160,7 @@ class AssistantSessionConfigResolver {
     final caps = capabilitiesFor(provider, model);
     final levels = provider == null
         ? const <String>[]
-        : resolver.levelsFor(provider, wanted);
+        : resolver.levelsForPreset(provider, model);
     return AssistantSessionConfig(
       provider: provider,
       modelId: resolved?.modelId ?? '',

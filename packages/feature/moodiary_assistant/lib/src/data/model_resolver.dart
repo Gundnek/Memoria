@@ -69,8 +69,11 @@ class ModelResolver {
     return const [];
   }
 
-  List<String> levelsFor(LlmProvider provider, String modelId) {
-    final preset = resolve(provider, modelId).preset;
+  List<String> levelsFor(LlmProvider provider, String modelId) =>
+      levelsForPreset(provider, resolve(provider, modelId).preset);
+
+  /// 用已经解析出的 [preset] 取档位，避免为同一模型再查一次目录。
+  List<String> levelsForPreset(LlmProvider provider, LlmModelPreset? preset) {
     if (preset != null) return reasoningLevelsFor(preset);
     return provider.reasoning ? customReasoningLevels : const [];
   }

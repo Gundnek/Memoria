@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moodiary_assistant/src/data/llm_preset_repository.dart';
+import 'package:moodiary_assistant/src/data/model_resolver.dart';
 import 'package:moodiary_http/moodiary_http.dart';
 import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_storage/moodiary_storage.dart';
@@ -437,6 +438,152 @@ void main() {
       expect(results.last.single.id, 'anthropic');
       await repo.refresh();
       expect(http.calls, 2);
+    });
+  });
+
+  group('cachedPresets 解码复用', () {
+    late MemoryKVStorage kv;
+
+    setUp(() {
+      kv = MemoryKVStorage();
+      KVStore.installForTesting(kv);
+      addTearDown(KVStore.resetForTesting);
+    });
+
+    String encode(Map<String, dynamic> providers) => jsonEncode(
+      parseModelsDevCatalog(_catalog(providers))
+          .map((e) => e.toJson())
+          .toList(),
+    );
+
+    test('重复读取复用同一份解码结果', () {
+      MoodiaryKVs.llmPresetCache.set(encode({'anthropic': _anthropic}));
+      final repo = LlmPresetRepository(_StubHttp(() => throw StateError('no')));
+      final first = repo.cachedPresets();
+      final second = repo.cachedPresets();
+      expect(first.single.id, 'anthropic');
+      expect(identical(first, second), isTrue);
+    });
+
+    test('底层缓存被改写后重新解码', () {
+      MoodiaryKVs.llmPresetCache.set(encode({'anthropic': _anthropic}));
+      final repo = LlmPresetRepository(_StubHttp(() => throw StateError('no')));
+      expect(repo.cachedPresets().single.id, 'anthropic');
+      MoodiaryKVs.llmPresetCache.set(encode({'deepseek': _deepseek}));
+      expect(repo.cachedPresets().single.id, 'deepseek');
+    });
+
+    test('缓存为空或损坏时返回空并清掉旧结果', () {
+      MoodiaryKVs.llmPresetCache.set(encode({'anthropic': _anthropic}));
+      final repo = LlmPresetRepository(_StubHttp(() => throw StateError('no')));
+      expect(repo.cachedPresets().single.id, 'anthropic');
+      MoodiaryKVs.llmPresetCache.set('{broken');
+      expect(repo.cachedPresets(), isEmpty);
+      MoodiaryKVs.llmPresetCache.set('');
+      expect(repo.cachedPresets(), isEmpty);
+    });
+
+    test('刷新后直接复用新目录，不再回读旧的解码结果', () async {
+      MoodiaryKVs.llmPresetCache.set(encode({'anthropic': _anthropic}));
+      final repo = LlmPresetRepository(
+        _StubHttp(() async => _catalog({'deepseek': _deepseek})),
+      );
+      expect(repo.cachedPresets().single.id, 'anthropic');
+      final refreshed = await repo.refresh();
+      expect(refreshed.single.id, 'deepseek');
+      expect(identical(repo.cachedPresets(), refreshed), isTrue);
+    });
+
+    test('返回的目录不可被调用方修改', () {
+      MoodiaryKVs.llmPresetCache.set(encode({'anthropic': _anthropic}));
+      final repo = LlmPresetRepository(_StubHttp(() => throw StateError('no')));
+      expect(() => repo.cachedPresets().clear(), throwsUnsupportedError);
+    });
+  });
+
+  group('ModelResolver 复用已解析模型', () {
+    late MemoryKVStorage kv;
+
+    setUp(() {
+      kv = MemoryKVStorage();
+      KVStore.installForTesting(kv);
+      addTearDown(KVStore.resetForTesting);
+    });
+
+    test('preset 模型用 levelsForPreset 与 levelsFor 结果一致', () {
+      final catalog = parseModelsDevCatalog(
+        _catalog({
+          'p': {
+            'id': 'p',
+            'npm': '@ai-sdk/openai-compatible',
+            'api': 'https://p.example/v1',
+            'name': 'P',
+            'models': {
+              'm': {
+                'id': 'm',
+                'name': 'M',
+                'tool_call': true,
+                'reasoning': true,
+                'reasoning_options': [
+                  {
+                    'type': 'effort',
+                    'values': ['low', 'high'],
+                  },
+                ],
+              },
+            },
+          },
+        }),
+      );
+      MoodiaryKVs.llmPresetCache.set(
+        jsonEncode(catalog.map((e) => e.toJson()).toList()),
+      );
+      final resolver = ModelResolver(
+        LlmPresetRepository(_StubHttp(() => throw StateError('no'))),
+      );
+      final provider = LlmProvider(
+        id: 'p1',
+        name: 'P',
+        type: AssistantProviderType.openaiCompletions.id,
+        baseUrl: 'https://p.example/v1',
+        defaultModel: 'm',
+        createdAt: DateTime(2026),
+        sortOrder: 0,
+        presetId: 'p',
+      );
+      final resolved = resolver.resolve(provider, 'm');
+      expect(resolved.preset, isNotNull);
+      expect(resolver.levelsForPreset(provider, resolved.preset), [
+        'low',
+        'high',
+      ]);
+      expect(
+        resolver.levelsForPreset(provider, resolved.preset),
+        resolver.levelsFor(provider, 'm'),
+      );
+    });
+
+    test('自定义提供方没有 preset，走 reasoning 开关', () {
+      final resolver = ModelResolver(
+        LlmPresetRepository(_StubHttp(() => throw StateError('no'))),
+      );
+      final provider = LlmProvider(
+        id: 'c1',
+        name: 'Custom',
+        type: AssistantProviderType.openaiCompletions.id,
+        baseUrl: 'https://c.example/v1',
+        defaultModel: 'x',
+        createdAt: DateTime(2026),
+        sortOrder: 0,
+        reasoning: true,
+      );
+      final resolved = resolver.resolve(provider, 'x');
+      expect(resolved.preset, isNull);
+      expect(
+        resolver.levelsForPreset(provider, resolved.preset),
+        resolver.levelsFor(provider, 'x'),
+      );
+      expect(resolver.levelsForPreset(provider, null), isNotEmpty);
     });
   });
 }

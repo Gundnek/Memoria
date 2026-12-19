@@ -22,17 +22,36 @@ class LlmPresetRepository {
     return refresh();
   }
 
+  Future<List<LlmProviderPreset>>? _inFlight;
+
+  /// 最近一次解码结果及其来源字符串。目录缓存是一份完整的多提供方模型表，
+  /// 解码开销随目录体积线性增长，而配置解析（新建/进入会话、选模型）会
+  /// 反复同步读它；来源没变时直接复用，避免在 UI 线程上重复解析。
+  String? _decodedSource;
+  List<LlmProviderPreset>? _decodedPresets;
+
   List<LlmProviderPreset> cachedPresets() {
     final cached = MoodiaryKVs.llmPresetCache.get() ?? '';
-    if (cached.isEmpty) return const [];
+    if (cached.isEmpty) {
+      _decodedSource = null;
+      _decodedPresets = null;
+      return const [];
+    }
+    final reused = _decodedPresets;
+    if (reused != null && _decodedSource == cached) return reused;
     try {
-      return _decodeCache(cached);
+      final decoded = List<LlmProviderPreset>.unmodifiable(
+        _decodeCache(cached),
+      );
+      _decodedSource = cached;
+      _decodedPresets = decoded;
+      return decoded;
     } catch (_) {
+      _decodedSource = null;
+      _decodedPresets = null;
       return const [];
     }
   }
-
-  Future<List<LlmProviderPreset>>? _inFlight;
 
   Future<List<LlmProviderPreset>> refresh() {
     final running = _inFlight;
@@ -47,7 +66,12 @@ class LlmPresetRepository {
     final normalized = await compute(_normalize, body);
     MoodiaryKVs.llmPresetCache.set(normalized);
     MoodiaryKVs.llmPresetCacheAt.set(DateTime.now().millisecondsSinceEpoch);
-    return _decodeCache(normalized);
+    final decoded = List<LlmProviderPreset>.unmodifiable(
+      _decodeCache(normalized),
+    );
+    _decodedSource = normalized;
+    _decodedPresets = decoded;
+    return decoded;
   }
 
   Future<String> _fetchBody() async {
