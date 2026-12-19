@@ -37,14 +37,22 @@ SpeechModelManager speechModelManager(Ref ref) =>
     SpeechModelManager(ref.watch(httpClientProvider));
 
 @Riverpod(keepAlive: true)
-SpeechBackend speechBackend(Ref ref) => const SherpaSpeechBackend();
+SpeechBackend speechBackend(Ref ref) {
+  final backend = SherpaSpeechBackend();
+  ref.onDispose(() => unawaited(backend.dispose()));
+  return backend;
+}
 
 @Riverpod(keepAlive: true)
-SpeechTranscriber speechTranscriber(Ref ref) => SpeechTranscriber(
-  ref.watch(speechModelManagerProvider),
-  ref.watch(speechBackendProvider),
-  decodeAudio: (path) async {
-    final decoded = await AudioDecoderApi().decodeToPcm16k(path);
-    return (pcm: decoded?.pcm, truncated: decoded?.truncated ?? false);
-  },
-);
+SpeechTranscriber speechTranscriber(Ref ref) {
+  final transcriber = SpeechTranscriber(
+    ref.watch(speechModelManagerProvider),
+    ref.watch(speechBackendProvider),
+    decodeAudio: (path) async {
+      final decoded = await AudioDecoderApi().decodeToPcm16k(path);
+      return (pcm: decoded?.pcm, truncated: decoded?.truncated ?? false);
+    },
+  );
+  ref.onDispose(() => unawaited(transcriber.dispose()));
+  return transcriber;
+}

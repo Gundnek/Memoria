@@ -47,7 +47,9 @@ class SpeechTranscriber {
     required SpeechAudioDecoder decodeAudio,
     int maxChars = defaultMaxChars,
   }) : _decodeAudio = decodeAudio,
-       _maxChars = maxChars;
+       _maxChars = maxChars {
+    _models.revision.addListener(_onModelRevision);
+  }
 
   static const int defaultMaxChars = 6000;
   static const int _maxCached = 8;
@@ -159,7 +161,16 @@ class SpeechTranscriber {
     }
   }
 
+  void _onModelRevision() {
+    // Drop any resident recognizer once the model files are removed.
+    _chain = _chain.then(
+      (_) => _backend.dispose(),
+      onError: (_) => _backend.dispose(),
+    );
+  }
+
   Future<void> dispose() async {
+    _models.revision.removeListener(_onModelRevision);
     await _chain;
     _cache.clear();
     await _backend.dispose();

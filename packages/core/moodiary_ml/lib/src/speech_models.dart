@@ -70,6 +70,10 @@ class SpeechModelManager {
     null,
   );
 
+  /// Incremented when model files are removed so loaded backends can drop
+  /// their resident recognizer instead of keeping the deleted model in memory.
+  final ValueNotifier<int> revision = ValueNotifier(0);
+
   Future<void>? _inFlight;
 
   bool get isDownloading => _inFlight != null;
@@ -222,5 +226,6 @@ class SpeechModelManager {
     if (isDownloading) return;
     await AppFiles.deleteFile(modelPathOf(spec));
     await AppFiles.deleteFile(tokensPathOf(spec));
+    revision.value++;
   }
 }
