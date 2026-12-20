@@ -85,6 +85,8 @@ class _MGlassActionButtonState extends State<MGlassActionButton>
           dimension: widget.size,
           child: MGlassContainer(
             borderRadius: widget.borderRadius,
+            sceneBlur: MuiGlassTokens.navBlur,
+            sceneSaturation: 1,
             child: IconTheme.merge(
               data: IconThemeData(size: 24, color: scheme.onSurface),
               child: Center(child: widget.icon),

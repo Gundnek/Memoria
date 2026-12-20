@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mui/src/themes/color_scheme.dart';
+import 'package:mui/src/themes/glass_tokens.dart';
 import 'package:mui/src/themes/mui_tokens.dart';
 import 'package:mui/src/themes/page_transitions.dart';
 import 'package:mui/src/themes/tokens.dart';
@@ -52,6 +53,7 @@ ThemeData buildMuiTheme({
   MuiStateTokens states = const MuiStateTokens(),
   Color onMedia = const Color(0xFFFFFFFF),
   Color? success,
+  MuiGlassTokens glass = MuiGlassTokens.disabled,
 }) {
   final cs = resolveColorScheme(brightness, accent);
   final text = buildTextTheme(font, cs.onSurface);
@@ -103,7 +105,9 @@ ThemeData buildMuiTheme({
     textTheme: text,
     materialTapTargetSize: MaterialTapTargetSize.padded,
     actionIconTheme: _actionIconTheme,
-    extensions: [tokens],
+    extensions: [tokens, glass],
+    // 场景模式：背景由 App 级固定层绘制，页面 Scaffold 透明透出。
+    scaffoldBackgroundColor: glass.enabled ? Colors.transparent : cs.surface,
 
     pageTransitionsTheme: PageTransitionsTheme(
       builders: {
@@ -135,7 +139,19 @@ ThemeData buildMuiTheme({
     cardTheme: CardThemeData(
       elevation: 0,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: lgRadius),
+      color: glass.enabled ? glass.cardFill : null,
+      shadowColor: glass.enabled ? Colors.transparent : null,
+      shape: RoundedRectangleBorder(
+        borderRadius: glass.enabled
+            ? BorderRadius.circular(glass.cardRadius)
+            : lgRadius,
+        side: glass.enabled
+            ? BorderSide(
+                color: glass.cardBorder,
+                width: MuiGlassTokens.cardBorderWidth,
+              )
+            : BorderSide.none,
+      ),
     ),
 
     filledButtonTheme: FilledButtonThemeData(
@@ -216,7 +232,9 @@ ThemeData buildMuiTheme({
 
     appBarTheme: AppBarTheme(
       centerTitle: false,
-      backgroundColor: cs.surface,
+      backgroundColor: glass.enabled ? Colors.transparent : cs.surface,
+      surfaceTintColor: glass.enabled ? Colors.transparent : null,
+      elevation: glass.enabled ? 0 : null,
       scrolledUnderElevation: 0,
       systemOverlayStyle: systemOverlayStyleOf(brightness),
     ),

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mui/src/themes/glass_tokens.dart';
 import 'package:mui/src/themes/mui_tokens.dart';
 import 'package:mui/src/themes/tokens.dart';
 import 'package:mui/src/themes/typography.dart';
@@ -26,6 +27,10 @@ class MuiThemeData with MuiValue {
     tokens.font,
   );
 
+  /// 场景模式玻璃材质令牌；非场景模式为 [MuiGlassTokens.disabled]。
+  late final MuiGlassTokens glass =
+      raw.extension<MuiGlassTokens>() ?? MuiGlassTokens.disabled;
+
   Color get onMedia => tokens.onMedia;
 
   Color get overlay => colors.surfaceContainerLowest.withValues(alpha: 0.9);
@@ -43,5 +48,5 @@ class MuiThemeData with MuiValue {
   MuiStateTokens get states => tokens.states;
 
   @override
-  List<Object?> get props => [raw, tokens];
+  List<Object?> get props => [raw, tokens, glass];
 }

@@ -79,18 +79,58 @@ class _MGlassNavBarState extends State<MGlassNavBar>
     super.dispose();
   }
 
+  /// 场景模式底栏：背景取色玻璃底（alpha 自适应）+ 固定 blur 24 + 顶部 1px 内高光 + 向上投影。
+  Widget _buildSceneBackground(MuiGlassTokens glass) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        boxShadow: [
+          BoxShadow(
+            color: MuiGlassTokens.navShadow,
+            offset: Offset(0, -2),
+            blurRadius: 12,
+          ),
+        ],
+      ),
+      child: ClipRect(
+        child: BackdropFilter(
+          filter: mGlassBackdropFilter(blur: MuiGlassTokens.navBlur),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ColoredBox(color: glass.glassColor),
+              const Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 1,
+                child: ColoredBox(color: MuiGlassTokens.navTopHighlight),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
     final tabCount = widget.destinations.length;
-    final scheme = context.theme.colors;
+    final theme = context.theme;
+    final scheme = theme.colors;
+    final glass = theme.glass;
+    final scene = glass.enabled;
     return MediaQuery.withNoTextScaling(
       child: SizedBox(
         height: MGlassNavBar.height + bottomInset,
         child: Stack(
           fit: StackFit.expand,
+          clipBehavior: Clip.none,
           children: [
-            const MGlassContainer(borderRadius: 0, child: SizedBox.expand()),
+            if (scene)
+              _buildSceneBackground(glass)
+            else
+              const MGlassContainer(borderRadius: 0, child: SizedBox.expand()),
             Positioned(
               left: 0,
               right: 0,
@@ -108,11 +148,18 @@ class _MGlassNavBarState extends State<MGlassNavBar>
                       id: _indicatorId,
                       child: DecoratedBox(
                         decoration: ShapeDecoration(
-                          color: scheme.primary.withValues(alpha: 0.16),
-                          shape: const RoundedRectangleBorder(
-                            borderRadius: BorderRadius.all(
+                          color: scene
+                              ? MuiGlassTokens.navIndicatorFill
+                              : scheme.primary.withValues(alpha: 0.16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: const BorderRadius.all(
                               Radius.circular(_indicatorRadius),
                             ),
+                            side: scene
+                                ? const BorderSide(
+                                    color: MuiGlassTokens.navIndicatorBorder,
+                                  )
+                                : BorderSide.none,
                           ),
                         ),
                       ),
@@ -216,11 +263,24 @@ class _Tab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.theme;
+    final glass = theme.glass;
+    final scene = glass.enabled;
     final label = theme.typography.labelSmall;
     final inheritedStyle = DefaultTextStyle.of(context).style;
+    final Color? sceneIcon = scene
+        ? (selected
+              ? MuiGlassTokens.navSelectedIcon
+              : MuiGlassTokens.navUnselectedIcon)
+        : null;
+    final Color? sceneLabel = scene
+        ? (selected
+              ? MuiGlassTokens.navSelectedLabel
+              : MuiGlassTokens.navUnselectedLabel)
+        : null;
     final labelStyle = (selected ? label.emphasized : label).onSurface.copyWith(
       height: inheritedStyle.height,
       letterSpacing: inheritedStyle.letterSpacing,
+      color: sceneLabel,
     );
     return Semantics(
       button: true,
@@ -240,9 +300,11 @@ class _Tab extends StatelessWidget {
                   IconTheme.merge(
                     data: IconThemeData(
                       size: 25,
-                      color: selected
-                          ? theme.colors.primary
-                          : theme.colors.onSurface,
+                      color:
+                          sceneIcon ??
+                          (selected
+                              ? theme.colors.primary
+                              : theme.colors.onSurface),
                     ),
                     child: destination.icon,
                   ),
