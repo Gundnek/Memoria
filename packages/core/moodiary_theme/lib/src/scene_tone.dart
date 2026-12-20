@@ -9,12 +9,18 @@ const double _refGlassAlpha = 0.18;
 const double _targetSaturation = 0.39;
 const double _targetLightness = 0.26;
 
+// 中性冷灰玻璃基色（不随图偏绿）：图片色相只混入 15% 做环境暗示。
+const int _neutralTintR = 30;
+const int _neutralTintG = 34;
+const int _neutralTintB = 42;
+const double _imageHueMix = 0.15;
+
 const double _minGlassAlpha = 0.12;
 const double _maxGlassAlpha = 0.40;
 
-const int _fallbackTintR = 41;
-const int _fallbackTintG = 88;
-const int _fallbackTintB = 94;
+const int _fallbackTintR = _neutralTintR;
+const int _fallbackTintG = _neutralTintG;
+const int _fallbackTintB = _neutralTintB;
 
 double _clamp(double v, double lo, double hi) => math.min(hi, math.max(lo, v));
 
@@ -69,22 +75,6 @@ double _relativeLuminance(int r, int g, int b) {
     h = (rf - gf) / d + 4;
   }
   return ((h * 60 + 360) % 360, s, l);
-}
-
-/// 参考 `adjustColorForCard`：从主色推导卡片/描边的半透明色。
-Color _adjustCardColor(
-  int r,
-  int g,
-  int b, {
-  required double alpha,
-  required double saturationBoost,
-  required double lightnessBoost,
-}) {
-  final (h, s, l) = _rgbToHsl(r, g, b);
-  final adjustedS = math.min(1.0, s * (1 - saturationBoost));
-  final adjustedL = math.min(0.92, l + (1 - l) * lightnessBoost);
-  final (rr, gg, bb) = _hslToRgb(h, adjustedS, adjustedL);
-  return Color.fromRGBO(rr, gg, bb, alpha);
 }
 
 /// 从背景图采样得到的取色结果，随参数一起缓存进 KV，首帧稳定不闪。
@@ -159,39 +149,24 @@ class SceneTone {
   Color tintColorWithAlpha(double alpha) =>
       Color.fromRGBO(tintR, tintG, tintB, alpha);
 
-  /// 滚动卡片底色：参考 `getCardStyleFromImage`（暗主色 0.10 / 亮主色 0.08）。
-  Color get cardFillColor => hasDominant
-      ? _adjustCardColor(
-          dominantR,
-          dominantG,
-          dominantB,
-          alpha: dominantIsDark ? 0.10 : 0.08,
-          saturationBoost: 0.15,
-          lightnessBoost: 0.15,
-        )
-      : const Color.fromRGBO(217, 217, 217, 0.07);
+  /// 滚动卡片底色：中性冷白半透明（不再用主色染色，避免暗图/绿图让卡片发浑发绿）。
+  Color get cardFillColor => Color.fromRGBO(
+    232,
+    236,
+    243,
+    dominantIsDark ? 0.10 : 0.08,
+  );
 
-  /// 卡片细边：同一色相提亮、alpha 0.12 / 0.10。
-  Color get cardBorderColor => hasDominant
-      ? _adjustCardColor(
-          dominantR,
-          dominantG,
-          dominantB,
-          alpha: dominantIsDark ? 0.12 : 0.10,
-          saturationBoost: 0.05,
-          lightnessBoost: 0.25,
-        )
-      : const Color.fromRGBO(255, 255, 255, 0.08);
+  /// 卡片细边：中性白细边。
+  Color get cardBorderColor => Color.fromRGBO(
+    255,
+    255,
+    255,
+    dominantIsDark ? 0.14 : 0.12,
+  );
 
-  /// 卡片暗影颜色：主色压暗到 40% 再取 0.35 alpha（参考 `shadowColor`）。
-  Color get cardShadowColor => hasDominant
-      ? Color.fromRGBO(
-          (dominantR * 0.4).round(),
-          (dominantG * 0.4).round(),
-          (dominantB * 0.4).round(),
-          0.35,
-        )
-      : const Color.fromRGBO(0, 0, 0, 0.25);
+  /// 卡片暗影颜色：中性黑，不再带主色。
+  Color get cardShadowColor => const Color.fromRGBO(0, 0, 0, 0.30);
 
   /// 从 RGBA 字节流（如 64×64 缩略图）计算取色结果，纯函数、可单测。
   ///
@@ -265,7 +240,11 @@ class SceneTone {
     final meanSat = satCount > 0 ? satSum / satCount : 0.0;
     final tintSat =
         _targetSaturation * _clamp(meanSat / 0.2, 0.15, 1.0);
-    final (tr, tg, tb) = _hslToRgb(hue, tintSat, _targetLightness);
+    final (hr, hg, hb) = _hslToRgb(hue, tintSat, _targetLightness);
+    // 图片色相只保留 15%，其余混入中性冷灰基色，避免玻璃底泛绿/发脏。
+    final tr = (_neutralTintR + (hr - _neutralTintR) * _imageHueMix).round();
+    final tg = (_neutralTintG + (hg - _neutralTintG) * _imageHueMix).round();
+    final tb = (_neutralTintB + (hb - _neutralTintB) * _imageHueMix).round();
 
     return SceneTone(
       hasDominant: true,
@@ -280,7 +259,7 @@ class SceneTone {
   }
 
   Map<String, Object?> toJson() => {
-    'v': 1,
+    'v': 2,
     'hasDominant': hasDominant,
     'dr': dominantR,
     'dg': dominantG,
@@ -299,6 +278,8 @@ class SceneTone {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map) return null;
+      // 取色规则升级（v2：中性冷灰玻璃底 + 中性卡片色），旧缓存作废触发重采样。
+      if (decoded['v'] != 2) return null;
       int intOf(String key) {
         final v = decoded[key];
         if (v is! num || !v.isFinite) throw const FormatException();

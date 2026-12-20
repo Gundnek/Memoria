@@ -10,6 +10,7 @@ import 'package:moodiary_files/moodiary_files.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_logging/moodiary_logging.dart';
 import 'package:moodiary_migration/moodiary_migration.dart';
+import 'package:moodiary_mobile/app/background/scene_background_service.dart';
 import 'package:moodiary_mobile/app/di/bootstrap.dart';
 import 'package:moodiary_mobile/app/locale.dart';
 import 'package:moodiary_mobile/app/router/router.dart';
@@ -103,6 +104,22 @@ Future<void> _prepareSceneBackground() async {
     MoodiaryKVs.backgroundImage.set('');
     MoodiaryKVs.backgroundTone.set('');
     return;
+  }
+
+  // 取色缓存缺失或版本过期（规则调整）时，用存盘图重新采样，避免继续沿用旧配色。
+  if (SceneTone.tryDecode(MoodiaryKVs.backgroundTone.get() ?? '') == null) {
+    try {
+      final tone = await const SceneBackgroundService().sampleTone(
+        await file.readAsBytes(),
+      );
+      MoodiaryKVs.backgroundTone.set(tone.encode());
+    } catch (error, stack) {
+      logger.e(
+        'scene background tone resample failed',
+        error: error,
+        stackTrace: stack,
+      );
+    }
   }
 
   var failed = false;

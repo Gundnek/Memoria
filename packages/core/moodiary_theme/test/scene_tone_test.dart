@@ -25,12 +25,15 @@ void main() {
       expect(fallback.hasDominant, isFalse);
       expect(fallback.glassAlphaForMask(0), 0.18);
       expect(fallback.glassAlphaForMask(1), 0.18);
-      expect(fallback.cardFillColor, const Color.fromRGBO(217, 217, 217, 0.07));
+      expect(
+        fallback.cardFillColor,
+        const Color.fromRGBO(232, 236, 243, 0.08),
+      );
       expect(
         fallback.cardBorderColor,
-        const Color.fromRGBO(255, 255, 255, 0.08),
+        const Color.fromRGBO(255, 255, 255, 0.12),
       );
-      expect(fallback.cardShadowColor, const Color.fromRGBO(0, 0, 0, 0.25));
+      expect(fallback.cardShadowColor, const Color.fromRGBO(0, 0, 0, 0.30));
       expect(fallback.isDarkForMask(0.42), isTrue);
     });
 
@@ -53,22 +56,26 @@ void main() {
       // 16 级量化：41→48，88→96，94→96。
       expect((tone.dominantR, tone.dominantG, tone.dominantB), (48, 96, 96));
       expect(tone.dominantIsDark, isTrue);
-      // 同一套公式（S 0.39 / L 0.26）算得约 rgb(40, 86, 92)。
-      expect(tone.tintR, closeTo(40, 1));
-      expect(tone.tintG, closeTo(86, 1));
-      expect(tone.tintB, closeTo(92, 1));
-      // 暗主色：底色 alpha 0.10、描边 alpha 0.12、阴影取主色 40% 再 0.35。
-      expect(tone.cardFillColor.a, closeTo(0.10, 1e-6));
-      expect(tone.cardBorderColor.a, closeTo(0.12, 1e-6));
-      expect(tone.cardShadowColor, const Color.fromRGBO(19, 38, 38, 0.35));
+      // 图片色相只混入 15%，其余为中性冷灰基色：约 rgb(32, 42, 50)。
+      expect(tone.tintR, closeTo(32, 1));
+      expect(tone.tintG, closeTo(42, 1));
+      expect(tone.tintB, closeTo(50, 1));
+      // 暗主色：中性冷白底 alpha 0.10、白描边 alpha 0.14、中性黑阴影 0.30。
+      expect(tone.cardFillColor, const Color.fromRGBO(232, 236, 243, 0.10));
+      expect(
+        tone.cardBorderColor,
+        const Color.fromRGBO(255, 255, 255, 0.14),
+      );
+      expect(tone.cardShadowColor, const Color.fromRGBO(0, 0, 0, 0.30));
     });
 
-    test('亮主色：底色 alpha 0.08、描边 alpha 0.10', () {
+    test('亮主色：底色 alpha 0.08、描边 alpha 0.12', () {
       final tone = SceneTone.fromRgbaBytes(solidRgba(230, 220, 190));
       expect(tone.hasDominant, isTrue);
       expect(tone.dominantIsDark, isFalse);
       expect(tone.cardFillColor.a, closeTo(0.08, 1e-6));
-      expect(tone.cardBorderColor.a, closeTo(0.10, 1e-6));
+      expect(tone.cardBorderColor.a, closeTo(0.12, 1e-6));
+      expect(tone.cardShadowColor, const Color.fromRGBO(0, 0, 0, 0.30));
     });
 
     test('glassAlpha 公式与上下限', () {
