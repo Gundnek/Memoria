@@ -23,8 +23,8 @@ void main() {
 
       const fallback = SceneTone.fallback;
       expect(fallback.hasDominant, isFalse);
-      expect(fallback.glassAlphaForMask(0), 0.18);
-      expect(fallback.glassAlphaForMask(1), 0.18);
+      expect(fallback.glassAlphaForMask(0), 0.34);
+      expect(fallback.glassAlphaForMask(1), 0.34);
       expect(
         fallback.cardFillColor,
         const Color.fromRGBO(232, 236, 243, 0.08),
@@ -90,12 +90,12 @@ void main() {
         meanLinearLuminance: lum,
       );
 
-      expect(tone(0.104).glassAlphaForMask(0), closeTo(0.18, 1e-6));
-      // 遮罩半黑后显示亮度按 (1-mask)^2.2 衰减，落到下限 0.12。
-      expect(tone(0.104).glassAlphaForMask(0.5), closeTo(0.12, 1e-6));
-      expect(tone(0.25).glassAlphaForMask(0), closeTo(0.3552, 1e-4));
-      // 极亮图撞上限 0.40。
-      expect(tone(0.40).glassAlphaForMask(0), closeTo(0.40, 1e-6));
+      expect(tone(0.104).glassAlphaForMask(0), closeTo(0.34, 1e-6));
+      // 遮罩半黑后显示亮度按 (1-mask)^2.2 衰减，落到下限 0.34。
+      expect(tone(0.104).glassAlphaForMask(0.5), closeTo(0.34, 1e-6));
+      expect(tone(0.25).glassAlphaForMask(0), closeTo(0.5152, 1e-4));
+      // 极亮图撞上限 0.54。
+      expect(tone(0.40).glassAlphaForMask(0), closeTo(0.54, 1e-6));
     });
 
     test('遮罩影响玻璃底不透明度：越黑越透', () {

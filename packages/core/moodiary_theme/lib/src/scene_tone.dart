@@ -5,7 +5,9 @@ import 'dart:ui' show Color;
 
 /// 参考项目 `glassTheme.ts` 的定稿常量：默认青灰玻璃底与亮度基准。
 const double _refLuminance = 0.104;
-const double _refGlassAlpha = 0.18;
+// 玻璃底 alpha 区间较参考（0.12–0.40）整体上移：小图/绿调背景下的底栏与抽屉
+// 若过分透明会被背景色带偏，中性冷灰占比提高后更干净。
+const double _refGlassAlpha = 0.34;
 const double _targetSaturation = 0.39;
 const double _targetLightness = 0.26;
 
@@ -15,8 +17,8 @@ const int _neutralTintG = 34;
 const int _neutralTintB = 42;
 const double _imageHueMix = 0.15;
 
-const double _minGlassAlpha = 0.12;
-const double _maxGlassAlpha = 0.40;
+const double _minGlassAlpha = 0.34;
+const double _maxGlassAlpha = 0.54;
 
 const int _fallbackTintR = _neutralTintR;
 const int _fallbackTintG = _neutralTintG;
