@@ -41,6 +41,12 @@ class MuiGlassTokens extends ThemeExtension<MuiGlassTokens> with MuiValue {
   /// 浮层细边（参考 `rgba(255,255,255,0.10)`）。
   static const Color overlayBorder = Color.fromRGBO(255, 255, 255, 0.10);
 
+  /// 侧边栏内输入框底色（参考玻璃面板上的半透明白）。
+  static const Color panelFieldFill = Color.fromRGBO(255, 255, 255, 0.10);
+
+  /// 侧边栏遮罩（参考 `bg-black/35`）。
+  static const Color drawerScrim = Color.fromRGBO(0, 0, 0, 0.35);
+
   /// 底栏顶部 1px 内高光（参考 `inset 0 1px 0 rgba(255,255,255,0.07)`）。
   static const Color navTopHighlight = Color.fromRGBO(255, 255, 255, 0.07);
 

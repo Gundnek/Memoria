@@ -15,6 +15,7 @@ abstract final class MSheet {
     bool showHandle = true,
     bool barrierDismissible = true,
   }) {
+    final scene = context.theme.glass.enabled;
     return showModalBottomSheet<T>(
       context: context,
       useRootNavigator: true,
@@ -24,17 +25,51 @@ abstract final class MSheet {
       showDragHandle: showHandle,
       shape: _kSheetShape,
       clipBehavior: .antiAlias,
+      backgroundColor: scene ? Colors.transparent : null,
+      elevation: scene ? 0 : null,
       barrierColor: context.theme.colors.scrim.withValues(alpha: 0.32),
-      builder: (sheetContext) => Semantics(
-        scopesRoute: true,
-        namesRoute: true,
-        explicitChildNodes: true,
-        label: MaterialLocalizations.of(sheetContext).bottomSheetLabel,
-        child: _SheetInsets(
+      builder: (sheetContext) {
+        Widget sheet = _SheetInsets(
           topGap: showHandle ? 0 : 12,
           child: Builder(builder: builder),
-        ),
-      ),
+        );
+        if (scene) {
+          final glass = sheetContext.theme.glass;
+          sheet = ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            child: BackdropFilter(
+              filter: mGlassBackdropFilter(
+                blur: glass.cardBlur,
+                saturation: MuiGlassTokens.panelSaturation,
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: glass.glassColor,
+                  border: const Border(
+                    top: BorderSide(
+                      color: MuiGlassTokens.overlayBorder,
+                      width: 1,
+                    ),
+                  ),
+                ),
+                child: Stack(
+                  children: [
+                    const Positioned.fill(child: MGlassCornerHighlight()),
+                    sheet,
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+        return Semantics(
+          scopesRoute: true,
+          namesRoute: true,
+          explicitChildNodes: true,
+          label: MaterialLocalizations.of(sheetContext).bottomSheetLabel,
+          child: sheet,
+        );
+      },
     );
   }
 

@@ -119,6 +119,10 @@ ThemeData buildMuiTheme({
 
     iconTheme: IconThemeData(color: cs.onSurface),
     primaryIconTheme: IconThemeData(color: cs.onPrimary),
+    drawerTheme: glass.enabled
+        ? const DrawerThemeData(scrimColor: MuiGlassTokens.drawerScrim)
+        : null,
+
     dividerColor: glass.enabled
         ? const Color.fromRGBO(255, 255, 255, 0.08)
         : cs.outlineVariant,
@@ -242,7 +246,12 @@ ThemeData buildMuiTheme({
     ),
 
     dialogTheme: DialogThemeData(
-      backgroundColor: cs.surfaceContainerHigh,
+      backgroundColor: glass.enabled
+          ? Color.alphaBlend(
+              glass.glassColor,
+              const Color.fromRGBO(20, 22, 25, 1),
+            )
+          : cs.surfaceContainerHigh,
       surfaceTintColor: Colors.transparent,
       shadowColor: Colors.black.withValues(alpha: 0.24),
       elevation: 8,
@@ -256,8 +265,18 @@ ThemeData buildMuiTheme({
     ),
 
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: cs.surfaceContainer,
-      modalBackgroundColor: cs.surfaceContainer,
+      backgroundColor: glass.enabled
+          ? Color.alphaBlend(
+              glass.glassColor,
+              const Color.fromRGBO(20, 22, 25, 1),
+            )
+          : cs.surfaceContainer,
+      modalBackgroundColor: glass.enabled
+          ? Color.alphaBlend(
+              glass.glassColor,
+              const Color.fromRGBO(20, 22, 25, 1),
+            )
+          : cs.surfaceContainer,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       modalElevation: 0,
@@ -270,7 +289,14 @@ ThemeData buildMuiTheme({
       style: MenuStyle(
         elevation: WidgetStateProperty.all(0),
         surfaceTintColor: WidgetStateProperty.all(Colors.transparent),
-        backgroundColor: WidgetStatePropertyAll(cs.surfaceContainer),
+        backgroundColor: WidgetStatePropertyAll(
+          glass.enabled
+              ? Color.alphaBlend(
+                  glass.glassColor,
+                  const Color.fromRGBO(20, 22, 25, 1),
+                )
+              : cs.surfaceContainer,
+        ),
         shape: WidgetStatePropertyAll<OutlinedBorder>(
           RoundedRectangleBorder(
             borderRadius: lgRadius,
@@ -280,7 +306,12 @@ ThemeData buildMuiTheme({
       ),
     ),
     popupMenuTheme: PopupMenuThemeData(
-      color: cs.surfaceContainer,
+      color: glass.enabled
+          ? Color.alphaBlend(
+              glass.glassColor,
+              const Color.fromRGBO(20, 22, 25, 1),
+            )
+          : cs.surfaceContainer,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: lgRadius),
     ),

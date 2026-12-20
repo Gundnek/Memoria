@@ -74,138 +74,180 @@ class _CategoryDrawerState extends ConsumerState<CategoryDrawer> {
               (categories.isNotEmpty && (uncategorized ?? 0) > 0)
         : uncategorizedLabel.toLowerCase().contains(query);
 
-    return Drawer(
-      child: SafeArea(
-        child: Column(
-          crossAxisAlignment: .stretch,
-          children: [
-            if (_query.isNotEmpty ||
-                categories.length >= _kSearchThreshold ||
-                usedCount > _kTagSearchThreshold)
-              Padding(
-                padding: const .fromLTRB(12, 0, 12, 8),
-                child: SearchBar(
-                  hintText: context.l10n.diary.drawerSearchHint,
-                  leading: const Icon(LucideIcons.search, size: 20),
-                  constraints: const BoxConstraints(minHeight: 42),
-                  elevation: const WidgetStatePropertyAll(0),
-                  backgroundColor: WidgetStatePropertyAll(
-                    colors.surfaceContainerHigh,
-                  ),
-                  onChanged: (v) => setState(() => _query = v),
+    final glass = context.theme.glass;
+    final scene = glass.enabled;
+    final content = SafeArea(
+      child: Column(
+        crossAxisAlignment: .stretch,
+        children: [
+          if (_query.isNotEmpty ||
+              categories.length >= _kSearchThreshold ||
+              usedCount > _kTagSearchThreshold)
+            Padding(
+              padding: const .fromLTRB(12, 0, 12, 8),
+              child: SearchBar(
+                hintText: context.l10n.diary.drawerSearchHint,
+                leading: const Icon(LucideIcons.search, size: 20),
+                constraints: const BoxConstraints(minHeight: 42),
+                elevation: const WidgetStatePropertyAll(0),
+                backgroundColor: WidgetStatePropertyAll(
+                  scene
+                      ? MuiGlassTokens.panelFieldFill
+                      : colors.surfaceContainerHigh,
                 ),
-              ),
-            Expanded(
-              child: ListView(
-                padding: .only(
-                  bottom: 8 + MediaQuery.viewInsetsOf(context).bottom,
-                ),
-                children: [
-                  if (query.isEmpty) ...[
-                    _Tile(
-                      label: context.l10n.diary.categoryAllDiary,
-                      count: total,
-                      selected: filter.isAll,
-                      height: 48,
-                      leading: const Icon(LucideIcons.bookOpen, size: 18),
-                      onTap: () => _pick(const .all()),
-                    ),
-                    Divider(
-                      height: 1,
-                      thickness: 1,
-                      indent: 28,
-                      endIndent: 28,
-                      color: colors.outlineVariant,
-                    ),
-                  ],
-                  _SectionHeader(
-                    label: context.l10n.common.category,
-                    tooltip: context.l10n.diary.categoryManageEntry,
-                    onManage: () => _open(const CategoryManagerRoute()),
-                  ),
-                  for (final c in visibleCategories)
-                    _Tile(
-                      label: c.categoryName,
-                      count: counts?.byCategory[c.id],
-                      selected: filter.categoryId == c.id,
-                      color: categoryColorOf(colorValue: c.color, id: c.id),
-                      syncing: pending.updateCategoryIds.contains(c.id),
-                      onTap: () => _pick(.category(c.id)),
-                    ),
-                  if (query.isEmpty) ...[
-                    for (var i = 0; i < pending.newCategoryIds.length; i++)
-                      _PendingTile(
-                        label: context.l10n.diary.categorySyncingPlaceholder,
-                      ),
-                    if (categoryList?.isEmpty == true &&
-                        pending.newCategoryIds.isEmpty)
-                      _EmptyHint(label: context.l10n.diary.drawerNoCategories),
-                  ],
-                  if (showUncategorized)
-                    _Tile(
-                      label: uncategorizedLabel,
-                      count: uncategorized,
-                      selected: filter.uncategorized,
-                      onTap: () => _pick(const .uncategorized()),
-                    ),
-                  _SectionHeader(
-                    label: context.l10n.diary.tags,
-                    tooltip: context.l10n.diary.tagManageEntry,
-                    onManage: () => _open(const TagManagerRoute()),
-                  ),
-                  if (visibleTags.isNotEmpty)
-                    Padding(
-                      padding: const .symmetric(horizontal: 16),
-                      child: Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          for (final tag in visibleTags)
-                            // 标签密集平铺：小号气泡 + 小字号 + 收窄间距，一屏多显示几行
-                            MChip(
-                              size: .xSmall,
-                              padding: const EdgeInsetsDirectional.only(
-                                start: 10,
-                                end: 8,
-                              ),
-                              gap: 4,
-                              labelStyle: context
-                                  .theme
-                                  .typography
-                                  .labelMedium
-                                  .onSurfaceVariant,
-                              label: '#${tag.name}',
-                              semanticLabel: '#${tag.name}, ${tag.count}',
-                              trailing: Text('${tag.count}'),
-                              selected: filter.tagName == tag.name,
-                              onTap: () => _pick(.tag(tag.name)),
-                            ),
-                        ],
-                      ),
-                    ),
-                  if (query.isEmpty && catalog?.usage.isEmpty == true)
-                    _EmptyHint(label: context.l10n.diary.drawerNoTags),
-                  if (query.isNotEmpty &&
-                      categoryList != null &&
-                      catalog != null &&
-                      visibleCategories.isEmpty &&
-                      visibleTags.isEmpty &&
-                      !showUncategorized)
-                    Padding(
-                      padding: const .symmetric(horizontal: 16, vertical: 12),
-                      child: Text(
-                        context.l10n.diary.drawerNoMatch,
-                        style: context
-                            .theme
-                            .typography
-                            .bodyMedium
-                            .onSurfaceVariant,
-                      ),
-                    ),
-                ],
+                onChanged: (v) => setState(() => _query = v),
               ),
             ),
-          ],
+          Expanded(
+            child: ListView(
+              padding: .only(
+                bottom: 8 + MediaQuery.viewInsetsOf(context).bottom,
+              ),
+              children: [
+                if (query.isEmpty) ...[
+                  _Tile(
+                    label: context.l10n.diary.categoryAllDiary,
+                    count: total,
+                    selected: filter.isAll,
+                    height: 48,
+                    leading: const Icon(LucideIcons.bookOpen, size: 18),
+                    onTap: () => _pick(const .all()),
+                  ),
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    indent: 28,
+                    endIndent: 28,
+                    color: context.theme.raw.dividerColor,
+                  ),
+                ],
+                _SectionHeader(
+                  label: context.l10n.common.category,
+                  tooltip: context.l10n.diary.categoryManageEntry,
+                  onManage: () => _open(const CategoryManagerRoute()),
+                ),
+                for (final c in visibleCategories)
+                  _Tile(
+                    label: c.categoryName,
+                    count: counts?.byCategory[c.id],
+                    selected: filter.categoryId == c.id,
+                    color: categoryColorOf(colorValue: c.color, id: c.id),
+                    syncing: pending.updateCategoryIds.contains(c.id),
+                    onTap: () => _pick(.category(c.id)),
+                  ),
+                if (query.isEmpty) ...[
+                  for (var i = 0; i < pending.newCategoryIds.length; i++)
+                    _PendingTile(
+                      label: context.l10n.diary.categorySyncingPlaceholder,
+                    ),
+                  if (categoryList?.isEmpty == true &&
+                      pending.newCategoryIds.isEmpty)
+                    _EmptyHint(label: context.l10n.diary.drawerNoCategories),
+                ],
+                if (showUncategorized)
+                  _Tile(
+                    label: uncategorizedLabel,
+                    count: uncategorized,
+                    selected: filter.uncategorized,
+                    onTap: () => _pick(const .uncategorized()),
+                  ),
+                _SectionHeader(
+                  label: context.l10n.diary.tags,
+                  tooltip: context.l10n.diary.tagManageEntry,
+                  onManage: () => _open(const TagManagerRoute()),
+                ),
+                if (visibleTags.isNotEmpty)
+                  Padding(
+                    padding: const .symmetric(horizontal: 16),
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final tag in visibleTags)
+                          // 标签密集平铺：小号气泡 + 小字号 + 收窄间距，一屏多显示几行
+                          MChip(
+                            size: .xSmall,
+                            padding: const EdgeInsetsDirectional.only(
+                              start: 10,
+                              end: 8,
+                            ),
+                            gap: 4,
+                            labelStyle: context
+                                .theme
+                                .typography
+                                .labelMedium
+                                .onSurfaceVariant,
+                            label: '#${tag.name}',
+                            semanticLabel: '#${tag.name}, ${tag.count}',
+                            trailing: Text('${tag.count}'),
+                            selected: filter.tagName == tag.name,
+                            onTap: () => _pick(.tag(tag.name)),
+                          ),
+                      ],
+                    ),
+                  ),
+                if (query.isEmpty && catalog?.usage.isEmpty == true)
+                  _EmptyHint(label: context.l10n.diary.drawerNoTags),
+                if (query.isNotEmpty &&
+                    categoryList != null &&
+                    catalog != null &&
+                    visibleCategories.isEmpty &&
+                    visibleTags.isEmpty &&
+                    !showUncategorized)
+                  Padding(
+                    padding: const .symmetric(horizontal: 16, vertical: 12),
+                    child: Text(
+                      context.l10n.diary.drawerNoMatch,
+                      style:
+                          context.theme.typography.bodyMedium.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (!scene) return Drawer(child: content);
+    // 场景模式：背景取色玻璃面板（blur 40 + saturate 1.5）、右圆角 24、右侧 10% 白细边、
+    // 左缘大投影、左上 12% 径向高光；遮罩色由 DrawerThemeData.scrimColor 提供。
+    const radius = BorderRadius.horizontal(right: Radius.circular(24));
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(
+            color: Color.fromRGBO(0, 0, 0, 0.45),
+            offset: Offset(8, 0),
+            blurRadius: 40,
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: mGlassBackdropFilter(
+            blur: MuiGlassTokens.panelBlur,
+            saturation: MuiGlassTokens.panelSaturation,
+          ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: glass.glassColor,
+              border: const Border(
+                right: BorderSide(
+                  color: MuiGlassTokens.overlayBorder,
+                  width: 1,
+                ),
+              ),
+            ),
+            child: Stack(
+              children: [
+                const Positioned.fill(child: MGlassCornerHighlight()),
+                content,
+              ],
+            ),
+          ),
         ),
       ),
     );
