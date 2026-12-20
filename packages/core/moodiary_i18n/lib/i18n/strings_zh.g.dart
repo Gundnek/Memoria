@@ -184,6 +184,48 @@ class Translations$app$zh {
 	/// zh: '深色'
 	String get themeModeDark => '深色';
 
+	/// zh: '背景与卡片'
+	String get backgroundTitle => '背景与卡片';
+
+	/// zh: '选择图片'
+	String get backgroundPick => '选择图片';
+
+	/// zh: '更换图片'
+	String get backgroundReplace => '更换图片';
+
+	/// zh: '移除背景'
+	String get backgroundRemove => '移除背景';
+
+	/// zh: '未设置'
+	String get backgroundNotSet => '未设置';
+
+	/// zh: '选择一张图片作为全 App 背景；设置后界面固定为深色，移除后恢复原主题模式。'
+	String get backgroundHint => '选择一张图片作为全 App 背景；设置后界面固定为深色，移除后恢复原主题模式。';
+
+	/// zh: '不透明度'
+	String get backgroundOpacity => '不透明度';
+
+	/// zh: '数值越高背景越暗，文字越清晰'
+	String get backgroundOpacityHint => '数值越高背景越暗，文字越清晰';
+
+	/// zh: '模糊度'
+	String get backgroundBlur => '模糊度';
+
+	/// zh: '卡片毛玻璃'
+	String get cardBlur => '卡片毛玻璃';
+
+	/// zh: '选择背景图后可调节以上三项'
+	String get backgroundSlidersDisabledHint => '选择背景图后可调节以上三项';
+
+	/// zh: '背景图只保存在本机，不参与同步与导出'
+	String get backgroundLocalNote => '背景图只保存在本机，不参与同步与导出';
+
+	/// zh: '背景设置失败，请重试'
+	String get backgroundPickFailed => '背景设置失败，请重试';
+
+	/// zh: '已设置自定义背景，当前界面固定为深色；移除背景后恢复这里的主题模式。'
+	String get backgroundForcedDarkHint => '已设置自定义背景，当前界面固定为深色；移除背景后恢复这里的主题模式。';
+
 	/// zh: '已选 {count}'
 	String homeSelected({required Object count}) => '已选 ${count}';
 

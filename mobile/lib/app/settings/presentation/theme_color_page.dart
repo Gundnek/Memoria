@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
+import 'package:moodiary_mobile/app/background/scene_background.dart';
 import 'package:moodiary_mobile/app/settings/presentation/widget/accent_sheet.dart';
 import 'package:moodiary_mobile/app/settings/presentation/widget/mood_palette_sheet.dart';
 import 'package:moodiary_mobile/app/settings/presentation/widget/theme_mode_dialog.dart';
@@ -33,6 +34,7 @@ class ThemeColorPage extends ConsumerWidget {
         ? ThemeAccentMode.values[index]
         : ThemeAccentMode.neutral;
     final palette = ref.watch(kvValueProvider(MoodiaryKVs.moodPalette));
+    final sceneActive = ref.watch(sceneBackgroundActiveProvider);
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.app.themeColorTitle)),
       body: Padding(
@@ -74,6 +76,16 @@ class ThemeColorPage extends ConsumerWidget {
                 ),
               ],
             ),
+            if (sceneActive)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(28, 12, 28, 0),
+                  child: Text(
+                    context.l10n.app.backgroundForcedDarkHint,
+                    style: context.theme.typography.bodySmall.onSurfaceVariant,
+                  ),
+                ),
+              ),
             SliverGap(context.safeBottom),
           ],
         ),

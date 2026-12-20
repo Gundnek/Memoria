@@ -1,6 +1,7 @@
 import 'package:moodiary_files/moodiary_files.dart';
 import 'package:moodiary_mobile/app/settings/presentation/about_page.dart';
 import 'package:moodiary_mobile/app/settings/presentation/accent_page.dart';
+import 'package:moodiary_mobile/app/settings/presentation/background_setting_page.dart';
 import 'package:moodiary_mobile/app/settings/presentation/editor_setting_page.dart';
 import 'package:moodiary_mobile/app/settings/presentation/font_page.dart';
 import 'package:moodiary_mobile/app/settings/presentation/privacy_page.dart';
@@ -70,6 +71,12 @@ class ThemeColorRoute extends MoodiaryRouteBase {
   const ThemeColorRoute() : super(path);
 }
 
+class BackgroundSettingRoute extends MoodiaryRouteBase {
+  static const String path = '/setting/background';
+
+  const BackgroundSettingRoute() : super(path);
+}
+
 class SemanticSearchRoute extends MoodiaryRouteBase {
   static const String path = '/setting/semantic_search';
 
@@ -105,6 +112,10 @@ List<RouteBase> settingRoutes() => [
   GoRoute(
     path: ThemeColorRoute.path,
     builder: (_, _) => const ThemeColorPage(),
+  ),
+  GoRoute(
+    path: BackgroundSettingRoute.path,
+    builder: (_, _) => const BackgroundSettingPage(),
   ),
   GoRoute(
     path: SemanticSearchRoute.path,

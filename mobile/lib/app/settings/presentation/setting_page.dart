@@ -149,6 +149,12 @@ class _AppearanceSection extends ConsumerWidget {
           onTap: () => _openSetting(context, const ThemeColorRoute()),
         ),
         SettingListTile(
+          title: context.l10n.app.backgroundTitle,
+          leading: _lead(context, LucideIcons.image),
+          trailing: _chevron(context),
+          onTap: () => _openSetting(context, const BackgroundSettingRoute()),
+        ),
+        SettingListTile(
           title: context.l10n.diary.pageViewModeButton,
           leading: _lead(context, LucideIcons.layoutList),
           trailing: _chevron(context),
