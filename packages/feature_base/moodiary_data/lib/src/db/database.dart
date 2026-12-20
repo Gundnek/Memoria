@@ -466,13 +466,19 @@ UPDATE diaries SET tags_text = COALESCE((SELECT group_concat(name, ' ') FROM
         if (table is VirtualTableInfo) continue;
         await delete(table).go();
       }
-      // vec0 虚表不在 allTables（非 drift 管理）
-      final vec = await customSelect(
-        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
-        variables: [const Variable('vec_diary_chunks')],
-      ).get();
-      if (vec.isNotEmpty) {
-        await customStatement('DELETE FROM vec_diary_chunks');
+      // vec0 虚表与语义派生表不在 allTables（非 drift 管理）
+      for (final name in const [
+        'vec_diary_chunks',
+        'vec_memories',
+        'memory_vectors',
+      ]) {
+        final exists = await customSelect(
+          "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+          variables: [Variable.withString(name)],
+        ).get();
+        if (exists.isNotEmpty) {
+          await customStatement('DELETE FROM $name');
+        }
       }
     });
   }

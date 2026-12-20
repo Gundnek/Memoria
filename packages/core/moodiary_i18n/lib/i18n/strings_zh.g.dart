@@ -1006,8 +1006,8 @@ class Translations$assistant$zh {
 	/// zh: '工具按权限模式执行：读取直接跑，写入按模式确认。删除类操作请留意：日记会进回收站，记忆则是永久删除。'
 	String get toolSectionNote => '工具按权限模式执行：读取直接跑，写入按模式确认。删除类操作请留意：日记会进回收站，记忆则是永久删除。';
 
-	/// zh: '个性化'
-	String get personalSectionTitle => '个性化';
+	/// zh: '模型设置'
+	String get modelSectionTitle => '模型设置';
 
 	/// zh: '助手说明'
 	String get notesTitle => '助手说明';
@@ -1186,8 +1186,8 @@ class Translations$assistant$zh {
 	/// zh: '联网'
 	String get webTitle => '联网';
 
-	/// zh: '允许助手搜索网页、读取链接正文（包括日记里的链接）；搜索词与链接会发送给第三方网站，关闭时不提供联网工具'
-	String get webTileSubtitle => '允许助手搜索网页、读取链接正文（包括日记里的链接）；搜索词与链接会发送给第三方网站，关闭时不提供联网工具';
+	/// zh: '允许助手搜索网页、读取链接；搜索词和链接会发送给第三方网站'
+	String get webTileSubtitle => '允许助手搜索网页、读取链接；搜索词和链接会发送给第三方网站';
 
 	/// zh: '网页搜索'
 	String get toolWebSearchTitle => '网页搜索';

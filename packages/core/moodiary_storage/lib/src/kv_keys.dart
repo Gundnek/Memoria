@@ -68,6 +68,10 @@ enum MoodiaryKVs<T extends Object> {
   homeViewMode<int>(defaultValue: 3 /* ViewModeType.timeline.number */),
   homeSortMode<int>(defaultValue: 0 /* DiarySort.timeDesc.number */),
 
+  /// 悬浮动作按钮位置（可用区域内 0~1 归一化坐标，x,y）。
+  homeActionPosition<String>(defaultValue: ''),
+  assistantActionPosition<String>(defaultValue: ''),
+
   // 首页卡片字段开关：默认全开，升级后与现状一致。
   // 日期时间始终显示，不在此列。
   homeCardMood<bool>(defaultValue: true),

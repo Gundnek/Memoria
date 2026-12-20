@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:json_schema_builder/json_schema_builder.dart';
 import 'package:moodiary_assistant/src/data/assistant_tool_definitions.dart';
 import 'package:moodiary_assistant/src/data/assistant_tools.dart';
 import 'package:moodiary_assistant/src/data/memory_repository.dart';
@@ -13,10 +14,24 @@ class _SemanticIndex extends Fake implements EmbedIndexService {
   _SemanticIndex(this.ids);
 
   final List<String> ids;
+  final List<String> memoryIds = [];
   int calls = 0;
+  int memoryCalls = 0;
 
   @override
   bool get enabled => true;
+
+  @override
+  Future<List<MemoryHit>> searchMemories(
+    String query, {
+    int limit = 12,
+  }) async {
+    memoryCalls++;
+    return [
+      for (final id in memoryIds.take(limit))
+        (memoryId: id, distance: 0.2),
+    ];
+  }
 
   @override
   Future<List<SemanticHit>> search(
@@ -82,5 +97,25 @@ void main() {
     expect(hits.first['similarity'], .75);
     expect(hits.last['via'], 'meaning');
     expect(index.calls, 1);
+  });
+
+  test('recall_memory 融合关键词与语义两路结果', () async {
+    final keyword = MemoryEntry.create(category: 'fact', text: '喜欢喝乌龙茶');
+    final meaning = MemoryEntry.create(
+      category: 'preference',
+      text: '周末只想安静待着',
+    );
+    await context.memory.put(keyword);
+    await context.memory.put(meaning);
+    index.memoryIds.add(meaning.id);
+    final def = assistantOnlyTools.firstWhere(
+      (tool) => tool.name == 'recall_memory',
+    );
+    final result = await def.call({'query': '茶', 'limit': 5}, context);
+    expect(await def.output.validate(result.data), isEmpty);
+    final facts = result.data['facts'] as List;
+    final ids = facts.map((f) => (f as Map)['id']).toSet();
+    expect(ids, {keyword.id, meaning.id});
+    expect(index.memoryCalls, 1);
   });
 }

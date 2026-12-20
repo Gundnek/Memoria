@@ -201,12 +201,6 @@ class _DataSection extends StatelessWidget {
           trailing: _chevron(context),
           onTap: () => _openSetting(context, const StorageRoute()),
         ),
-        SettingListTile(
-          title: context.l10n.app.recycle,
-          leading: _lead(context, LucideIcons.trash),
-          trailing: _chevron(context),
-          onTap: () => _openSetting(context, const RecycleRoute()),
-        ),
       ],
     );
   }

@@ -55,6 +55,7 @@ export 'components/common/video/video_chrome_controller.dart';
 export 'components/common/video/video_playback_controller.dart';
 export 'components/common/video/video_playback_port.dart';
 export 'components/common/video/video_playback_state.dart';
+export 'components/glass/glass_action_button.dart';
 export 'components/glass/glass_app.dart';
 export 'components/glass/glass_container.dart';
 export 'components/glass/glass_nav_bar.dart';

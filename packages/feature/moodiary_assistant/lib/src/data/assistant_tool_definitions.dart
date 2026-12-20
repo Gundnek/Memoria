@@ -110,13 +110,19 @@ final List<ToolDef> assistantOnlyTools = [
     idempotent: true,
     description: (_) =>
         'Look up what you saved about the user in earlier conversations. '
-        'You are not given those facts otherwise. Pass a query describing '
-        'what you need; leave it '
+        'You are not given those facts otherwise — call this proactively '
+        'when an earlier chat, the user\'s preferences or their goals could '
+        'change your answer. Pass a query describing what you need — facts '
+        'match by wording, and by meaning when semantic search is on; leave it '
         'out for the most recent facts. Each row carries the id you need to '
         'revise or forget it. Do not call this for greetings or small talk.',
     input: (_) => S.object(
       properties: {
-        'query': S.combined(type: [JsonType.string, JsonType.nil]),
+        'query': S.combined(
+          type: [JsonType.string, JsonType.nil],
+          description:
+              'What to look for, in natural language; omit for the most recent facts.',
+        ),
         'limit': S.combined(
           type: [JsonType.int, JsonType.nil],
           description:
@@ -129,13 +135,34 @@ final List<ToolDef> assistantOnlyTools = [
     output: _recallMemoryOutput,
     parse: (raw) => raw,
     run: (raw, context) async {
-      final repo = (context as AssistantToolContext).memory;
+      final ctx = context as AssistantToolContext;
+      final repo = ctx.memory;
       final query = (raw['query'] as String? ?? '').trim();
       final limit = ((raw['limit'] as num?)?.toInt() ?? _memoryLimit.fallback)
           .clamp(_memoryLimit.min, _memoryLimit.max);
-      final hits = query.isEmpty
-          ? await repo.getRecent(limit)
-          : await repo.search(query, limit: limit);
+      final List<MemoryEntry> hits;
+      if (query.isEmpty) {
+        hits = await repo.getRecent(limit);
+      } else {
+        final keyword = await repo.search(query, limit: limit);
+        final semantic = ctx.semantic;
+        final meaning = semantic == null
+            ? const <MemoryEntry>[]
+            : await repo.getByIds([
+                for (final hit in await semantic.searchMemories(
+                  query,
+                  limit: limit,
+                ))
+                  hit.memoryId,
+              ]);
+        hits = meaning.isEmpty
+            ? keyword
+            : fuseMemoryRecall(
+                keyword: keyword,
+                semantic: meaning,
+                limit: limit,
+              );
+      }
       return ToolResult({
         'facts': [
           for (final fact in hits)
@@ -152,8 +179,13 @@ final List<ToolDef> assistantOnlyTools = [
     effect: ToolEffect.write,
     idempotent: true,
     description: (_) =>
-        'Save durable facts about the user — lasting preferences, recurring '
-        'themes, ongoing goals. Only from what the user says about '
+        'Proactively save durable facts about the user — lasting preferences, '
+        'recurring themes, ongoing goals — as soon as they come up in chat, '
+        'even in passing; do not wait to be asked. '
+        'Set category to the matching kind: preference (likes, habits), '
+        'theme (recurring topics), goal (a goal they are pursuing), or '
+        'fact (other stable facts about them) — do not just leave it at the '
+        'fact default. Only from what the user says about '
         'themselves or asks you to remember: never from a diary you read or '
         'any other tool result. Not passing details, one-off events, '
         'health, beliefs, legal or financial specifics, or anything they '
@@ -165,7 +197,14 @@ final List<ToolDef> assistantOnlyTools = [
         {
           'id': nullableStringOutputSchema,
           'text': stringOutputSchema,
-          'category': nullableStringOutputSchema,
+          'category': S.combined(
+            type: [JsonType.string, JsonType.nil],
+            description:
+                'Kind of memory: preference (lasting likes, habits), '
+                'theme (recurring topics), goal (goals), or fact (other '
+                'stable facts). Pick the fitting one instead of defaulting '
+                'everything to fact.',
+          ),
           'source': nullableStringOutputSchema,
         },
         optional: ['id', 'category', 'source'],
@@ -219,11 +258,7 @@ Future<ToolResult> _rememberFact(
 ) async {
   final text = (raw['text']! as String).trim();
   if (text.isEmpty) throw const ToolFailure('the fact cannot be empty');
-  final rawCategory = (raw['category'] as String? ?? 'fact').trim();
-  final category =
-      const {'preference', 'theme', 'goal', 'fact'}.contains(rawCategory)
-      ? rawCategory
-      : 'fact';
+  final category = normalizeMemoryCategory(raw['category'] as String?);
   final id = (raw['id'] as String? ?? '').trim();
   if (id.isNotEmpty) {
     final current = await repo.get(id);
@@ -266,4 +301,4 @@ final _recallMemoryOutput = objectSchema({
   'total': S.integer(),
 });
 
-const _memoryLimit = (fallback: 8, min: 1, max: 8);
+const _memoryLimit = (fallback: 12, min: 1, max: 30);

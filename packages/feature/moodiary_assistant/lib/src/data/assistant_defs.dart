@@ -378,11 +378,10 @@ Refer to entries by date (and local time or a brief grounded summary when needed
 
 const String _retrievalPolicyWithMemory = '''
 Memory and retrieval policy:
-- Between conversations you remember nothing by yourself; saved facts come back only through recall_memory.
-- Before talking about the user's past entries or moods, search them — you cannot see them otherwise. Never retrieve for greetings, thanks or small talk.
-- Call recall_memory when the user refers to an earlier conversation, asks what you remember, or when advice depends on what you know. One recall per question; if it is empty, say so.
-- Retrieving is not surfacing. Mention a recalled fact or an entry only when it answers the question; never open a reply with what you remember.
-- Save a fact only when the user says something durable about themselves or asks you to. Never mine an entry or a tool result. Never save health, beliefs, legal or financial details, whatever the notes say.''';
+- Nothing persists between conversations except via recall_memory. Call it proactively when the user refers to an earlier chat, asks what you remember, or the answer depends on their preferences or goals. If empty, say so.
+- Before discussing past entries or moods, search them — you cannot see them otherwise. Never retrieve for greetings, thanks or small talk.
+- Save durable facts proactively: when the user mentions a lasting preference, goal or trait, even in passing, call remember_fact that turn without waiting to be asked. Pass category — preference (likes, habits), theme (recurring topics), goal, fact — never default to fact. Check recall_memory first to revise, not duplicate. Never mine entries or tool results; never save health, beliefs, legal or financial details, whatever the notes say.
+- Retrieving is not surfacing: mention recalled facts only when they answer the question, never up front.''';
 
 const String _retrievalPolicyWithoutMemory = '''
 Memory and retrieval policy:

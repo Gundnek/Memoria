@@ -57,7 +57,16 @@ class _MePageState extends ConsumerState<MePage> with RouteAware {
     // final moods = moodState.value;
     // final moodLoading = moodState.isLoading;
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.app.meTitle)),
+      appBar: AppBar(
+        title: Text(context.l10n.app.meTitle),
+        actions: [
+          IconButton(
+            tooltip: context.l10n.app.settingsTitle,
+            icon: const Icon(LucideIcons.slidersHorizontal),
+            onPressed: () => const SettingRoute().push(context),
+          ),
+        ],
+      ),
       body: ListView(
         padding: .fromLTRB(
           12,
@@ -108,6 +117,7 @@ class _MePageState extends ConsumerState<MePage> with RouteAware {
                 ? null
                 : catalog.value?.usage.where((tag) => tag.count > 0).length,
             placeCount: ref.watch(placeControllerProvider).value?.length,
+            recycleCount: ref.watch(recycleBinDiariesProvider).value?.length,
           ),
         ],
       ),
@@ -465,11 +475,13 @@ class _ManageRows extends StatelessWidget {
   final int? categoryCount;
   final int? tagCount;
   final int? placeCount;
+  final int? recycleCount;
 
   const _ManageRows({
     required this.categoryCount,
     required this.tagCount,
     required this.placeCount,
+    required this.recycleCount,
   });
 
   @override
@@ -509,11 +521,17 @@ class _ManageRows extends StatelessWidget {
             onTap: () => const TagManagerRoute().push(context),
           ),
           SettingListTile(
-            isLast: true,
             title: l10n.app.placeManager,
             leading: lead(LucideIcons.mapPinned),
             trailing: countChevron(placeCount),
             onTap: () => const PlaceManagerRoute().push(context),
+          ),
+          SettingListTile(
+            isLast: true,
+            title: l10n.app.recycle,
+            leading: lead(LucideIcons.archive),
+            trailing: countChevron(recycleCount),
+            onTap: () => const RecycleRoute().push(context),
           ),
         ],
       ),

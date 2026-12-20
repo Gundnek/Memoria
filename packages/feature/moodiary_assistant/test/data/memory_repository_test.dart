@@ -52,6 +52,62 @@ void main() {
     });
   });
 
+  group('recall 融合（关键词 + 语义）', () {
+    MemoryEntry entry(String id, {int minute = 0}) => MemoryEntry(
+      id: id,
+      category: 'fact',
+      text: id,
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1, 0, minute),
+    );
+
+    test('两路都命中的排最前，按 id 去重', () {
+      final fused = fuseMemoryRecall(
+        keyword: [entry('a'), entry('b')],
+        semantic: [entry('b'), entry('c')],
+        limit: 10,
+      );
+      expect(fused.map((m) => m.id), ['b', 'a', 'c']);
+    });
+
+    test('只命中语义也能召回，并受 limit 限制', () {
+      final fused = fuseMemoryRecall(
+        keyword: const [],
+        semantic: [entry('a'), entry('b'), entry('c')],
+        limit: 2,
+      );
+      expect(fused.map((m) => m.id), ['a', 'b']);
+    });
+  });
+
+  test('getByIds 按给定顺序返回，缺失项跳过', () async {
+    final a = await save('甲', category: 'fact');
+    final b = await save('乙', category: 'fact');
+    final hits = await repo.getByIds(['missing', b.id, a.id]);
+    expect(hits.map((m) => m.id), [b.id, a.id]);
+  });
+
+  group('normalizeMemoryCategory', () {
+    test('合法英文、大小写、复数与中文别名都归一化', () {
+      expect(normalizeMemoryCategory('preference'), 'preference');
+      expect(normalizeMemoryCategory('Preference'), 'preference');
+      expect(normalizeMemoryCategory('preferences'), 'preference');
+      expect(normalizeMemoryCategory('偏好'), 'preference');
+      expect(normalizeMemoryCategory('theme'), 'theme');
+      expect(normalizeMemoryCategory('主题'), 'theme');
+      expect(normalizeMemoryCategory('Goal'), 'goal');
+      expect(normalizeMemoryCategory('目标'), 'goal');
+      expect(normalizeMemoryCategory(' fact '), 'fact');
+      expect(normalizeMemoryCategory('事实'), 'fact');
+    });
+
+    test('空值和未知值退回 fact', () {
+      expect(normalizeMemoryCategory(null), 'fact');
+      expect(normalizeMemoryCategory(''), 'fact');
+      expect(normalizeMemoryCategory('something else'), 'fact');
+    });
+  });
+
   group('写入去重', () {
     test('换标点或大小写不算新的一条', () async {
       await save('I run on Mondays.');

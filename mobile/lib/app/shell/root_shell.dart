@@ -16,6 +16,7 @@ import 'package:moodiary_router/moodiary_router.dart';
 import 'package:moodiary_storage/moodiary_storage.dart';
 import 'package:mui/mui.dart';
 
+import 'draggable_shell_action.dart';
 import 'mood_upgrade_notice.dart';
 
 enum _ShellTab { diary, assistant, me }
@@ -83,24 +84,24 @@ class _MobileRootShellState extends ConsumerState<MobileRootShell> {
     await NewDiaryRoute(categoryId: categoryId).push(context);
   }
 
-  MGlassNavAction _navAction(BuildContext context, _ShellTab tab) {
+  Widget? _shellAction(BuildContext context, _ShellTab tab) {
     final l10n = context.l10n;
     return switch (tab) {
-      .diary => MGlassNavAction(
+      .diary => DraggableShellAction(
+        key: const ValueKey('shell-action-diary'),
+        positionKey: MoodiaryKVs.homeActionPosition,
         icon: const Icon(LucideIcons.pencilLine),
         tooltip: l10n.app.homePageAddDiaryButton,
         onPressed: _newDiary,
       ),
-      .assistant => MGlassNavAction(
+      .assistant => DraggableShellAction(
+        key: const ValueKey('shell-action-assistant'),
+        positionKey: MoodiaryKVs.assistantActionPosition,
         icon: const Icon(LucideIcons.messageCirclePlus),
         tooltip: l10n.assistant.newChat,
         onPressed: () => const AssistantConversationRoute().push(context),
       ),
-      .me => MGlassNavAction(
-        icon: const Icon(LucideIcons.settings),
-        tooltip: l10n.app.settingsTitle,
-        onPressed: () => const SettingRoute().push(context),
-      ),
+      .me => null,
     };
   }
 
@@ -124,13 +125,18 @@ class _MobileRootShellState extends ConsumerState<MobileRootShell> {
       // Activity 退到后台。展开期间显式接管返回，收起后归还给系统。
       onDrawerChanged: (isOpen) =>
           SystemNavigator.setFrameworkHandlesBack(isOpen),
-      body: MLazyIndexedStack(index: tab.index, children: _pages),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          MLazyIndexedStack(index: tab.index, children: _pages),
+          ?_shellAction(context, tab),
+        ],
+      ),
       bottomNavigationBar: MGlassNavBar(
         selectedIndex: tabs.indexOf(tab),
         onDestinationSelected: (index) =>
             ref.read(homeTabProvider.notifier).select(tabs[index].index),
         destinations: [for (final tab in tabs) _navDestination(context, tab)],
-        action: _navAction(context, tab),
       ),
     );
   }

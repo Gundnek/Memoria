@@ -245,11 +245,78 @@ void main() {
     expect(MoodiaryKVs.embeddingIndexStale.get(), isFalse);
   });
 
+  test('记忆向量按语义召回，内容修改与删除后增量同步', () async {
+    final now = dbTime(DateTime.utc(2026, 1, 1));
+    Future<void> saveMemory(String id, String content) => db
+        .into(db.memories)
+        .insert(
+          MemoriesCompanion.insert(
+            id: id,
+            category: 'fact',
+            content: content,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+
+    await saveMemory('m1', '周末想去旅行');
+    await saveMemory('m2', '最近工作很忙');
+
+    final travel = await index.searchMemories('旅行', limit: 2);
+    expect(travel.map((h) => h.memoryId), ['m1', 'm2']);
+    final callsAfterFirst = embedder.embeddedPassages;
+
+    // 同一批内容再次检索不重复嵌入
+    await index.searchMemories('工作', limit: 1);
+    expect(embedder.embeddedPassages, callsAfterFirst);
+
+    await db.customStatement(
+      'UPDATE memories SET content = ? WHERE id = ?',
+      ['晚上想吃美食', 'm1'],
+    );
+    final food = await index.searchMemories('美食', limit: 1);
+    expect(food.single.memoryId, 'm1');
+    expect(embedder.embeddedPassages, callsAfterFirst + 1);
+
+    await db.customStatement('DELETE FROM memories WHERE id = ?', ['m1']);
+    final afterDelete = await index.searchMemories('美食', limit: 2);
+    expect(afterDelete.map((h) => h.memoryId), isNot(contains('m1')));
+    expect(
+      (await db
+              .customSelect('SELECT COUNT(*) AS c FROM memory_vectors')
+              .getSingle())
+          .read<int>('c'),
+      1,
+    );
+  });
+
+  test('记忆检索在模型切换 stale 后重建向量', () async {
+    final now = dbTime(DateTime.utc(2026, 1, 1));
+    await db.into(db.memories).insert(
+      MemoriesCompanion.insert(
+        id: 'm1',
+        category: 'fact',
+        content: '周末想去旅行',
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    await index.searchMemories('旅行', limit: 1);
+    final before = embedder.embeddedPassages;
+
+    MoodiaryKVs.embeddingIndexStale.set(true);
+    final hits = await index.searchMemories('旅行', limit: 1);
+    expect(hits.single.memoryId, 'm1');
+    expect(embedder.embeddedPassages, before + 1);
+    expect(MoodiaryKVs.embeddingIndexStale.get(), isFalse);
+  });
+
   test('未启用时 drain/search 均为 no-op', () async {
     embedder.ready = false;
     await repo.insertADiary(makeDiary('d1', '旅行'));
     expect(await index.drain(), 0);
     expect(await queueCount(), 1);
     expect(await index.search('旅行'), isEmpty);
+    expect(await index.searchMemories('旅行'), isEmpty);
   });
 }

@@ -230,11 +230,13 @@ class DiaryController extends _$DiaryController
 
   /// 批量移入回收站：成功返回实际篇数，失败抛出由调用方提示。
   /// 走仓储的批量 SQL（单事务）——「全选」一次能选中几千篇，逐篇读写会卡死界面。
-  /// 批量 SQL 不发 DiaryEvent，列表与抽屉篇数都要手动刷新。
+  /// 批量 SQL 不发 DiaryEvent，列表、抽屉篇数、回收站都要手动刷新。
   Future<int> softDeleteByIds(Set<String> ids) async {
     if (ids.isEmpty) return 0;
     final moved = await _repository.softDeleteDiariesByIds(ids);
     ref.invalidate(categoryDiaryCountsProvider);
+    // 回收站由我的页常驻监听（显示条数），不失效就会拿着旧的空列表进回收站。
+    ref.invalidate(recycleBinDiariesProvider);
     await refresh();
     return moved;
   }

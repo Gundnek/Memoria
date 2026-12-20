@@ -44,11 +44,7 @@ class AssistantSettingPage extends StatelessWidget {
                 sliver: SliverIgnorePointer(
                   ignoring: !enabled,
                   sliver: const SliverMainAxisGroup(
-                    slivers: [
-                      _ProviderSection(),
-                      _PersonalSection(),
-                      _ToolSection(),
-                    ],
+                    slivers: [_ModelSection(), _ToolSection()],
                   ),
                 ),
               ),
@@ -57,18 +53,6 @@ class AssistantSettingPage extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _ProviderSection extends StatelessWidget {
-  const _ProviderSection();
-
-  @override
-  Widget build(BuildContext context) {
-    return MSliverSettingGroup(
-      title: context.l10n.assistant.modelProviderTitle,
-      children: const [_ProviderEntryTile()],
     );
   }
 }
@@ -135,22 +119,24 @@ class _ProviderEntryTileState extends ConsumerState<_ProviderEntryTile> {
   }
 }
 
-class _PersonalSection extends StatefulWidget {
-  const _PersonalSection();
+class _ModelSection extends StatefulWidget {
+  const _ModelSection();
 
   @override
-  State<_PersonalSection> createState() => _PersonalSectionState();
+  State<_ModelSection> createState() => _ModelSectionState();
 }
 
-class _PersonalSectionState extends State<_PersonalSection> {
+class _ModelSectionState extends State<_ModelSection> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final notes = (MoodiaryKVs.assistantUserNotes.get() ?? '').trim();
     final memoryOn = MoodiaryKVs.assistantMemoryEnabled.get() ?? true;
+    final webOn = MoodiaryKVs.assistantWebEnabled.get() ?? false;
     return MSliverSettingGroup(
-      title: l10n.assistant.personalSectionTitle,
+      title: l10n.assistant.modelSectionTitle,
       children: [
+        const _ProviderEntryTile(),
         SettingListTile(
           title: l10n.assistant.notesTitle,
           subtitle: notes.isEmpty
@@ -178,6 +164,16 @@ class _PersonalSectionState extends State<_PersonalSection> {
               ? () => const AssistantMemoriesRoute().push(context)
               : null,
         ),
+        SettingSwitchListTile(
+          title: l10n.assistant.webTitle,
+          subtitle: l10n.assistant.webTileSubtitle,
+          secondary: const Icon(LucideIcons.globe),
+          value: webOn,
+          onChanged: (v) {
+            MoodiaryKVs.assistantWebEnabled.set(v);
+            setState(() {});
+          },
+        ),
       ],
     );
   }
@@ -204,7 +200,6 @@ class _ToolSectionState extends State<_ToolSection> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final webOn = MoodiaryKVs.assistantWebEnabled.get() ?? false;
     return SliverMainAxisGroup(
       slivers: [
         MSliverSettingGroup(
@@ -216,16 +211,6 @@ class _ToolSectionState extends State<_ToolSection> {
               leading: const Icon(LucideIcons.shieldCheck),
               trailing: const Icon(LucideIcons.chevronRight),
               onTap: _pickMode,
-            ),
-            SettingSwitchListTile(
-              title: l10n.assistant.webTitle,
-              subtitle: l10n.assistant.webTileSubtitle,
-              secondary: const Icon(LucideIcons.globe),
-              value: webOn,
-              onChanged: (v) {
-                MoodiaryKVs.assistantWebEnabled.set(v);
-                setState(() {});
-              },
             ),
             for (final tool in AssistantTool.values) _toolTile(context, tool),
           ],

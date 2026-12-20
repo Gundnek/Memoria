@@ -2,10 +2,29 @@ import 'package:drift/drift.dart';
 import 'package:moodiary_data/moodiary_data.dart';
 import 'package:moodiary_models/moodiary_models.dart';
 
+/// 模型传入的 category 归一化：容错英文大小写/复数与中文标签，未知值退回 fact。
+String normalizeMemoryCategory(String? raw) {
+  final value = (raw ?? '').trim().toLowerCase();
+  return switch (value) {
+    'preference' || 'preferences' || '偏好' || '喜好' => 'preference',
+    'theme' || 'themes' || '主题' || '话题' => 'theme',
+    'goal' || 'goals' || '目标' => 'goal',
+    'fact' || 'facts' || '事实' => 'fact',
+    _ => 'fact',
+  };
+}
+
 class MemoryRepository {
   MemoryRepository(this._db);
 
   final MoodiaryDatabase _db;
+
+  static const List<String> categories = [
+    'preference',
+    'theme',
+    'goal',
+    'fact',
+  ];
 
   static MemoryEntry _toEntry(MemoryRow r) => MemoryEntry(
     id: r.id,
@@ -84,7 +103,7 @@ class MemoryRepository {
     return row.read(_db.memories.id.count()) ?? 0;
   }
 
-  Future<List<MemoryEntry>> search(String query, {int limit = 8}) async {
+  Future<List<MemoryEntry>> search(String query, {int limit = 12}) async {
     final all = await getAll();
     final terms = _terms(query);
     if (terms.isEmpty) return all.take(limit).toList();
@@ -125,6 +144,20 @@ class MemoryRepository {
     return row == null ? null : _toEntry(row);
   }
 
+  /// 按给定 id 顺序读取；不存在的（已被删）直接略过。
+  Future<List<MemoryEntry>> getByIds(Iterable<String> ids) async {
+    final unique = <String>{...ids};
+    if (unique.isEmpty) return const [];
+    final rows = await (_db.select(_db.memories)
+          ..where((m) => m.id.isIn(unique)))
+        .get();
+    final byId = {for (final r in rows) r.id: _toEntry(r)};
+    return [
+      for (final id in unique)
+        if (byId.containsKey(id)) byId[id]!,
+    ];
+  }
+
   Future<void> put(MemoryEntry entry) async {
     await _db
         .into(_db.memories)
@@ -146,4 +179,35 @@ class MemoryRepository {
     )..where((m) => m.id.equals(id))).go();
     return removed > 0;
   }
+}
+
+/// 关键词与语义两路召回的 RRF 融合，按 id 去重。
+List<MemoryEntry> fuseMemoryRecall({
+  required List<MemoryEntry> keyword,
+  required List<MemoryEntry> semantic,
+  required int limit,
+}) {
+  const k = 60;
+  final scores = <String, double>{};
+  final byId = <String, MemoryEntry>{};
+  for (var i = 0; i < keyword.length; i++) {
+    final entry = keyword[i];
+    byId[entry.id] = entry;
+    scores[entry.id] = (scores[entry.id] ?? 0) + 1 / (k + i + 1);
+  }
+  for (var i = 0; i < semantic.length; i++) {
+    final entry = semantic[i];
+    byId.putIfAbsent(entry.id, () => entry);
+    scores[entry.id] = (scores[entry.id] ?? 0) + 1 / (k + i + 1);
+  }
+  final ids = scores.keys.toList()
+    ..sort((a, b) {
+      final byScore = scores[b]!.compareTo(scores[a]!);
+      if (byScore != 0) return byScore;
+      final byTime = byId[b]!.updatedAt.compareTo(byId[a]!.updatedAt);
+      return byTime != 0 ? byTime : a.compareTo(b);
+    });
+  return [
+    for (final id in ids.take(limit)) byId[id]!,
+  ];
 }

@@ -19,6 +19,8 @@ typedef SemanticHit = ({
   int len,
 });
 
+typedef MemoryHit = ({String memoryId, double distance});
+
 class EmbedIndexService {
   EmbedIndexService(this._db, this._engine, this._openDiaries);
 
@@ -81,6 +83,7 @@ class EmbedIndexService {
       if (await _vecTableExists()) {
         await _db.customStatement('DROP TABLE vec_diary_chunks');
       }
+      await _dropMemoryTables();
     });
   }
 
@@ -136,6 +139,43 @@ class EmbedIndexService {
       if (best.length >= limit) break;
     }
     return best.values.toList();
+  }
+
+  /// 只做记忆向量召回（不碰日记分块）；索引按需增量同步，记忆增删改无需逐个通知。
+  Future<List<MemoryHit>> searchMemories(
+    String query, {
+    int limit = 12,
+  }) async {
+    final trimmed = query.trim();
+    if (!enabled || trimmed.isEmpty || limit <= 0) return const [];
+    try {
+      // 顺带处理模型切换留下的 stale：会连同记忆向量一起清掉重建。
+      if (!_draining) await drain(maxDiaries: 0);
+      if (MoodiaryKVs.embeddingIndexStale.get() ?? false) return const [];
+      await _ensureMemoryTables();
+      await _syncMemories();
+      final qvec = await _engine.embedQuery(trimmed);
+      final rows = await _db
+          .customSelect(
+            'SELECT mv.memory_id AS memory_id, v.distance AS distance '
+            'FROM vec_memories v '
+            'JOIN memory_vectors mv ON mv.rid = v.rowid '
+            'WHERE v.embedding MATCH ? AND k = ? '
+            'ORDER BY v.distance',
+            variables: [Variable(_f32Blob(qvec)), Variable(limit)],
+          )
+          .get();
+      return [
+        for (final row in rows)
+          (
+            memoryId: row.read<String>('memory_id'),
+            distance: row.read<double>('distance'),
+          ),
+      ];
+    } catch (e, s) {
+      logger.e('memory semantic search failed', error: e, stackTrace: s);
+      return const [];
+    }
   }
 
   Future<void> _reindexOne(String diaryId) async {
@@ -233,6 +273,7 @@ class EmbedIndexService {
       if (await _vecTableExists()) {
         await _db.customStatement('DROP TABLE vec_diary_chunks');
       }
+      await _dropMemoryTables();
       await _db.delete(_db.diaryChunks).go();
       await _db.delete(_db.embedQueue).go();
       await _db.customStatement(
@@ -253,14 +294,124 @@ class EmbedIndexService {
     );
   }
 
-  Future<bool> _vecTableExists() async {
+  Future<bool> _vecTableExists() => _tableExists('vec_diary_chunks');
+
+  Future<bool> _tableExists(String name) async {
     final rows = await _db
         .customSelect(
-          "SELECT 1 FROM sqlite_master WHERE type = 'table' "
-          "AND name = 'vec_diary_chunks'",
+          "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+          variables: [Variable.withString(name)],
         )
         .get();
     return rows.isNotEmpty;
+  }
+
+  Future<void> _dropMemoryTables() async {
+    if (await _tableExists('vec_memories')) {
+      await _db.customStatement('DROP TABLE vec_memories');
+    }
+    if (await _tableExists('memory_vectors')) {
+      await _db.customStatement('DROP TABLE memory_vectors');
+    }
+  }
+
+  Future<void> _ensureMemoryTables() async {
+    final dim = _engine.dim;
+    if (dim <= 0) throw StateError('embeddingDim not set');
+    final cols = await _db
+        .customSelect(
+          "SELECT sql FROM sqlite_master WHERE type = 'table' "
+          "AND name = 'vec_memories'",
+        )
+        .get();
+    final vecSql = cols.isEmpty ? null : cols.first.readNullable<String>('sql');
+    final mapExists = await _tableExists('memory_vectors');
+    // 模型维度变化、或上次建表中途失败：旧向量不能复用，整组重建。
+    if ((vecSql != null && !vecSql.contains('float[$dim]')) ||
+        (vecSql == null) != (!mapExists)) {
+      await _dropMemoryTables();
+    }
+    await _db.customStatement(
+      'CREATE VIRTUAL TABLE IF NOT EXISTS vec_memories '
+      'USING vec0(embedding float[$dim] distance_metric=cosine)',
+    );
+    await _db.customStatement(
+      'CREATE TABLE IF NOT EXISTS memory_vectors ('
+      'rid INTEGER PRIMARY KEY, '
+      'memory_id TEXT NOT NULL UNIQUE, '
+      'text_hash TEXT NOT NULL)',
+    );
+  }
+
+  Future<void> _memorySync = Future.value();
+
+  Future<void> _syncMemories() {
+    final run = _memorySync.then((_) => _syncMemoriesNow());
+    _memorySync = run.then((_) {}, onError: (_) {});
+    return run;
+  }
+
+  Future<void> _syncMemoriesNow() async {
+    final memories = await _db.select(_db.memories).get();
+    final indexedRows = await _db
+        .customSelect('SELECT rid, memory_id, text_hash FROM memory_vectors')
+        .get();
+    final indexed = <String, ({int rid, String hash})>{
+      for (final row in indexedRows)
+        row.read<String>('memory_id'): (
+          rid: row.read<int>('rid'),
+          hash: row.read<String>('text_hash'),
+        ),
+    };
+    final hashes = {for (final m in memories) m.id: _hash(m.content)};
+    final removed = [
+      for (final entry in indexed.entries)
+        if (hashes[entry.key] != entry.value.hash) entry.key,
+    ];
+    final pending = [
+      for (final m in memories)
+        if (indexed[m.id]?.hash != hashes[m.id]) m,
+    ];
+    if (removed.isEmpty && pending.isEmpty) return;
+
+    final vectors = <Float32List>[];
+    for (var i = 0; i < pending.length; i += _embedBatch) {
+      final end = min(i + _embedBatch, pending.length);
+      vectors.addAll(
+        await _engine.embedPassages([
+          for (final m in pending.sublist(i, end)) m.content,
+        ]),
+      );
+    }
+
+    await _db.transaction(() async {
+      for (final id in removed) {
+        final old = indexed[id];
+        if (old == null) continue;
+        await _db.customStatement(
+          'DELETE FROM vec_memories WHERE rowid = ?',
+          [old.rid],
+        );
+        await _db.customStatement(
+          'DELETE FROM memory_vectors WHERE rid = ?',
+          [old.rid],
+        );
+      }
+      for (var i = 0; i < pending.length; i++) {
+        final m = pending[i];
+        final rid = await _db.customInsert(
+          'INSERT INTO memory_vectors(memory_id, text_hash) VALUES (?, ?)',
+          variables: [
+            Variable.withString(m.id),
+            Variable.withString(hashes[m.id]!),
+          ],
+        );
+        await _db.customStatement(
+          'INSERT INTO vec_memories(rowid, embedding) VALUES (?, ?)',
+          [rid, _f32Blob(vectors[i])],
+        );
+      }
+    });
   }
 
   static String _hash(String text) => md5.convert(utf8.encode(text)).toString();

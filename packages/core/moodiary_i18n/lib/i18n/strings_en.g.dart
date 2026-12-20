@@ -379,7 +379,7 @@ class _Translations$assistant$en extends Translations$assistant$zh {
 	@override String thoughtFor({required Object duration}) => 'Thought for ${duration}s';
 	@override String get tool => 'Tools';
 	@override String get toolSectionNote => 'Tools follow the permission mode: reads run at once, writes ask according to the mode. Note what deletion does: a diary goes to the recycle bin, a saved fact is gone for good.';
-	@override String get personalSectionTitle => 'Personalisation';
+	@override String get modelSectionTitle => 'Model Settings';
 	@override String get notesTitle => 'Notes for the assistant';
 	@override String get notesEmpty => 'Not set';
 	@override String get notesLede => 'Notes the assistant reads in every conversation: how to address you, preferences, things to avoid.';
@@ -439,7 +439,7 @@ class _Translations$assistant$en extends Translations$assistant$zh {
 	@override String get toolForgetTitle => 'Forget a memory';
 	@override String get toolForgetDes => 'Delete saved memories.';
 	@override String get webTitle => 'Web access';
-	@override String get webTileSubtitle => 'Let the assistant search the web and read links, including links in your diaries. Queries and links are sent to third-party sites; when off, web tools are not available.';
+	@override String get webTileSubtitle => 'Let the assistant search the web and read links. Queries and links are sent to third-party sites.';
 	@override String get toolWebSearchTitle => 'Web search';
 	@override String get toolWebSearchDes => 'Search the public web for current information; requires web access in settings.';
 	@override String get toolReadUrlTitle => 'Read web page';
