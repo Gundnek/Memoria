@@ -61,6 +61,21 @@ enum MoodiaryKVs<T extends Object> {
 
   themeMode<int>(defaultValue: 0),
 
+  /// 自定义背景（beauty 分支）：`background/` 目录下的文件名；空串 = 未设置，非场景模式。
+  backgroundImage<String>(defaultValue: ''),
+
+  /// 背景黑色遮罩 alpha，语义同参考项目 `maskOpacity`：0.1–1.0，越大图越暗。
+  backgroundMaskOpacity<double>(defaultValue: 0.42),
+
+  /// 背景图自身模糊 0–20px。
+  backgroundBlur<double>(defaultValue: 0),
+
+  /// 全局卡片毛玻璃模糊 0–20px；仅设置背景后生效。
+  cardBlur<double>(defaultValue: 12),
+
+  /// 背景图取色缓存（`SceneTone` JSON），首帧直接用，避免卡片底色闪变。
+  backgroundTone<String>(defaultValue: ''),
+
   fontTheme<int>(defaultValue: 0),
 
   customFont<String>(defaultValue: ''),

@@ -37,6 +37,7 @@ class AppFiles {
       createDir(join(_filePath, 'video')),
       createDir(join(_filePath, 'file')),
       createDir(join(_filePath, 'font')),
+      createDir(backgroundDir),
     ]);
   }
 
@@ -162,6 +163,14 @@ class AppFiles {
   static String get imageDir => join(_filePath, 'image');
 
   static String get imageThumbDir => join(_filePath, 'image', 'thumb');
+
+  /// 自定义背景图目录（仅本机，不进同步/备份/清缓存）。
+  static String get backgroundDir => join(_filePath, 'background');
+
+  static Future<void> deleteBackground(String name) async {
+    if (name.isEmpty) return;
+    await deleteFile(join(backgroundDir, name));
+  }
 
   static Future<void> deleteImage(String name) async {
     await deleteFile(getRealPath('image', name));
