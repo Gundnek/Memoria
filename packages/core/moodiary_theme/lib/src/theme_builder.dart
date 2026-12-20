@@ -100,19 +100,28 @@ class ThemeBuilder {
             ),
     );
     final accent = _resolveAccent(seed);
-    final glass = _buildGlass();
+    final scene = _buildSceneGlass();
+    final darkTheme = buildMuiTheme(
+      brightness: Brightness.dark,
+      accent: accent,
+      font: font,
+      glass: scene.glass,
+    );
     return BuiltTheme(
       lightTheme: buildMuiTheme(
         brightness: Brightness.light,
         accent: accent,
         font: font,
       ),
-      darkTheme: buildMuiTheme(
-        brightness: Brightness.dark,
-        accent: accent,
-        font: font,
-        glass: glass,
-      ),
+      darkTheme: scene.glass.enabled
+          ? darkTheme.copyWith(
+              appBarTheme: darkTheme.appBarTheme.copyWith(
+                systemOverlayStyle: systemOverlayStyleOf(
+                  scene.statusBarDark ? Brightness.dark : Brightness.light,
+                ),
+              ),
+            )
+          : darkTheme,
       systemAccentSeed: seed,
       fontConfig: font,
       editorFont: editorFont,
@@ -120,29 +129,34 @@ class ThemeBuilder {
   }
 
   /// 场景模式玻璃令牌：有背景图才启用；取色用 KV 缓存，缺失时回退参考默认值。
-  MuiGlassTokens _buildGlass() {
+  ({MuiGlassTokens glass, bool statusBarDark}) _buildSceneGlass() {
     final image = MoodiaryKVs.backgroundImage.get()?.trim() ?? '';
-    if (image.isEmpty) return MuiGlassTokens.disabled;
+    if (image.isEmpty) {
+      return (glass: MuiGlassTokens.disabled, statusBarDark: true);
+    }
     final mask = (MoodiaryKVs.backgroundMaskOpacity.get() ?? 0.42)
         .clamp(0.1, 1.0)
         .toDouble();
     final tone =
         SceneTone.tryDecode(MoodiaryKVs.backgroundTone.get() ?? '') ??
         SceneTone.fallback;
-    return MuiGlassTokens(
-      enabled: true,
-      backgroundBlur: (MoodiaryKVs.backgroundBlur.get() ?? 0)
-          .clamp(0.0, 20.0)
-          .toDouble(),
-      cardBlur: (MoodiaryKVs.cardBlur.get() ?? 12)
-          .clamp(0.0, 20.0)
-          .toDouble(),
-      cardFill: tone.cardFillColor,
-      cardBorder: tone.cardBorderColor,
-      cardShadow: tone.cardShadowColor,
-      cardRadius: 19,
-      glassTint: tone.tintColorWithAlpha(1),
-      glassAlpha: tone.glassAlphaForMask(mask),
+    return (
+      glass: MuiGlassTokens(
+        enabled: true,
+        backgroundBlur: (MoodiaryKVs.backgroundBlur.get() ?? 0)
+            .clamp(0.0, 20.0)
+            .toDouble(),
+        cardBlur: (MoodiaryKVs.cardBlur.get() ?? 12)
+            .clamp(0.0, 20.0)
+            .toDouble(),
+        cardFill: tone.cardFillColor,
+        cardBorder: tone.cardBorderColor,
+        cardShadow: tone.cardShadowColor,
+        cardRadius: 19,
+        glassTint: tone.tintColorWithAlpha(1),
+        glassAlpha: tone.glassAlphaForMask(mask),
+      ),
+      statusBarDark: tone.isDarkForMask(mask),
     );
   }
 

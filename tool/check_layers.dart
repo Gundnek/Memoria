@@ -38,7 +38,10 @@ Iterable<String> appImportTargets(
     'app/build_badge.dart' ||
     'app/licenses.dart' ||
     'app/di/bootstrap' => 0,
-    'app/media' || 'app/picker' || 'app/boot_failure_page.dart' => 1,
+    'app/media' ||
+    'app/picker' ||
+    'app/background' ||
+    'app/boot_failure_page.dart' => 1,
     'app/home' || 'app/me' || 'app/settings' || 'app/di/overrides.dart' => 2,
     'app/shell' => 3,
     'app/router' => 4,

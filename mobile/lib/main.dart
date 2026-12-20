@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_logging/moodiary_logging.dart';
+import 'package:moodiary_mobile/app/background/scene_background.dart';
 import 'package:moodiary_mobile/app/boot_failure_page.dart';
 import 'package:moodiary_mobile/app/build_badge.dart';
 import 'package:moodiary_mobile/app/di/app_startup.dart';
@@ -115,26 +116,34 @@ class Moodiary extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingsControllerProvider);
     final palette = ref.watch(kvValueProvider(MoodiaryKVs.moodPalette));
+    final sceneActive = ref.watch(sceneBackgroundActiveProvider);
+    final sceneBarDark = ref.watch(sceneStatusBarDarkProvider);
+    // 自定义背景强制深色：仅覆盖实际使用的主题模式，不改用户保存的设置。
+    final effectiveMode = sceneActive ? ThemeMode.dark : settings.themeMode;
     return MaterialApp.router(
       onGenerateTitle: (context) => context.l10n.common.appName,
       routerConfig: ref.watch(appRouterProvider),
       builder: (context, child) {
-        final brightness = switch (settings.themeMode) {
-          .light => Brightness.light,
-          .dark => Brightness.dark,
-          .system => MediaQuery.platformBrightnessOf(context),
-        };
+        final brightness = sceneActive
+            ? (sceneBarDark ? Brightness.dark : Brightness.light)
+            : switch (settings.themeMode) {
+                .light => Brightness.light,
+                .dark => Brightness.dark,
+                .system => MediaQuery.platformBrightnessOf(context),
+              };
         return AnnotatedRegion(
           value: systemOverlayStyleOf(brightness),
           // ignore: deprecated_member_use
           child: MaterialUiCompatibilityBridge(
-            child: MGlassPrivacyOverlay(
-              isEnabled: () => MoodiaryKVs.backendPrivacy.get() == true,
-              child: MoodPaletteScope(
-                palette: MoodPalette.fromName(palette),
-                child: ReminderNavigation(
-                  child: AppLockObserver(
-                    child: FlutterSmartDialog.init()(context, child!),
+            child: SceneBackdropHost(
+              child: MGlassPrivacyOverlay(
+                isEnabled: () => MoodiaryKVs.backendPrivacy.get() == true,
+                child: MoodPaletteScope(
+                  palette: MoodPalette.fromName(palette),
+                  child: ReminderNavigation(
+                    child: AppLockObserver(
+                      child: FlutterSmartDialog.init()(context, child!),
+                    ),
                   ),
                 ),
               ),
@@ -145,7 +154,7 @@ class Moodiary extends ConsumerWidget {
       theme: settings.lightTheme,
       darkTheme: settings.darkTheme,
       locale: TranslationProvider.of(context).flutterLocale,
-      themeMode: settings.themeMode,
+      themeMode: effectiveMode,
       localizationsDelegates: const [
         ...GlobalMaterialLocalizations.delegates,
         GlobalMuiLocalizations.delegate,

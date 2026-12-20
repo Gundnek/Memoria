@@ -3,8 +3,9 @@ import 'package:mui/mui.dart';
 /// 内容卡片容器：场景模式下按参考卡片造型渲染（圆角 19、细边、4px 暗影），
 /// 非场景模式回落为现有 `Card.filled(surfaceContainerLow)`，布局零变化。
 ///
-/// 场景模式的卡片不挂背景模糊：背景由 App 级预模糊层提供，卡片只画半透明
-/// 填充/描边/阴影，滚动时零滤镜开销。
+/// 场景模式下卡片填色 alpha 很低（0.08–0.10），`cardBlur > 0` 时在卡片内部挂一层
+/// `BackdropFilter(blur(cardBlur))`（参考 `backdrop-filter: blur(var(--card-blur))`）；
+/// `cardBlur == 0` 不挂滤镜，直接透出未模糊背景。
 class MGlassCard extends StatelessWidget {
   const MGlassCard({
     super.key,
@@ -54,16 +55,28 @@ class MGlassCard extends StatelessWidget {
     final fill = overlayColor == null
         ? glass.cardFill
         : Color.alphaBlend(overlayColor!, glass.cardFill);
+    Widget body = DecoratedBox(
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: shape,
+        border: glass.cardBorderSide,
+      ),
+      child: content,
+    );
+    if (glass.cardBlur > 0) {
+      body = BackdropFilter(
+        filter: mGlassBackdropFilter(blur: glass.cardBlur),
+        child: body,
+      );
+    }
     return Padding(
       padding: margin,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: fill,
           borderRadius: shape,
-          border: glass.cardBorderSide,
           boxShadow: glass.cardShadows,
         ),
-        child: ClipRRect(borderRadius: shape, child: content),
+        child: ClipRRect(borderRadius: shape, child: body),
       ),
     );
   }

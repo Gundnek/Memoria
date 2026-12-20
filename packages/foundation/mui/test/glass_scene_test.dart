@@ -41,9 +41,7 @@ void main() {
     expect(view.glass.cardShadows.single.blurRadius, 4);
   });
 
-  testWidgets('MGlassCard：非场景回落 Card.filled；场景画玻璃卡且不挂 BackdropFilter', (
-    tester,
-  ) async {
+  testWidgets('MGlassCard：非场景回落 Card.filled；场景画玻璃卡与卡片模糊', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildMuiTheme(brightness: .light),
@@ -62,15 +60,37 @@ void main() {
     // MaterialApp 的主题切换走 AnimatedTheme，等过渡结束再断言场景模式。
     await tester.pumpAndSettle();
     expect(find.byType(Card), findsNothing);
-    expect(find.byType(BackdropFilter), findsNothing);
+    expect(find.byType(BackdropFilter), findsOneWidget);
     final glassCard = tester
         .widgetList<DecoratedBox>(find.byType(DecoratedBox))
         .map((w) => w.decoration)
         .whereType<BoxDecoration>()
-        .firstWhere((d) => d.borderRadius == BorderRadius.circular(19));
+        .firstWhere(
+          (d) =>
+              d.borderRadius == BorderRadius.circular(19) && d.color != null,
+        );
     expect(glassCard.color, _sceneGlass.cardFill);
     expect(glassCard.border, _sceneGlass.cardBorderSide);
-    expect(glassCard.boxShadow, _sceneGlass.cardShadows);
+    expect(glassCard.boxShadow, isNull);
+    final shadowed = tester
+        .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+        .map((w) => w.decoration)
+        .whereType<BoxDecoration>()
+        .firstWhere((d) => d.boxShadow != null);
+    expect(shadowed.boxShadow, _sceneGlass.cardShadows);
+
+    // cardBlur = 0：玻璃卡也不挂 BackdropFilter。
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildMuiTheme(
+          brightness: .dark,
+          glass: _sceneGlass.copyWith(cardBlur: 0),
+        ),
+        home: const Scaffold(body: MGlassCard(child: Text('卡片'))),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(BackdropFilter), findsNothing);
   });
 
   testWidgets('底栏场景模式：背景换为 24px 模糊玻璃、指示器白 12% 带细边', (tester) async {
