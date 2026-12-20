@@ -94,7 +94,47 @@ class DiaryTileFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.theme.colors;
+    final theme = context.theme;
+    final colors = theme.colors;
+    final glass = theme.glass;
+    final body = Semantics(
+      container: true,
+      selected: selecting ? selected : null,
+      child: MInkWell(
+        borderRadius: borderRadius,
+        overlayColor: colors.onSurface.withValues(alpha: 0.06),
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: Stack(
+          children: [
+            Padding(padding: padding, child: child),
+            if (selecting)
+              Positioned(
+                top: markInset,
+                right: markInset,
+                width: _kMarkSize,
+                height: _kMarkSize,
+                child: ExcludeSemantics(child: MSelectMark(selected: selected)),
+              ),
+          ],
+        ),
+      ),
+    );
+
+    // 场景模式卡片：玻璃卡（圆角 19 + 细边 + 4px 暗影 + 卡片模糊），选中色叠加在玻璃底上。
+    if (card && glass.enabled) {
+      return Padding(
+        padding: margin,
+        child: MGlassCard(
+          margin: EdgeInsets.zero,
+          overlayColor: selected
+              ? colors.secondaryContainer.withValues(alpha: 0.6)
+              : null,
+          child: body,
+        ),
+      );
+    }
+
     return Padding(
       padding: margin,
       child: AnimatedContainer(
@@ -109,31 +149,7 @@ class DiaryTileFrame extends StatelessWidget {
               : (card ? colors.surfaceContainerLow : Colors.transparent),
           borderRadius: borderRadius,
         ),
-        child: Semantics(
-          container: true,
-          selected: selecting ? selected : null,
-          child: MInkWell(
-            borderRadius: borderRadius,
-            overlayColor: colors.onSurface.withValues(alpha: 0.06),
-            onTap: onTap,
-            onLongPress: onLongPress,
-            child: Stack(
-              children: [
-                Padding(padding: padding, child: child),
-                if (selecting)
-                  Positioned(
-                    top: markInset,
-                    right: markInset,
-                    width: _kMarkSize,
-                    height: _kMarkSize,
-                    child: ExcludeSemantics(
-                      child: MSelectMark(selected: selected),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
+        child: body,
       ),
     );
   }

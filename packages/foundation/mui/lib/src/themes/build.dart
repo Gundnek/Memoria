@@ -119,7 +119,9 @@ ThemeData buildMuiTheme({
 
     iconTheme: IconThemeData(color: cs.onSurface),
     primaryIconTheme: IconThemeData(color: cs.onPrimary),
-    dividerColor: cs.outlineVariant,
+    dividerColor: glass.enabled
+        ? const Color.fromRGBO(255, 255, 255, 0.08)
+        : cs.outlineVariant,
     hintColor: cs.onSurfaceVariant,
     unselectedWidgetColor: cs.onSurfaceVariant,
     disabledColor: cs.onSurface.withValues(alpha: states.disabledOpacity),

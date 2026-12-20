@@ -155,17 +155,14 @@ class _HeatmapCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.theme.colors;
     final typo = context.theme.typography;
     final l10n = context.l10n;
     final data = stats;
 
-    return Card.filled(
-      color: colors.surfaceContainerLow,
+    return MGlassCard(
       margin: .zero,
-      child: Padding(
-        padding: const .all(14),
-        child: data == null || data.diaryCount == 0
+      padding: const .all(14),
+      child: data == null || data.diaryCount == 0
             ? SizedBox(
                 height: 96,
                 child: Center(
@@ -194,7 +191,6 @@ class _HeatmapCard extends StatelessWidget {
                   _Footer(stats: data, selected: selected),
                 ],
               ),
-      ),
     );
   }
 
@@ -329,19 +325,16 @@ class _StatRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Card.filled(
-      color: context.theme.colors.surfaceContainerLow,
+    return MGlassCard(
       margin: .zero,
-      child: Padding(
-        padding: const .symmetric(horizontal: 8, vertical: 14),
-        child: Row(
-          children: [
-            _Metric(label: l10n.app.dashJournalDays, value: stats?.journalDays),
-            _Metric(label: l10n.app.dashWordCount, value: stats?.wordCount),
-            // 分类数与标签数在下面的管理行里已经各有一个计数，这里改统计总篇数
-            _Metric(label: l10n.app.dashDiaryCount, value: stats?.diaryCount),
-          ],
-        ),
+      padding: const .symmetric(horizontal: 8, vertical: 14),
+      child: Row(
+        children: [
+          _Metric(label: l10n.app.dashJournalDays, value: stats?.journalDays),
+          _Metric(label: l10n.app.dashWordCount, value: stats?.wordCount),
+          // 分类数与标签数在下面的管理行里已经各有一个计数，这里改统计总篇数
+          _Metric(label: l10n.app.dashDiaryCount, value: stats?.diaryCount),
+        ],
       ),
     );
   }
@@ -445,10 +438,9 @@ class _RecallTile extends StatelessWidget {
     final enabled = onTap != null;
     final fg = enabled ? colors.onSurface : colors.outline;
 
-    return Material(
-      color: colors.surfaceContainerLow,
-      borderRadius: const .all(.circular(18)),
-      clipBehavior: .antiAlias,
+    return MGlassCard(
+      margin: .zero,
+      borderRadius: 18,
       child: MInkWell(
         onTap: onTap,
         child: Padding(
@@ -502,8 +494,7 @@ class _ManageRows extends StatelessWidget {
             ],
           );
 
-    return Card.filled(
-      color: colors.surfaceContainerLow,
+    return MGlassCard(
       margin: .zero,
       child: Column(
         children: [

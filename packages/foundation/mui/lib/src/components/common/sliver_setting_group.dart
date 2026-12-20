@@ -17,7 +17,9 @@ class MSliverSettingGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.theme;
-    final radius = Radius.circular(theme.radii.lg);
+    final glass = theme.glass;
+    final scene = glass.enabled;
+    final radius = Radius.circular(scene ? glass.cardRadius : theme.radii.lg);
     final last = children.length - 1;
 
     Widget item(int i) {
@@ -39,8 +41,19 @@ class MSliverSettingGroup extends StatelessWidget {
           SliverToBoxAdapter(child: SettingTitleTile(title: title)),
         DecoratedSliver(
           decoration: ShapeDecoration(
-            color: color ?? theme.colors.surfaceContainerLow,
-            shape: RoundedRectangleBorder(borderRadius: .all(radius)),
+            color:
+                color ??
+                (scene ? glass.cardFill : theme.colors.surfaceContainerLow),
+            shadows: scene ? glass.cardShadows : null,
+            shape: RoundedRectangleBorder(
+              borderRadius: .all(radius),
+              side: scene
+                  ? BorderSide(
+                      color: glass.cardBorder,
+                      width: MuiGlassTokens.cardBorderWidth,
+                    )
+                  : BorderSide.none,
+            ),
           ),
           sliver: SliverList.separated(
             itemCount: children.length,

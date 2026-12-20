@@ -304,8 +304,12 @@ class _ReorderableGroupState<T extends Object>
     if (items.isEmpty) return const SizedBox.shrink();
     final theme = context.theme;
     final l10n = context.muiL10n;
-    final radius = Radius.circular(theme.radii.lg);
-    final fill = widget.color ?? theme.colors.surfaceContainerLow;
+    final glass = theme.glass;
+    final scene = glass.enabled;
+    final radius = Radius.circular(scene ? glass.cardRadius : theme.radii.lg);
+    final fill =
+        widget.color ??
+        (scene ? glass.cardFill : theme.colors.surfaceContainerLow);
     final drag = _drag;
     final last = items.length - 1;
 
@@ -388,11 +392,13 @@ class _ReorderableGroupState<T extends Object>
           left: 0,
           right: 0,
           child: ColoredBox(
-            color: Color.lerp(
-              fill,
-              theme.colors.surfaceContainerHighest,
-              _lift.value,
-            )!,
+            color: scene
+                ? Color.lerp(fill, glass.glassColor, _lift.value)!
+                : Color.lerp(
+                    fill,
+                    theme.colors.surfaceContainerHighest,
+                    _lift.value,
+                  )!,
             child: child,
           ),
         ),
@@ -411,7 +417,16 @@ class _ReorderableGroupState<T extends Object>
     return DecoratedBox(
       decoration: ShapeDecoration(
         color: fill,
-        shape: RoundedRectangleBorder(borderRadius: .all(radius)),
+        shadows: scene ? glass.cardShadows : null,
+        shape: RoundedRectangleBorder(
+          borderRadius: .all(radius),
+          side: scene
+              ? BorderSide(
+                  color: glass.cardBorder,
+                  width: MuiGlassTokens.cardBorderWidth,
+                )
+              : BorderSide.none,
+        ),
       ),
       child: ClipRRect(
         borderRadius: .all(radius),

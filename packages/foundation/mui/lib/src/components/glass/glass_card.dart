@@ -48,6 +48,7 @@ class MGlassCard extends StatelessWidget {
             ? base
             : Color.alphaBlend(overlayColor!, base),
         shape: RoundedRectangleBorder(borderRadius: shape),
+        clipBehavior: Clip.antiAlias,
         child: content,
       );
     }
