@@ -224,28 +224,31 @@ class _CategoryDrawerState extends ConsumerState<CategoryDrawer> {
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: BackdropFilter(
-          filter: mGlassBackdropFilter(
-            blur: MuiGlassTokens.panelBlur,
-            saturation: MuiGlassTokens.panelSaturation,
-          ),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: glass.glassColor,
-              border: const Border(
-                right: BorderSide(
-                  color: MuiGlassTokens.overlayBorder,
-                  width: 1,
+      child: SizedBox(
+        width: 304,
+        child: ClipRRect(
+          borderRadius: radius,
+          child: BackdropFilter(
+            filter: mGlassBackdropFilter(
+              blur: MuiGlassTokens.panelBlur,
+              saturation: MuiGlassTokens.panelSaturation,
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: glass.glassColor,
+                border: const Border(
+                  right: BorderSide(
+                    color: MuiGlassTokens.overlayBorder,
+                    width: 1,
+                  ),
                 ),
               ),
-            ),
-            child: Stack(
-              children: [
-                const Positioned.fill(child: MGlassCornerHighlight()),
-                content,
-              ],
+              child: Stack(
+                children: [
+                  const Positioned.fill(child: MGlassCornerHighlight()),
+                  content,
+                ],
+              ),
             ),
           ),
         ),
