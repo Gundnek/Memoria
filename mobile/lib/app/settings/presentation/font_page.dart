@@ -18,7 +18,6 @@ class FontPage extends ConsumerStatefulWidget {
 class _FontPageState extends ConsumerState<FontPage> {
   @override
   Widget build(BuildContext context) {
-    final scheme = context.theme.colors;
     final currentFamily = ref.watch(kvValueProvider(MoodiaryKVs.customFont));
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.app.fontTitle)),
@@ -29,26 +28,20 @@ class _FontPageState extends ConsumerState<FontPage> {
             title: context.l10n.app.fontTitle,
             subtitle: context.l10n.app.fontImportSubtitle,
           ),
-          Card.filled(
-            color: scheme.surfaceContainerLow,
+          MGlassCard(
             margin: .zero,
-            child: Padding(
-              padding: const .symmetric(vertical: 16),
-              child: _FontPicker(currentFamily: currentFamily),
-            ),
+            padding: const .symmetric(vertical: 16),
+            child: _FontPicker(currentFamily: currentFamily),
           ),
           const SizedBox(height: 4),
           SettingTitleTile(
             title: context.l10n.app.fontPreview,
             subtitle: context.l10n.app.fontPreviewSubtitle,
           ),
-          Card.filled(
-            color: scheme.surfaceContainerLow,
+          MGlassCard(
             margin: .zero,
-            child: Padding(
-              padding: const .all(16),
-              child: _Preview(fontFamily: currentFamily),
-            ),
+            padding: const .all(16),
+            child: _Preview(fontFamily: currentFamily),
           ),
         ],
       ),

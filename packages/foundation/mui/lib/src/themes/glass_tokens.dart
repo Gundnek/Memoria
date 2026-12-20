@@ -38,6 +38,9 @@ class MuiGlassTokens extends ThemeExtension<MuiGlassTokens> with MuiValue {
   /// 卡片细边宽度（参考 1px）。
   static const double cardBorderWidth = 1;
 
+  /// 例外页面（阅读正文/编辑器/锁屏/导出预览/附件详情）的实色深底。
+  static const Color opaquePageSurface = Color.fromRGBO(20, 22, 25, 1);
+
   /// 浮层细边（参考 `rgba(255,255,255,0.10)`）。
   static const Color overlayBorder = Color.fromRGBO(255, 255, 255, 0.10);
 
@@ -130,7 +133,10 @@ class MuiGlassTokens extends ThemeExtension<MuiGlassTokens> with MuiValue {
   );
 
   @override
-  MuiGlassTokens lerp(covariant ThemeExtension<MuiGlassTokens>? other, double t) {
+  MuiGlassTokens lerp(
+    covariant ThemeExtension<MuiGlassTokens>? other,
+    double t,
+  ) {
     if (other is! MuiGlassTokens) return this;
     final second = t < 0.5 ? this : other;
     if (enabled != other.enabled) return second;

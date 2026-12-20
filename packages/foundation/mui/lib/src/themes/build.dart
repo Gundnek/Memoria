@@ -55,7 +55,18 @@ ThemeData buildMuiTheme({
   Color? success,
   MuiGlassTokens glass = MuiGlassTokens.disabled,
 }) {
-  final cs = resolveColorScheme(brightness, accent);
+  final baseCs = resolveColorScheme(brightness, accent);
+  // 场景模式：把最常用的卡片底角色映射到“玻璃色叠深底的实色”，未逐一换成
+  // MGlassCard 的 `Card.filled(color: colors.surfaceContainerLow)` 仍是可读的深色卡；
+  // 需要真模糊的卡片用 MGlassCard。
+  final cs = glass.enabled
+      ? baseCs.copyWith(
+          surfaceContainerLow: Color.alphaBlend(
+            glass.cardFill,
+            const Color.fromRGBO(20, 22, 25, 1),
+          ),
+        )
+      : baseCs;
   final text = buildTextTheme(font, cs.onSurface);
 
   final tokens = MuiTokens(

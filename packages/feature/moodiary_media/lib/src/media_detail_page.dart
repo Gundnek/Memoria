@@ -315,6 +315,9 @@ class _DetailScaffold extends StatelessWidget {
       ],
     );
     return Scaffold(
+      backgroundColor: context.theme.glass.enabled
+          ? MuiGlassTokens.opaquePageSurface
+          : null,
       appBar: AppBar(
         actions: [
           Builder(

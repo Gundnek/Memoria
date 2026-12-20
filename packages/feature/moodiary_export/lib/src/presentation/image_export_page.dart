@@ -340,6 +340,9 @@ class _ImageExportPageState extends ConsumerState<ImageExportPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
+      backgroundColor: context.theme.glass.enabled
+          ? MuiGlassTokens.opaquePageSurface
+          : null,
       appBar: AppBar(
         title: Text(
           widget.isSample

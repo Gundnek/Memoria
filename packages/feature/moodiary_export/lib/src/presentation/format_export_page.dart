@@ -83,6 +83,9 @@ class _FormatExportPageState extends ConsumerState<FormatExportPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: context.theme.glass.enabled
+          ? MuiGlassTokens.opaquePageSurface
+          : null,
       appBar: AppBar(title: Text(_titleOf(context.l10n))),
       body: ListView(
         padding: const .symmetric(horizontal: 8, vertical: 8),

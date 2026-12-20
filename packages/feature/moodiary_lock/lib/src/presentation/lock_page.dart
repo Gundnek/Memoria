@@ -46,6 +46,9 @@ class _LockPageState extends State<LockPage> {
         }
       },
       child: Scaffold(
+        backgroundColor: context.theme.glass.enabled
+            ? MuiGlassTokens.opaquePageSurface
+            : null,
         appBar: AppBar(automaticallyImplyLeading: false),
         extendBodyBehindAppBar: true,
         body: Center(

@@ -636,6 +636,9 @@ class _DiaryPageState extends ConsumerState<DiaryPage>
               ),
         builder: (context, headings, body) => Scaffold(
           key: _scaffoldKey,
+          backgroundColor: context.theme.glass.enabled
+              ? MuiGlassTokens.opaquePageSurface
+              : null,
           resizeToAvoidBottomInset: false,
           appBar: AppBar(
             leadingWidth: _hops.length > 1 ? 144 : null,
